@@ -49,6 +49,8 @@ const designLenderActivities = [
 	['Retail', 3], ['Clothing', 2],
 ];
 
+const designLenderGenders = [['female', 76], ['male', 18], ['unspecified', 6]];
+
 export const impactStatsPublicData = {
 	lend: {
 		countryFacets: facetCountries.map(country => ({ country })),
@@ -69,6 +71,7 @@ export const impactStatsLender = ({
 	countries = loans.length,
 	sectorLoans = designLenderSectors,
 	activityLoans = designLenderActivities,
+	genderLoans = designLenderGenders,
 	donated = '120.00',
 	lifetimeLent = '4240.00',
 } = {}) => ({
@@ -103,6 +106,13 @@ export const impactStatsLender = ({
 			id: `activity-${activityByName[name].id}`,
 			loanCount,
 			activity: activityByName[name],
+		})),
+	},
+	statsPerGender: {
+		values: genderLoans.map(([gender, loanCount]) => ({
+			id: `gender-${gender}`,
+			loanCount,
+			gender,
 		})),
 	},
 });

@@ -32,7 +32,10 @@ const everythingLent = impactStatsLender({
 const everythingLentActivities = impactStatsLender({
 	activityLoans: activityNames.filter(name => name !== 'Weaving').reverse().map((name, index) => [name, 15 - index]),
 });
-const noLoans = impactStatsLender({ sectorLoans: [], activityLoans: [] });
+const everythingLentGenders = impactStatsLender({
+	genderLoans: [['female', 40], ['male', 12], ['nonbinary', 3], ['unspecified', 2]],
+});
+const noLoans = impactStatsLender({ sectorLoans: [], activityLoans: [], genderLoans: [] });
 
 export const Populated = story({ my: impactStatsLender() });
 Populated.parameters = desktop;
@@ -64,3 +67,17 @@ ActivityLoading.parameters = desktop;
 export const ActivityError = story({ type: 'activity', my: null });
 ActivityError.parameters = desktop;
 
+export const GenderPopulated = story({ type: 'gender', my: impactStatsLender() });
+GenderPopulated.parameters = desktop;
+
+export const GenderEverythingLent = story({ type: 'gender', my: everythingLentGenders });
+GenderEverythingLent.parameters = desktop;
+
+export const GenderNoLoans = story({ type: 'gender', my: noLoans });
+GenderNoLoans.parameters = desktop;
+
+export const GenderLoading = story({ type: 'gender', my: impactStatsLender(), loading: true });
+GenderLoading.parameters = desktop;
+
+export const GenderError = story({ type: 'gender', my: null });
+GenderError.parameters = desktop;
