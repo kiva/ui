@@ -5,7 +5,7 @@
 		:error="error"
 		:data-testid="`impact-${type}`"
 	>
-		<template v-if="loading || totalCount !== null" #pill>
+		<template v-if="config.showCount && (loading || totalCount !== null)" #pill>
 			<span :data-testid="`impact-${type}-count`">
 				<template v-if="isZero">{{ totalCount }} to explore</template>
 				<template v-else>{{ lentCount }} of {{ totalCount }}</template>
@@ -97,6 +97,7 @@
 					</li>
 				</ul>
 				<KvButton
+					v-if="config.lendNewUrl"
 					v-kv-track-event="['portfolio', 'click', `${type}-breakdown-lend-new`]"
 					class="tw-mt-1.5 md:tw-mt-1 tw-whitespace-nowrap"
 					variant="secondary"
@@ -140,6 +141,7 @@ import { useBreakpoints } from '@kiva/kv-components/utils/useBreakpoints';
 import ImpactSectionCard from '#src/components/Portfolio/ImpactStats/ImpactSectionCard';
 import useSectorBreakdown from '#src/composables/useSectorBreakdown';
 import useActivityBreakdown from '#src/composables/useActivityBreakdown';
+import useGenderBreakdown from '#src/composables/useGenderBreakdown';
 
 defineOptions({ name: 'ImpactBreakdownCard' });
 
@@ -147,6 +149,7 @@ const TYPES = {
 	sector: {
 		title: 'By Sector',
 		noun: 'sector',
+		showCount: true,
 		useBreakdown: useSectorBreakdown,
 		itemUrl: id => `/lend/filter?sector=${id}`,
 		lendNewUrl: ids => `/lend/filter?sector=${ids.join(',')}`,
@@ -154,9 +157,17 @@ const TYPES = {
 	activity: {
 		title: 'By Activity',
 		noun: 'activity',
+		showCount: true,
 		useBreakdown: useActivityBreakdown,
 		itemUrl: id => `/lend?activity=${id}`,
 		lendNewUrl: ids => `/lend?activity=${ids.join(',')}`,
+	},
+	gender: {
+		title: 'By Gender',
+		noun: 'gender',
+		showCount: false,
+		useBreakdown: useGenderBreakdown,
+		itemUrl: key => `/lend/filter?gender=${key}`,
 	},
 };
 
@@ -164,7 +175,7 @@ const props = defineProps({
 	type: {
 		type: String,
 		required: true,
-		validator: value => ['sector', 'activity'].includes(value),
+		validator: value => ['sector', 'activity', 'gender'].includes(value),
 	},
 });
 

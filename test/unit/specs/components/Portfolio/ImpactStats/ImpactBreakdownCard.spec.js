@@ -13,6 +13,10 @@ vi.mock('#src/composables/useActivityBreakdown', () => ({
 	default: () => breakdown,
 }));
 
+vi.mock('#src/composables/useGenderBreakdown', () => ({
+	default: () => breakdown,
+}));
+
 vi.mock('@kiva/kv-components', async importOriginal => ({
 	...await importOriginal(),
 	KvLightbox: {
@@ -32,8 +36,8 @@ const SECTORS = [
 	{ id: 10, name: 'Housing' },
 	{ id: 8, name: 'Wholesale' },
 ];
-const named = name => SECTORS.find(sector => sector.name === name);
 const DEFAULT_LENT = { Agriculture: 32, Education: 24, Housing: 18 };
+const GENDERS = [{ id: 'female', name: 'Women' }, { id: 'male', name: 'Men' }, { id: 'nonbinary', name: 'Non-binary' }];
 
 let chartProps;
 
@@ -47,11 +51,14 @@ const KvPieChartV2 = {
 };
 
 const renderCard = ({
-	type = 'sector', lent = DEFAULT_LENT, loading = false, error = false,
+	type = 'sector', items = SECTORS, lent = DEFAULT_LENT, loading = false, error = false,
 } = {}) => {
 	chartProps = null;
-	const lentTo = Object.entries(lent).map(([name, loanCount]) => ({ ...named(name), loanCount }));
-	const notLentTo = SECTORS.filter(sector => !(sector.name in lent));
+	const lentTo = Object.entries(lent).map(([name, loanCount]) => ({
+		...items.find(item => item.name === name),
+		loanCount,
+	}));
+	const notLentTo = items.filter(item => !(item.name in lent));
 	const ready = !loading && !error;
 	Object.assign(breakdown, {
 		lentTo: computed(() => (ready ? lentTo : null)),
@@ -260,6 +267,66 @@ describe('ImpactBreakdownCard', () => {
 				['portfolio', 'click', 'activity-breakdown-lend-new'],
 				['portfolio', 'click', 'activity-breakdown-not-lent-to', 8],
 			]));
+		});
+	});
+
+	describe('gender type', () => {
+		const renderGender = (options = {}) => renderCard({
+			type: 'gender', items: GENDERS, lent: { Women: 30, Men: 7 }, ...options,
+		});
+
+		it('shows the title without a pill', () => {
+			const { getByRole, queryByTestId } = renderGender();
+
+			getByRole('heading', { level: 3, name: 'By Gender' });
+			expect(queryByTestId('impact-gender-count')).toBeNull();
+		});
+
+		it('links not-lent-to genders to the new search', () => {
+			const { getAllByTestId, queryByTestId } = renderGender();
+
+			expect(getAllByTestId('impact-gender-not-lent-item').map(link => link.getAttribute('href'))).toEqual([
+				'/lend/filter?gender=nonbinary',
+			]);
+			expect(queryByTestId('impact-gender-more')).toBeNull();
+		});
+
+		it('has no lend-new button', () => {
+			const { getByRole, queryByTestId } = renderGender();
+
+			getByRole('heading', { level: 4, name: 'Not yet lent to' });
+			expect(queryByTestId('impact-gender-lend-new')).toBeNull();
+		});
+
+		it('tracks every link', () => {
+			const { tracked } = renderGender();
+
+			expect(tracked).toEqual(expect.arrayContaining([
+				['portfolio', 'click', 'gender-breakdown-not-lent-to', 'nonbinary'],
+			]));
+		});
+
+		it('hides not-lent-to when every gender is lent to', () => {
+			const { getByTestId, queryByText } = renderGender({ lent: { Women: 3, Men: 2, 'Non-binary': 1 } });
+
+			expect(queryByText('Not yet lent to')).toBeNull();
+			getByTestId('chart');
+		});
+
+		it('shows the no-loans state without a pill', () => {
+			const { getByTestId, getAllByTestId, queryByTestId } = renderGender({ lent: {} });
+
+			getByTestId('impact-gender-no-loans');
+			expect(linkNames(getAllByTestId('impact-gender-not-lent-item'))).toEqual(['Women', 'Men', 'Non-binary']);
+			expect(queryByTestId('impact-gender-more')).toBeNull();
+			expect(queryByTestId('impact-gender-count')).toBeNull();
+		});
+
+		it('shows no pill while loading', () => {
+			const { getByTestId, queryByTestId } = renderGender({ loading: true });
+
+			getByTestId('impact-gender-loading');
+			expect(queryByTestId('impact-gender-count')).toBeNull();
 		});
 	});
 });
