@@ -5,6 +5,7 @@ import { WITHDRAW_ROUTE, WITHDRAW_PROCESS } from '../util/withdraw/withdrawConst
 import { DEPOSIT_ROUTE } from '../util/deposit/depositConstants.js';
 import { ESTIMATED_REPAYMENTS_ROUTE } from '../util/estimatedRepayments/estimatedRepaymentsConstants.js';
 import { INVITES_ROUTE } from '../util/invites/invitesConstants.js';
+import { GUEST_CLAIM_ROUTE } from '../util/guestAccountClaim/guestAccountClaimConstants.js';
 /* eslint-enable import/extensions */
 
 export default [
@@ -563,6 +564,13 @@ export default [
 	{
 		path: '/register/guest-redirect',
 		component: () => import('#src/pages/LoginAndRegister/GuestAccountRedirect'),
+		meta: {
+			excludeFromStaticSitemap: true,
+		}
+	},
+	{
+		path: GUEST_CLAIM_ROUTE.CHECK_INBOX,
+		component: () => import('#src/pages/LoginAndRegister/GuestAccountCheckInbox'),
 		meta: {
 			excludeFromStaticSitemap: true,
 		}
