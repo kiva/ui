@@ -12,10 +12,7 @@ const LEFT = [
 	'impact-partner',
 ];
 const RIGHT = ['impact-goal', 'impact-percentile', 'impact-badges', 'impact-first-loan'];
-const SECTION_TITLES = [
-	'By Lending Partner',
-	'Goal', 'Lending percentile', 'Badges', 'Your first loan on Kiva',
-];
+const SECTION_TITLES = ['Goal', 'Lending percentile', 'Badges', 'Your first loan on Kiva'];
 
 const mockState = {};
 
@@ -100,6 +97,13 @@ describe('ImpactStatsLayout', () => {
 
 		getByTestId('impact-gender');
 		expect(queryByRole('heading', { level: 3, name: 'By Gender' })).toBeNull();
+	});
+
+	it('shows the partner breakdown card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-partner');
+		expect(queryByRole('heading', { level: 3, name: 'By Lending Partner' })).toBeNull();
 	});
 
 	it('renders a card per section', () => {

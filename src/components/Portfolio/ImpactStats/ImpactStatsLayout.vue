@@ -23,7 +23,7 @@
 				<impact-breakdown-card type="sector" />
 				<impact-breakdown-card type="activity" />
 				<impact-breakdown-card type="gender" />
-				<impact-section-card title="By Lending Partner" data-testid="impact-partner" />
+				<impact-breakdown-card type="partner" />
 			</div>
 
 			<div class="tw-col-span-12 lg:tw-col-span-4 tw-min-w-0 tw-flex tw-flex-col tw-gap-3">

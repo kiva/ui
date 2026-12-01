@@ -17,6 +17,10 @@ vi.mock('#src/composables/useGenderBreakdown', () => ({
 	default: () => breakdown,
 }));
 
+vi.mock('#src/composables/usePartnerBreakdown', () => ({
+	default: () => breakdown,
+}));
+
 vi.mock('@kiva/kv-components', async importOriginal => ({
 	...await importOriginal(),
 	KvLightbox: {
@@ -38,6 +42,12 @@ const SECTORS = [
 ];
 const DEFAULT_LENT = { Agriculture: 32, Education: 24, Housing: 18 };
 const GENDERS = [{ id: 'female', name: 'Women' }, { id: 'male', name: 'Men' }, { id: 'nonbinary', name: 'Non-binary' }];
+const PARTNERS = [
+	{ id: 145, name: 'Al Amana' }, { id: 202, name: 'Ananya Finance' }, { id: 311, name: 'BRAC' },
+	{ id: 156, name: 'Equity Bank' }, { id: 520, name: 'MFO Humo' }, { id: 99, name: 'NWTF' },
+	{ id: 377, name: 'SEF' }, { id: 410, name: 'Tujijenge Tanzania' },
+];
+const DIRECT_LOANS_COLOR = '#E0E0E0';
 
 let chartProps;
 
@@ -51,7 +61,7 @@ const KvPieChartV2 = {
 };
 
 const renderCard = ({
-	type = 'sector', items = SECTORS, lent = DEFAULT_LENT, loading = false, error = false,
+	type = 'sector', items = SECTORS, lent = DEFAULT_LENT, directLoans = 0, loading = false, error = false,
 } = {}) => {
 	chartProps = null;
 	const lentTo = Object.entries(lent).map(([name, loanCount]) => ({
@@ -59,11 +69,15 @@ const renderCard = ({
 		loanCount,
 	}));
 	const notLentTo = items.filter(item => !(item.name in lent));
+	const chartValues = [
+		...lentTo.map(item => ({ label: item.name, value: item.loanCount })),
+		...(directLoans > 0 ? [{ label: 'Direct loans', value: directLoans, color: DIRECT_LOANS_COLOR }] : []),
+	];
 	const ready = !loading && !error;
 	Object.assign(breakdown, {
 		lentTo: computed(() => (ready ? lentTo : null)),
 		notLentTo: computed(() => (ready ? notLentTo : null)),
-		chartValues: computed(() => (ready ? lentTo.map(item => ({ label: item.name, value: item.loanCount })) : null)),
+		chartValues: computed(() => (ready ? chartValues : null)),
 		lentCount: computed(() => (ready ? lentTo.length : null)),
 		totalCount: computed(() => (ready ? lentTo.length + notLentTo.length : null)),
 		loading: ref(loading),
@@ -327,6 +341,73 @@ describe('ImpactBreakdownCard', () => {
 
 			getByTestId('impact-gender-loading');
 			expect(queryByTestId('impact-gender-count')).toBeNull();
+		});
+	});
+
+	describe('partner type', () => {
+		const renderPartner = (options = {}) => renderCard({
+			type: 'partner', items: PARTNERS, lent: { NWTF: 24, 'Equity Bank': 20 }, ...options,
+		});
+
+		it('shows the title and the partner count', () => {
+			const { getByRole, getByTestId } = renderPartner();
+
+			getByRole('heading', { level: 3, name: 'By Lending Partner' });
+			expect(getByTestId('impact-partner-count').textContent.trim()).toBe('2 partners');
+		});
+
+		it('counts one partner in the singular', () => {
+			const { getByTestId } = renderPartner({ lent: { NWTF: 3 } });
+
+			expect(getByTestId('impact-partner-count').textContent.trim()).toBe('1 partner');
+		});
+
+		it('links not-lent-to partners to the new search', () => {
+			const { getAllByTestId, getByTestId } = renderPartner();
+
+			expect(getAllByTestId('impact-partner-not-lent-item').map(link => link.getAttribute('href'))).toEqual([
+				'/lend/filter?partner=145',
+				'/lend/filter?partner=202',
+				'/lend/filter?partner=311',
+				'/lend/filter?partner=520',
+			]);
+			expect(getByTestId('impact-partner-more').textContent.trim()).toBe('+ 2 more');
+		});
+
+		it('links the button to every not-lent-to partner', () => {
+			const { getByTestId } = renderPartner();
+			const button = getByTestId('impact-partner-lend-new');
+
+			expect(button.textContent.trim()).toBe('Lend to a new partner');
+			expect(button.getAttribute('href')).toBe('/lend/filter?partner=145,202,311,520,377,410');
+		});
+
+		it('tracks every link and button', () => {
+			const { tracked } = renderPartner();
+
+			expect(tracked).toEqual(expect.arrayContaining([
+				['portfolio', 'click', 'partner-breakdown-not-lent-to', 145],
+				['portfolio', 'click', 'partner-breakdown-more'],
+				['portfolio', 'click', 'partner-breakdown-lend-new'],
+			]));
+		});
+
+		it('shows the no-loans state', () => {
+			const { getByTestId, queryByTestId } = renderPartner({ lent: {} });
+
+			getByTestId('impact-partner-no-loans');
+			expect(getByTestId('impact-partner-count').textContent.trim()).toBe('8 to explore');
+			expect(queryByTestId('chart')).toBeNull();
+		});
+
+		it('shows direct loans without the zero state', () => {
+			const { getByRole, getByTestId, queryByTestId } = renderPartner({ lent: {}, directLoans: 4 });
+
+			getByTestId('chart');
+			expect(chartProps.values).toEqual([{ label: 'Direct loans', value: 4, color: DIRECT_LOANS_COLOR }]);
+			expect(queryByTestId('impact-partner-no-loans')).toBeNull();
+			expect(getByTestId('impact-partner-count').textContent.trim()).toBe('0 partners');
+			getByRole('heading', { level: 4, name: 'Not yet lent to' });
 		});
 	});
 });
