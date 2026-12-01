@@ -3,7 +3,6 @@
 		<div class="tw-text-left" style="max-width: 22.75rem;" data-testid="guest-claim-check-inbox">
 			<kv-alert
 				v-if="status === STATUS_SENT"
-				:key="resendCount"
 				variant="success"
 				class="tw-mb-2"
 				data-testid="guest-claim-resend-success"
@@ -93,7 +92,6 @@ export default {
 			firstName: '',
 			lastName: '',
 			status: '',
-			resendCount: 0,
 			sending: false,
 			homePagePath: '/',
 			mdiAlertCircleOutline,
@@ -139,7 +137,6 @@ export default {
 					throw new Error('Guest account claim email was not sent');
 				}
 				this.status = STATUS_SENT;
-				this.resendCount += 1;
 			} catch (err) {
 				this.status = STATUS_ERROR;
 				const errors = Array.isArray(err) ? err : [err];
