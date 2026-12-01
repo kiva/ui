@@ -1,3 +1,4 @@
+import shuffle from 'lodash/shuffle.js';
 import { fetchAdEligibleLoans } from '../ads-eligibility.js';
 import { fetchExcludedIds } from '../excluded-ids.js';
 import {
@@ -52,7 +53,8 @@ export async function generateGoogleFeed(count) {
 	const eligible = await fetchAdEligibleLoans(count, exclusions);
 
 	const rows = [];
-	eligible.forEach(loan => {
+	// Randomize so the feed doesn't always lead with FLSS's top-ranked loans
+	shuffle(eligible).forEach(loan => {
 		// Drop loans whose borrower copy isn't ad-safe (banned words / ALL-CAPS) rather than emit a policy risk.
 		if (!isLoanAdSafe(loan)) {
 			warn(`Ad feed: dropping loan ${loan.id} whose copy is not ad-safe`);

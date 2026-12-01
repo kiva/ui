@@ -9,6 +9,7 @@ import {
 } from '#server/util/live-loan/ads/constants';
 import { info, warn } from '#server/util/log';
 import { toTsv, generateGoogleFeed } from '#server/util/live-loan/ads/google-display/google-feed';
+import shuffle from 'lodash/shuffle';
 
 // mock out the argv module to prevent command line arguments for jest from being read by the code under test
 vi.mock('#server/util/argv', () => ({ default: {} }));
@@ -21,6 +22,9 @@ vi.mock('#server/util/live-loan/ads/ads-eligibility.js', async importOriginal =>
 
 // stub the setting reader so no real request is made for the excluded-loan-ids denylist
 vi.mock('#server/util/live-loan/ads/excluded-ids.js', () => ({ fetchExcludedIds: vi.fn() }));
+
+// stub the shuffle so each test controls row order
+vi.mock('lodash/shuffle', () => ({ default: vi.fn() }));
 
 // mock logging so the ad-safety drop warning doesn't print during the test run
 vi.mock('#server/util/log', () => ({
@@ -48,6 +52,8 @@ const loanTwo = {
 	image: { id: 2, hash: 'hash789' },
 	use: 'To grow her small farm',
 };
+
+const feedIds = tsv => tsv.split('\n').slice(1).map(line => line.split('\t')[0]);
 
 describe('google-feed', () => {
 	describe('toTsv', () => {
@@ -97,6 +103,31 @@ describe('google-feed', () => {
 			info.mockClear();
 			warn.mockClear();
 			fetchExcludedIds.mockResolvedValue([]);
+			shuffle.mockReset();
+			shuffle.mockImplementation(items => [...items]);
+		});
+
+		it('emits the eligible loans in shuffled order', async () => {
+			const loanThree = { ...loanTwo, id: 321 };
+			const eligible = [loanOne, loanTwo, loanThree];
+			fetchAdEligibleLoans.mockResolvedValue(eligible);
+			shuffle.mockImplementation(items => [...items].reverse());
+
+			const result = await generateGoogleFeed();
+
+			expect(shuffle).toHaveBeenCalledWith(eligible);
+			expect(feedIds(result)).toEqual(['321', '789', '456']);
+		});
+
+		it('drops only the ad-unsafe loans from the shuffled order', async () => {
+			const eligible = [1, 2, 3, 4, 5].map(id => ({ ...loanOne, id }));
+			eligible[3] = { ...eligible[3], use: 'To buy a cow' };
+			fetchAdEligibleLoans.mockResolvedValue(eligible);
+			shuffle.mockImplementation(items => [items[2], items[4], items[0], items[3], items[1]]);
+
+			const result = await generateGoogleFeed();
+
+			expect(feedIds(result)).toEqual(['3', '5', '1', '2']);
 		});
 
 		it('produces a header line plus one data line per loan', async () => {
