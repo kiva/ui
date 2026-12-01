@@ -7,7 +7,7 @@
 			<kv-loading-placeholder style="width: 90%;" />
 		</div>
 		<kv-loading-placeholder class="tw-mb-2" style="width: 50%; height: 2.25rem;" />
-		<description-list-loading :lines="10" />
+		<description-list-loading :lines="9" />
 		<!-- Loading placeholder for the more about link -->
 		<div class="tw-flex tw-h-2" :class="condensed ? 'tw-mt-2.5' : 'tw-mt-4'">
 			<kv-loading-placeholder style="width: 200px;" />
@@ -32,17 +32,6 @@
 			{{ trusteeName }}
 		</h2>
 		<dl>
-			<description-list-item
-				data-testid="bp-details-trustee-tier"
-				:term="'Tier'"
-				:details="tierFormatted"
-				@show-definition="$emit('show-definition', {
-					cid: 'bp-def-trustee-tier',
-					sfid: '50150000000s2c4',
-					panelName: 'Trustee',
-					linkText: 'Tier'
-				})"
-			/>
 			<description-list-item
 				data-testid="bp-details-trustee-location"
 				:term="'Location'"
@@ -174,7 +163,6 @@
 import { gql } from 'graphql-tag';
 import { mdiArrowRight } from '@mdi/js';
 import numeral from 'numeral';
-import { capitalCase } from 'change-case';
 import DescriptionListItem from '#src/components/BorrowerProfile/DescriptionListItem';
 import DescriptionListLoading from '#src/components/BorrowerProfile/DescriptionListLoading';
 import { KvTextLink, KvLoadingPlaceholder } from '@kiva/kv-components';
@@ -189,7 +177,6 @@ const trusteeQuery = gql`query borrowerProfileTrustee($loanId: Int!) {
 				trustee {
 					id
 					organizationName
-					tier
 					contactRecord {
 						city
 						state
@@ -261,7 +248,6 @@ export default {
 			totalLoansValue: '0.00',
 			numDefaultedLoans: 0,
 			repaymentRate: 0,
-			tier: '',
 			contactRecord: null,
 			numFundraisingLoans: 0,
 			numPayingOnTimeLoans: 0,
@@ -288,7 +274,6 @@ export default {
 			this.totalLoansValue = trustee?.stats?.totalLoansValue ?? '0.00';
 			this.numDefaultedLoans = trustee?.stats?.numDefaultedLoans;
 			this.repaymentRate = trustee?.stats?.repaymentRate;
-			this.tier = trustee?.tier ?? '';
 			this.contactRecord = trustee?.contactRecord ?? null;
 			this.numFundraisingLoans = trustee?.stats?.numFundraisingLoans ?? 0;
 			this.numPayingOnTimeLoans = trustee?.stats?.numPayingOnTimeLoans;
@@ -315,10 +300,6 @@ export default {
 		},
 		numDefaultedLoansFormatted() {
 			return formatNullableValue(this.numDefaultedLoans, formatCount);
-		},
-		tierFormatted() {
-			if (!this.tier || this.tier === 'NO_STATUS') return 'N/A';
-			return capitalCase(this.tier);
 		},
 		location() {
 			const contact = this.contactRecord;
