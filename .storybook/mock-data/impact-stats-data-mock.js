@@ -54,6 +54,7 @@ const designLenderGenders = [['female', 76], ['male', 18], ['unspecified', 6]];
 const partnerNames = [
 	'Al Amana', 'Ananya Finance', 'BRAC', 'Equity Bank', 'Fondo Mario Santo Domingo', 'Hattha Bank', 'KREDIT',
 	'MFO Humo', 'NWTF', 'Sajida Foundation', 'SEF', 'Tujijenge Tanzania', 'VisionFund Kenya',
+	'Agence Communautaire pour le Financement de la Micro Entreprise (ACFIME)',
 ];
 
 const partners = partnerNames.map((name, index) => ({ id: index + 1, name }));

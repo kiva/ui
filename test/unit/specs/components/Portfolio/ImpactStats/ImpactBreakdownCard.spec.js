@@ -134,6 +134,13 @@ describe('ImpactBreakdownCard', () => {
 		expect(getByTestId('impact-sector-more').textContent.trim()).toBe('+ 1 more');
 	});
 
+	it('shows each not-lent-to name in full on hover', () => {
+		const { getAllByTestId } = renderCard();
+		const links = getAllByTestId('impact-sector-not-lent-item');
+
+		expect(links.map(link => link.getAttribute('title'))).toEqual(['Arts', 'Entertainment', 'Food', 'Health']);
+	});
+
 	it('lists every not-lent-to sector when there are four', () => {
 		const { getAllByTestId, queryByTestId } = renderCard({ lent: { ...DEFAULT_LENT, Wholesale: 2 } });
 

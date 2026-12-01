@@ -60,7 +60,7 @@
 			</div>
 		</div>
 
-		<div v-else class="breakdown-card__row tw-grid tw-gap-y-2 md:tw-gap-x-4.5">
+		<div v-else class="breakdown-card__row tw-grid tw-grid-cols-1 tw-gap-y-2 md:tw-gap-x-4.5">
 			<KvPieChartV2
 				:values="chartValues"
 				layout="two-column"
@@ -78,7 +78,8 @@
 						<a
 							v-kv-track-event="['portfolio', 'click', `${type}-breakdown-not-lent-to`, item.id]"
 							:href="config.itemUrl(item.id)"
-							class="tw-text-caption"
+							:title="item.name"
+							class="tw-text-caption tw-truncate"
 							:data-testid="`impact-${type}-not-lent-item`"
 						>
 							{{ item.name }}
@@ -236,7 +237,8 @@ const moreCount = computed(() => (notLentTo.value?.length ?? 0) - shownNotLentTo
 
 @screen md {
 	.breakdown-card__row {
-		grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
+		/* A fixed floor, not content: fits the widest "Lend to a new …" button so every card keeps the same columns */
+		grid-template-columns: minmax(0, 2fr) minmax(11rem, 1fr);
 	}
 
 	.breakdown-card__row :deep(.kv-pie-chart-v2) {
