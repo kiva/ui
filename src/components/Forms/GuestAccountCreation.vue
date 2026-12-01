@@ -42,12 +42,17 @@
 </template>
 
 <script>
-import { gql } from 'graphql-tag';
 import * as Sentry from '@sentry/vue';
 import { useVuelidate } from '@vuelidate/core';
 import { required } from '@vuelidate/validators';
 import KvBaseInput from '#src/components/Kv/KvBaseInput';
 import { KvButton } from '@kiva/kv-components';
+import startGuestAccountClaim from '#src/graphql/mutation/startGuestAccountClaim.graphql';
+import {
+	GUEST_CLAIM_EMAIL_SENT,
+	GUEST_CLAIM_ROUTE,
+	GUEST_CLAIM_STATE_KEY,
+} from '#src/util/guestAccountClaim/guestAccountClaimConstants';
 
 export default {
 	name: 'GuestAccountCreation',
@@ -113,17 +118,10 @@ export default {
 					this.eventValue ? this.eventValue : null
 				);
 
-				// will end up redirecting to password reset page.
+				// Ends up on the "check your inbox" page once the API emails the reset link. Until that API
+				// change ships it returns the reset url itself, which we follow as before.
 				this.apollo.mutate({
-					mutation: gql`mutation startGuestAccountClaim(
-						$firstName: String!,
-						$lastName: String!,
-						$visitorId: String!
-					) {
-						general {
-							startGuestAccountClaim(firstName: $firstName, lastName: $lastName, visitorId: $visitorId)
-						}
-					}`,
+					mutation: startGuestAccountClaim,
 					variables: {
 						firstName: this.firstName,
 						lastName: this.lastName,
@@ -133,7 +131,21 @@ export default {
 					if (result?.errors?.length > 0) {
 						throw result.errors;
 					}
-					let resetUrl = result?.data?.general?.startGuestAccountClaim;
+					const accountClaimResponse = result?.data?.general?.startGuestAccountClaim;
+					if (accountClaimResponse === GUEST_CLAIM_EMAIL_SENT) {
+						// Carried in history state, not the URL, to keep PII out of query strings/logs
+						this.$router.push({
+							path: GUEST_CLAIM_ROUTE.CHECK_INBOX,
+							state: {
+								[GUEST_CLAIM_STATE_KEY.EMAIL]: this.guestUsername,
+								[GUEST_CLAIM_STATE_KEY.FIRST_NAME]: this.firstName,
+								[GUEST_CLAIM_STATE_KEY.LAST_NAME]: this.lastName,
+							},
+						});
+						return;
+					}
+					// Legacy API response: the reset url itself
+					let resetUrl = accountClaimResponse;
 					if (!resetUrl) {
 						throw new Error('Missing reset url');
 					}
