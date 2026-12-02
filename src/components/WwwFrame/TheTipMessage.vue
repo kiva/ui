@@ -9,7 +9,7 @@
 				class="tw-flex tw-items-center tw-justify-center tw-mx-2 tw-w-4 tw-h-4 tw-rounded-full tw-bg-white"
 				data-testid="annual-goal-flag"
 			>
-				<annual-goal-flag class="tw-w-2 tw-h-2 tw-text-action [&_path]:tw-stroke-current" />
+				<annual-goal-flag class="tw-w-2 tw-h-2 tw-text-action" />
 			</span>
 		</template>
 	</kv-toast>
