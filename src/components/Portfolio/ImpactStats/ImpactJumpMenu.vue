@@ -21,7 +21,7 @@
 				v-for="section in JUMP_SECTIONS"
 				:key="section.id"
 				class="tw-flex tw-shrink-0"
-				@click="hold(section.id)"
+				@click="jump(section.id)"
 			>
 				<KvTextLink
 					v-kv-track-event="['portfolio', 'click', section.id]"
@@ -50,7 +50,7 @@ const JUMP_SECTIONS = [
 	{ id: 'remember-them', label: 'Remember them?' },
 ];
 const HOLD_QUIET_MS = 3000;
-const RELEASE_EVENTS = ['touchstart', 'wheel', 'keydown'];
+const RELEASE_EVENTS = ['touchstart', 'wheel', 'keydown', 'pointerdown', 'popstate'];
 
 const route = useRoute();
 const nav = useTemplateRef('nav');
@@ -72,13 +72,18 @@ const hold = id => {
 	const stop = () => {
 		observer.disconnect();
 		clearTimeout(timer);
-		RELEASE_EVENTS.forEach(type => window.removeEventListener(type, stop));
+		RELEASE_EVENTS.forEach(type => window.removeEventListener(type, stop, { capture: true }));
 		release = () => {};
 	};
 
-	RELEASE_EVENTS.forEach(type => window.addEventListener(type, stop, { passive: true }));
+	RELEASE_EVENTS.forEach(type => window.addEventListener(type, stop, { capture: true, passive: true }));
 	observer.observe(layout);
 	release = stop;
+};
+
+const jump = id => {
+	document.getElementById(id)?.focus({ preventScroll: true });
+	hold(id);
 };
 
 onMounted(() => {

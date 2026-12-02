@@ -75,6 +75,14 @@ describe('ImpactStatsLayout', () => {
 		});
 	});
 
+	it('lets each group heading take focus from a jump', () => {
+		const { getByRole } = renderLayout();
+
+		GROUP_HEADINGS.forEach(name => {
+			expect(getByRole('heading', { level: 2, name }).getAttribute('tabindex')).toBe('-1');
+		});
+	});
+
 	it('puts the jump menu first', () => {
 		const { container } = renderLayout();
 

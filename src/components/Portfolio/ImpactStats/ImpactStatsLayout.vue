@@ -2,7 +2,7 @@
 	<div class="tw-flex tw-flex-col tw-gap-4">
 		<impact-jump-menu />
 		<div>
-			<h2 id="account-overview" class="tw-text-h3 tw-mb-1.5 tw-scroll-mt-6 md:tw-scroll-mt-2">
+			<h2 id="account-overview" tabindex="-1" class="tw-text-h3 tw-mb-1.5 tw-scroll-mt-6 md:tw-scroll-mt-2">
 				Account overview
 			</h2>
 			<div v-if="showGivingFund" class="tw-grid tw-gap-2 md:tw-grid-cols-2">
@@ -16,7 +16,7 @@
 
 		<div class="tw-grid tw-grid-cols-12 tw-gap-3 lg:tw-gap-x-4">
 			<div class="tw-col-span-12 lg:tw-col-span-8 tw-min-w-0 tw-flex tw-flex-col tw-gap-3">
-				<h2 id="impact-diversity" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
+				<h2 id="impact-diversity" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Your impact diversity
 				</h2>
 				<impact-stats-row />
@@ -28,13 +28,13 @@
 			</div>
 
 			<div class="tw-col-span-12 lg:tw-col-span-4 tw-min-w-0 tw-flex tw-flex-col tw-gap-3">
-				<h2 id="achievements" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
+				<h2 id="achievements" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Achievements
 				</h2>
 				<impact-section-card title="Goal" data-testid="impact-goal" />
 				<impact-section-card title="Lending percentile" data-testid="impact-percentile" />
 				<impact-section-card title="Badges" data-testid="impact-badges" />
-				<h2 id="remember-them" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
+				<h2 id="remember-them" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Remember them?
 				</h2>
 				<impact-section-card title="Your first loan on Kiva" data-testid="impact-first-loan" />

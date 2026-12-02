@@ -24,7 +24,7 @@ const renderMenu = async ({ hash = '' } = {}) => {
 		template: `
 			<div data-testid="layout">
 				<impact-jump-menu />
-				${SECTIONS.map(([id, label]) => `<h2 id="${id}">${label}</h2>`).join('')}
+				${SECTIONS.map(([id, label]) => `<h2 id="${id}" tabindex="-1">${label}</h2>`).join('')}
 			</div>
 		`,
 	}, {
@@ -116,7 +116,7 @@ describe('ImpactJumpMenu', () => {
 			expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
 		});
 
-		it.each(['touchstart', 'wheel', 'keydown'])('lets go on %s', async type => {
+		it.each(['touchstart', 'wheel', 'keydown', 'pointerdown', 'popstate'])('lets go on %s', async type => {
 			const { getByRole } = await renderMenu();
 
 			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
@@ -125,6 +125,33 @@ describe('ImpactJumpMenu', () => {
 
 			expect(scrollIntoView).not.toHaveBeenCalled();
 			expect(observers.at(-1).disconnect).toHaveBeenCalled();
+		});
+
+		it('lets go even when a page element stops the event', async () => {
+			const { getByRole } = await renderMenu();
+			const heading = getByRole('heading', { name: 'Your impact diversity' });
+			heading.addEventListener('pointerdown', event => event.stopPropagation());
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+			heading.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+			expect(observers.at(-1).disconnect).toHaveBeenCalled();
+		});
+
+		it('moves focus to the heading without scrolling to it', async () => {
+			const { getByRole } = await renderMenu();
+			const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+
+			expect(document.activeElement.id).toBe('achievements');
+			expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+		});
+
+		it('leaves focus alone when the page loads at a section', async () => {
+			await renderMenu({ hash: '#achievements' });
+
+			expect(document.activeElement).toBe(document.body);
 		});
 
 		it('lets go once the layout has been still for 3 seconds', async () => {
