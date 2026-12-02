@@ -39,7 +39,7 @@
 						v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
 						@click="$emit('set-goal-click')"
 					>
-						Set {{ goalYear }} goal
+						Set my {{ goalYear }} goal
 					</KvButton>
 				</div>
 			</div>

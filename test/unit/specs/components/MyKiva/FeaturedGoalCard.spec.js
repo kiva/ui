@@ -126,7 +126,7 @@ describe('FeaturedGoalCard copy', () => {
 		});
 
 		it('renders the year-stamped Set Goal CTA', () => {
-			expect(buildNoGoal().text()).toContain(`Set ${new Date().getFullYear()} goal`);
+			expect(buildNoGoal().text()).toContain(`Set my ${new Date().getFullYear()} goal`);
 		});
 
 		it('takes the year and the date-aware copy from the route goalDate', () => {
@@ -134,7 +134,7 @@ describe('FeaturedGoalCard copy', () => {
 			vi.setSystemTime(new Date('2026-04-15T12:00:00'));
 
 			const text = mountCard({ state: 'no-goal' }, { goalDate: '2027-03-01' }).text();
-			expect(text).toContain('Set 2027 goal');
+			expect(text).toContain('Set my 2027 goal');
 			expect(text).toContain(goalCopy.TITLE_HOW_MANY_LOANS_GENERIC);
 			expect(text).not.toContain(goalCopy.CARD_NO_GOAL_YET_EXPERIMENT);
 		});
@@ -367,7 +367,7 @@ describe('FeaturedGoalCard copy', () => {
 
 			const wrapper = mountCard({ state: 'something-unsupported' });
 			expect(wrapper.text()).toContain(goalCopy.TITLE_HOW_MANY_LOANS_GENERIC);
-			expect(wrapper.text()).toContain('Set 2026 goal');
+			expect(wrapper.text()).toContain('Set my 2026 goal');
 		});
 	});
 });

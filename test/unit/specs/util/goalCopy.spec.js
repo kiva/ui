@@ -297,11 +297,11 @@ describe('goalCopy', () => {
 
 	describe('year-dependent strings', () => {
 		it('buttonSetGoal names the year it is given', () => {
-			expect(goalCopy.buttonSetGoal(GOAL_YEAR)).toBe(`Set ${GOAL_YEAR} goal`);
+			expect(goalCopy.buttonSetGoal(GOAL_YEAR)).toBe(`Set my ${GOAL_YEAR} goal`);
 		});
 
 		it('buttonUpdateGoal names the year it is given', () => {
-			expect(goalCopy.buttonUpdateGoal(GOAL_YEAR)).toBe(`Update ${GOAL_YEAR} goal`);
+			expect(goalCopy.buttonUpdateGoal(GOAL_YEAR)).toBe(`Update my ${GOAL_YEAR} goal`);
 		});
 
 		it('ringTitleSupportAllCard names the year it is given', () => {

@@ -108,6 +108,17 @@ describe('Portfolio GoalEntrypoint', () => {
 		expect(wrapper.text()).not.toContain(goalCopy.CARD_NO_GOAL_YET_EXPERIMENT);
 	});
 
+	it('renders the goal illustration', async () => {
+		const { wrapper } = mountComponent({ womenLoansLastYear: 2 });
+
+		await flushPromises();
+
+		const img = wrapper.find('img.goal-entrypoint__illustration');
+		expect(img.exists()).toBe(true);
+		expect(img.attributes('src')).toContain('goal-signup-illustration');
+		expect(img.attributes('alt')).toBe('');
+	});
+
 	it('renders the no-goal-yet copy starting April 1', async () => {
 		const { wrapper } = mountComponent({
 			now: new Date('2026-04-01T12:00:00'),

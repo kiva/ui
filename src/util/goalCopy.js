@@ -174,10 +174,10 @@ const goalCopy = {
 	// ─── Goal selector / NextYearGoalCard buttons ──────────────────────────────
 
 	/** Primary CTA to confirm setting a new goal */
-	buttonSetGoal: year => `Set ${year} goal`,
+	buttonSetGoal: year => `Set my ${year} goal`,
 
 	/** Primary CTA to confirm updating an existing goal */
-	buttonUpdateGoal: year => `Update ${year} goal`,
+	buttonUpdateGoal: year => `Update my ${year} goal`,
 
 	/** Secondary action: go back to change the goal category (from settings or after editing) */
 	BUTTON_EDIT_GOAL_CATEGORY: 'Edit goal category',
