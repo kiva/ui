@@ -17,7 +17,12 @@
 			class="jump-menu__links tw-flex tw-items-center tw-gap-4 tw-h-4 tw-overflow-x-auto
 				md:tw-gap-3 md:tw-h-auto md:tw-overflow-visible"
 		>
-			<li v-for="section in JUMP_SECTIONS" :key="section.id" class="tw-shrink-0" @click="hold(section.id)">
+			<li
+				v-for="section in JUMP_SECTIONS"
+				:key="section.id"
+				class="tw-flex tw-shrink-0"
+				@click="hold(section.id)"
+			>
 				<KvTextLink
 					v-kv-track-event="['portfolio', 'click', section.id]"
 					:to="{ hash: `#${section.id}` }"
