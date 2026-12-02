@@ -35,7 +35,9 @@ const everythingLentActivities = impactStatsLender({
 const everythingLentGenders = impactStatsLender({
 	genderLoans: [['female', 40], ['male', 12], ['nonbinary', 3], ['unspecified', 2]],
 });
-const noLoans = impactStatsLender({ sectorLoans: [], activityLoans: [], genderLoans: [] });
+const noLoans = impactStatsLender({
+	sectorLoans: [], activityLoans: [], genderLoans: [], partnerLoans: [],
+});
 
 export const Populated = story({ my: impactStatsLender() });
 Populated.parameters = desktop;
@@ -81,3 +83,18 @@ GenderLoading.parameters = desktop;
 
 export const GenderError = story({ type: 'gender', my: null });
 GenderError.parameters = desktop;
+
+export const PartnerPopulated = story({ type: 'partner', my: impactStatsLender() });
+PartnerPopulated.parameters = desktop;
+
+export const PartnerDirectLoansOnly = story({ type: 'partner', my: impactStatsLender({ partnerLoans: [[null, 4]] }) });
+PartnerDirectLoansOnly.parameters = desktop;
+
+export const PartnerNoLoans = story({ type: 'partner', my: noLoans });
+PartnerNoLoans.parameters = desktop;
+
+export const PartnerLoading = story({ type: 'partner', my: impactStatsLender(), loading: true });
+PartnerLoading.parameters = desktop;
+
+export const PartnerError = story({ type: 'partner', my: null });
+PartnerError.parameters = desktop;
