@@ -1,5 +1,6 @@
 <template>
 	<nav
+		ref="nav"
 		class="jump-menu tw-sticky tw-z-1 tw-bg-secondary tw-flex tw-flex-col tw-gap-0.5 -tw-mt-1 -tw-mb-2
 			md:tw-static md:tw-flex-row md:tw-items-center md:tw-gap-3 md:tw-mb-0"
 		aria-labelledby="impact-jump-label"
@@ -16,7 +17,7 @@
 			class="jump-menu__links tw-flex tw-items-center tw-gap-4 tw-h-4 tw-overflow-x-auto
 				md:tw-gap-3 md:tw-h-auto md:tw-overflow-visible"
 		>
-			<li v-for="section in JUMP_SECTIONS" :key="section.id" class="tw-shrink-0">
+			<li v-for="section in JUMP_SECTIONS" :key="section.id" class="tw-shrink-0" @click="hold(section.id)">
 				<KvTextLink
 					v-kv-track-event="['portfolio', 'click', section.id]"
 					:to="{ hash: `#${section.id}` }"
@@ -31,6 +32,8 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import { useRoute } from 'vue-router';
 import { KvTextLink } from '@kiva/kv-components';
 
 defineOptions({ name: 'ImpactJumpMenu' });
@@ -41,6 +44,44 @@ const JUMP_SECTIONS = [
 	{ id: 'achievements', label: 'Achievements' },
 	{ id: 'remember-them', label: 'Remember them?' },
 ];
+const HOLD_QUIET_MS = 3000;
+const RELEASE_EVENTS = ['touchstart', 'wheel', 'keydown'];
+
+const route = useRoute();
+const nav = useTemplateRef('nav');
+let release = () => {};
+
+// Cards above a heading can grow after the jump is aimed; re-aim until the layout settles or the user scrolls
+const hold = id => {
+	release();
+	const heading = document.getElementById(id);
+	const layout = nav.value?.parentElement;
+	if (!heading || !layout || typeof ResizeObserver === 'undefined') return;
+
+	let timer;
+	const observer = new ResizeObserver(() => {
+		heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		clearTimeout(timer);
+		timer = setTimeout(() => release(), HOLD_QUIET_MS);
+	});
+	const stop = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		RELEASE_EVENTS.forEach(type => window.removeEventListener(type, stop));
+		release = () => {};
+	};
+
+	RELEASE_EVENTS.forEach(type => window.addEventListener(type, stop, { passive: true }));
+	observer.observe(layout);
+	release = stop;
+};
+
+onMounted(() => {
+	const section = JUMP_SECTIONS.find(({ id }) => route.hash === `#${id}`);
+	if (section) hold(section.id);
+});
+
+onBeforeUnmount(() => release());
 </script>
 
 <style lang="postcss" scoped>

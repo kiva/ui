@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/vue';
+import { fireEvent, render, within } from '@testing-library/vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import ImpactJumpMenu from '#src/components/Portfolio/ImpactStats/ImpactJumpMenu';
 
@@ -33,6 +33,8 @@ const renderMenu = async ({ hash = '' } = {}) => {
 			directives: { kvTrackEvent: { mounted: (el, { value }) => tracked.push(value) } },
 		},
 	});
+	// Vue ignores an event stamped in the same millisecond as its listener was attached
+	await new Promise(resolve => { setTimeout(resolve, 1); });
 
 	return { ...result, tracked, router };
 };
@@ -72,5 +74,129 @@ describe('ImpactJumpMenu', () => {
 		const { getByRole } = await renderMenu();
 
 		expect(getByRole('navigation').dataset.testid).toBe('impact-jump-menu');
+	});
+
+	describe('after a jump', () => {
+		let observers;
+		let scrollIntoView;
+
+		class ResizeObserverStub {
+			constructor(callback) {
+				this.callback = callback;
+				this.connected = false;
+				this.observe = vi.fn(() => { this.connected = true; });
+				this.disconnect = vi.fn(() => { this.connected = false; });
+				observers.push(this);
+			}
+		}
+
+		const resize = () => observers.filter(({ connected }) => connected).forEach(({ callback }) => callback([]));
+		const scrolledIds = () => scrollIntoView.mock.contexts.map(el => el.id);
+
+		beforeEach(() => {
+			observers = [];
+			vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+			scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+			vi.unstubAllGlobals();
+			vi.restoreAllMocks();
+		});
+
+		it('keeps the heading in place while the layout resizes', async () => {
+			const { getByRole, getByTestId } = await renderMenu();
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+			resize();
+
+			expect(observers.at(-1).observe).toHaveBeenCalledWith(getByTestId('layout'));
+			expect(scrolledIds()).toEqual(['achievements']);
+			expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+		});
+
+		it.each(['touchstart', 'wheel', 'keydown'])('lets go on %s', async type => {
+			const { getByRole } = await renderMenu();
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+			window.dispatchEvent(new Event(type));
+			resize();
+
+			expect(scrollIntoView).not.toHaveBeenCalled();
+			expect(observers.at(-1).disconnect).toHaveBeenCalled();
+		});
+
+		it('lets go once the layout has been still for 3 seconds', async () => {
+			const { getByRole } = await renderMenu();
+			vi.useFakeTimers();
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+			resize();
+			vi.advanceTimersByTime(2999);
+			resize();
+
+			expect(scrolledIds()).toEqual(['achievements', 'achievements']);
+			expect(observers.at(-1).disconnect).not.toHaveBeenCalled();
+
+			vi.advanceTimersByTime(3000);
+
+			expect(observers.at(-1).disconnect).toHaveBeenCalled();
+		});
+
+		it('replaces the hold on a new jump', async () => {
+			const { getByRole } = await renderMenu();
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+			await fireEvent.click(getByRole('link', { name: 'Remember them?' }));
+			resize();
+
+			expect(observers[0].disconnect).toHaveBeenCalled();
+			expect(scrolledIds()).toEqual(['remember-them']);
+		});
+
+		it('holds again when the same link is clicked twice', async () => {
+			const { getByRole } = await renderMenu();
+			const link = getByRole('link', { name: 'Achievements' });
+
+			await fireEvent.click(link);
+			window.dispatchEvent(new Event('wheel'));
+			await fireEvent.click(link);
+			resize();
+
+			expect(scrolledIds()).toEqual(['achievements']);
+		});
+
+		it('starts a hold on load when the URL names a section', async () => {
+			await renderMenu({ hash: '#achievements' });
+			resize();
+
+			expect(scrolledIds()).toEqual(['achievements']);
+		});
+
+		it('ignores a URL hash that names no section', async () => {
+			await renderMenu({ hash: '#show-basket' });
+
+			expect(observers).toHaveLength(0);
+		});
+
+		it('lets go on unmount', async () => {
+			const { getByRole, unmount } = await renderMenu();
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+			unmount();
+
+			expect(observers.at(-1).disconnect).toHaveBeenCalled();
+			expect(() => window.dispatchEvent(new Event('wheel'))).not.toThrow();
+		});
+
+		it('still navigates without ResizeObserver', async () => {
+			vi.stubGlobal('ResizeObserver', undefined);
+			const { getByRole, router } = await renderMenu();
+
+			await fireEvent.click(getByRole('link', { name: 'Achievements' }));
+
+			await vi.waitFor(() => expect(router.currentRoute.value.hash).toBe('#achievements'));
+		});
 	});
 });
