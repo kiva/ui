@@ -4,24 +4,32 @@ import routes from './routes';
 
 const DISALLOW_SELECTOR_REGEX = /[;=/]/;
 
+// vue-router scrolls with window.scrollTo, which ignores scroll-margin-top, so pass it as the offset
+const scrollMarginTop = hash => {
+	const target = document.getElementById(hash.slice(1));
+	return target ? parseFloat(getComputedStyle(target).scrollMarginTop) || 0 : 0;
+};
+
+export function scrollBehavior(to, _from, savedPosition) {
+	if (to.hash && !DISALLOW_SELECTOR_REGEX.test(to.hash)) {
+		return { el: to.hash, top: scrollMarginTop(to.hash), behavior: 'smooth' };
+	}
+	if (savedPosition) {
+		return savedPosition;
+	}
+	// Enables the ability to disable scroll on navigation, such as when changing the query string for
+	// filtering. Pushed route requires the name property for the Vue Router to pass along the params.
+	if (to?.query?.noScroll?.toLowerCase() === 'true') {
+		return;
+	}
+	return { left: 0, top: 0 };
+}
+
 export default async ({ isServer, url }) => {
 	const router = createRouter({
 		history: isServer ? createMemoryHistory() : createWebHistory(),
 		routes,
-		scrollBehavior(to, _from, savedPosition) {
-			if (to.hash && !DISALLOW_SELECTOR_REGEX.test(to.hash)) {
-				return { el: to.hash, behavior: 'smooth' };
-			}
-			if (savedPosition) {
-				return savedPosition;
-			}
-			// Enables the ability to disable scroll on navigation, such as when changing the query string for
-			// filtering. Pushed route requires the name property for the Vue Router to pass along the params.
-			if (to?.query?.noScroll?.toLowerCase() === 'true') {
-				return;
-			}
-			return { left: 0, top: 0 };
-		}
+		scrollBehavior,
 	});
 
 	// If server-side rendering, handle initial navigation
