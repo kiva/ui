@@ -72,15 +72,12 @@
 						/>
 						<div
 							v-if="showUpsell && showUpsellModule"
-							:class="showTipFromBalanceVariant
-								? 'upsell-container-compact md:tw-mb-2'
-								: 'upsellContainer'"
+							class="upsell-container md:tw-mb-2"
 						>
 							<kv-loading-placeholder v-if="!upsellLoan.name" class="tw-rounded" />
 							<upsell-module
 								v-if="upsellLoan.name"
 								:loan="upsellLoan"
-								:show-tip-from-balance-variant="showTipFromBalanceVariant"
 								:close-upsell-module="closeUpsellModule"
 								:add-to-basket="addToBasket"
 							/>
@@ -364,7 +361,6 @@ import _forEach from 'lodash/forEach';
 import MatchedLoansLightbox from '#src/components/Checkout/MatchedLoansLightbox';
 import { CUSTOM_TIP_DEFAULT_EXP_KEY } from '#src/components/Checkout/DonationNudge/DonationNudgeBoxes';
 import {
-	TIP_FROM_BALANCE_EXP_KEY,
 	TIP_FROM_BALANCE_SEEDED_COOKIE,
 	meetsTipFromBalanceTreatmentCriteria,
 } from '#src/components/Checkout/KivaCreditTipToggle';
@@ -410,7 +406,6 @@ const PREFETCH_EXPERIMENT_IDS = [
 	FIVE_DOLLARS_NOTES_EXP,
 	KIVA_CREDIT_REPLACEMENT_EXP_KEY,
 	CUSTOM_TIP_DEFAULT_EXP_KEY,
-	TIP_FROM_BALANCE_EXP_KEY,
 	CHECKOUT_TIP_COPY_EXP_KEY,
 	BANDIT_UPSELL_EXP_KEY,
 ];
@@ -482,6 +477,7 @@ export default {
 			tipFromBalanceVersion: computed(() => this.tipFromBalanceVersion),
 			tipToggleBasketState: computed(() => this.tipToggleBasketState),
 			tipFromBalanceEligible: computed(() => this.showTipFromBalanceVariant),
+			compactItemTitles: true,
 		};
 	},
 	mixins: [checkoutUtils, fiveDollarsTest],
@@ -754,19 +750,9 @@ export default {
 		);
 
 		this.initializeCustomTipDefaultExperiment();
-
-		// Read once here and provided to the donation item. No exposure event yet
-		initializeExperiment(
-			this.cookieStore,
-			this.apollo,
-			this.$route,
-			TIP_FROM_BALANCE_EXP_KEY,
-			version => { this.tipFromBalanceVersion = version; },
-		);
 	},
 	watch: {
 		applyKivaCreditToDonation: 'resetTipPreferenceOutsideVariant',
-		tipFromBalanceVersion: 'resetTipPreferenceOutsideVariant',
 		async emptyBasket(newValue) {
 			if (!newValue && !this.upsellLoan?.id) {
 				this.initializeBanditUpsellExperiment();
@@ -980,15 +966,15 @@ export default {
 		pendingTipPreferenceReset() {
 			// True while the basket is about to be reset, so the payment form waits for the new
 			// amount due instead of building against one we are replacing.
-			// Requires a known version, since the assignment can arrive after the first render.
+			// Resets any basket left opted out, since there is no toggle to undo it.
 			// Stops after a failed attempt, so a lender is never left unable to pay.
 			return this.resettingTipPreference
 				|| (!this.tipPreferenceResetFailed
-					&& !!this.tipFromBalanceVersion
 					&& this.tipFromBalanceVersion !== 'b'
 					&& this.applyKivaCreditToDonation === false);
 		},
 		showTipFromBalanceVariant() {
+			// Dormant while the toggle experiment is not assigned.
 			// Ignores the tip amount on purpose: a lender who zeroes the tip loses the switch but
 			// keeps the copy and layout, instead of watching the page flip back to the control
 			// mid-checkout. Exposure still requires a tip, through the toggle's own criteria
@@ -1576,22 +1562,15 @@ export default {
 <style lang="scss">
 @use '#src/assets/scss/settings' as *;
 
-.upsellContainer,
-.upsellContainer > .loading-placeholder {
-	min-height: 250px;
-}
-
-/* The compact banner is ~128px on desktop; mobile keeps the taller reservation below */
-.upsell-container-compact,
-.upsell-container-compact > .loading-placeholder {
+/* The banner is ~128px on desktop; mobile keeps the taller reservation below */
+.upsell-container,
+.upsell-container > .loading-placeholder {
 	@apply tw-min-h-16;
 }
 
 @media screen and (width <= 733px) {
-	.upsellContainer,
-	.upsellContainer > .loading-placeholder,
-	.upsell-container-compact,
-	.upsell-container-compact > .loading-placeholder {
+	.upsell-container,
+	.upsell-container > .loading-placeholder {
 		min-height: 300px;
 	}
 }

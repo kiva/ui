@@ -23,7 +23,9 @@
 							<div class="tw-w-full tw-flex">
 								<h2
 									class="tw-flex-1 md:tw-flex-grow data-hj-suppress"
-									:class="{ 'tw-text-h4 tw-text-primary': showTipFromBalanceVariant }"
+									:class="{
+										'tw-text-h4 tw-text-primary': compactItemTitles && canHostTipFromBalanceToggle,
+									}"
 									data-testid="basket-donation-title"
 								>
 									{{ basketDonationHeader }}
@@ -325,6 +327,8 @@ export default {
 		cookieStore: { from: 'cookieStore' },
 		// Assigned version provided by the checkout page; null when rendered elsewhere
 		tipFromBalanceEligible: { default: false },
+		// Provided by the checkout page; false when rendered elsewhere
+		compactItemTitles: { default: false },
 	},
 	setup() {
 		const { copy: experimentCopy, trackExposure: trackCopyExposure } = useCheckoutTipExperimentCopy();
