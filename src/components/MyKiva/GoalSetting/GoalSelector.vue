@@ -219,7 +219,7 @@ import {
 	GOAL_DEFAULT_CATEGORY_EXP_KEY,
 	GOAL_DEFAULT_CATEGORY_EXP_STATE,
 } from '#src/util/goalSignupCopyVariant';
-import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const CUSTOM_LOAN_NUMBER_INDEX = 3;
 
