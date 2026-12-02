@@ -5,6 +5,7 @@ import * as liveLoanFetch from '#server/util/live-loan/live-loan-fetch';
 import * as memJsUtils from '#server/util/memJsUtils';
 import drawLoanCard from '#server/util/live-loan/live-loan-draw';
 import { generateGoogleFeed } from '#server/util/live-loan/ads/google-display/google-feed';
+import sample from 'lodash/sample';
 
 // Mock out modules to prevent real network/cache calls
 vi.mock('#server/util/live-loan/live-loan-fetch');
@@ -12,6 +13,8 @@ vi.mock('#server/util/memJsUtils');
 // Mock out the heavy canvas render
 vi.mock('#server/util/live-loan/live-loan-draw', () => ({ default: vi.fn() }));
 vi.mock('#server/util/live-loan/ads/google-display/google-feed');
+// Stub the random pick so each test controls it
+vi.mock('lodash/sample', () => ({ default: vi.fn() }));
 vi.mock('#server/util/log', () => ({
 	log: vi.fn(),
 	error: vi.fn(),
@@ -613,6 +616,132 @@ function makeRequestFull(app, path) {
 
 const FRESH_KEY = 'google-ads-feed';
 const LAST_GOOD_KEY = 'google-ads-feed-last-good';
+
+describe('live-loan-router filter url randomization', () => {
+	let cache;
+	const loansWithIds = count => Array.from({ length: count }, (_, i) => ({ id: 101 + i }));
+
+	beforeEach(() => {
+		vi.resetAllMocks();
+		cache = createMockCache();
+		memJsUtils.getFromCache.mockResolvedValue(null);
+		memJsUtils.setToCache.mockResolvedValue(undefined);
+	});
+
+	it('redirects to a random loan from the top N', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(10));
+		sample.mockImplementation(items => items[5]);
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_10/url/1');
+
+		expect(result.statusCode).toBe(302);
+		expect(sample).toHaveBeenCalledWith(loansWithIds(10));
+		expect(result.location).toBe('/lend/106?');
+		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female,random_10', 'default', 10);
+	});
+
+	it('ignores the offset when randomizing', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(10));
+		sample.mockImplementation(items => items[0]);
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_10/url/3');
+
+		expect(result.location).toBe('/lend/101?');
+	});
+
+	it('caps the pool at 20', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(20));
+		sample.mockImplementation(items => items[0]);
+
+		await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_50/url/1');
+
+		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female,random_50', 'default', 20);
+	});
+
+	it('picks among the loans returned when fewer than N come back', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(3));
+		sample.mockImplementation(items => items[items.length - 1]);
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_10/url/1');
+
+		expect(sample).toHaveBeenCalledWith(loansWithIds(3));
+		expect(result.location).toBe('/lend/103?');
+	});
+
+	it('keeps offset behavior without the token', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(4));
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/gender_female/url/2');
+
+		expect(result.location).toBe('/lend/102?');
+		expect(result.headers['cache-control']).toBeUndefined();
+		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female', 'default', 4);
+	});
+
+	it('keeps offset behavior for an unusable token', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(4));
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_1/url/2');
+
+		expect(result.location).toBe('/lend/102?');
+		expect(result.headers['cache-control']).toBeUndefined();
+		expect(sample).not.toHaveBeenCalled();
+	});
+
+	it('ignores the token on img routes', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(4));
+		drawLoanCard.mockResolvedValue({ buffer: Buffer.from('img'), hasBorrowerImage: true });
+
+		await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_10/img/1');
+
+		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female,random_10', 'default', 4);
+		expect(drawLoanCard).toHaveBeenCalledWith({ id: 101 }, 'legacy');
+	});
+
+	it('serves a cached pool shorter than N without refetching', async () => {
+		memJsUtils.getFromCache.mockImplementation(async name => (
+			name.endsWith('-pool') ? JSON.stringify(loansWithIds(3)) : null
+		));
+		sample.mockImplementation(items => items[items.length - 1]);
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/sector_arts,random_10/url/1');
+
+		expect(liveLoanFetch.default).not.toHaveBeenCalled();
+		expect(result.location).toBe('/lend/103?');
+	});
+
+	it('keeps the random pool out of the cache entry img routes use', async () => {
+		memJsUtils.getFromCache.mockImplementation(async name => (
+			name.endsWith('-pool') ? null : JSON.stringify(loansWithIds(4))
+		));
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(2));
+		sample.mockImplementation(items => items[items.length - 1]);
+
+		const result = await makeRequest(createApp(cache), '/live-loan/f/gender_female,random_2/url/1');
+
+		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female,random_2', 'default', 2);
+		expect(result.location).toBe('/lend/102?');
+		expect(memJsUtils.setToCache).toHaveBeenCalledWith(
+			'recommendations-by-filter-id-gender_female,random_2-pool',
+			JSON.stringify(loansWithIds(2)),
+			600,
+			cache,
+		);
+	});
+
+	it('forwards query params and disables caching on a randomized redirect', async () => {
+		liveLoanFetch.default.mockResolvedValue(loansWithIds(10));
+		sample.mockImplementation(items => items[0]);
+
+		const result = await makeRequest(
+			createApp(cache),
+			'/live-loan/f/gender_female,random_10/url/1?atb=true&amount=50&utm_source=x',
+		);
+
+		expect(result.location).toBe('/process-instant-lending/101/50?atb=true&amount=50&utm_source=x');
+		expect(result.headers['cache-control']).toContain('no-store');
+	});
+});
 
 describe('live-loan-router ads feed route', () => {
 	let cache;
