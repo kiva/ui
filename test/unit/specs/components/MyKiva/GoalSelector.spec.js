@@ -221,7 +221,7 @@ describe('GoalSelector', () => {
 		const img = container.querySelector('img.goal-selector__image');
 		expect(img.getAttribute('src')).toContain('goal-signup-illustration');
 		expect(img.getAttribute('alt')).toBe('');
-		expect(img.classList.contains('lg:tw-w-16')).toBe(!compactLayout);
+		expect(img.classList.contains('lg:tw-w-16')).toBe(true);
 	});
 
 	describe('when last year\'s achievements arrive after mount', () => {
