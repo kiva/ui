@@ -47,7 +47,6 @@ const PARTNERS = [
 	{ id: 156, name: 'Equity Bank' }, { id: 520, name: 'MFO Humo' }, { id: 99, name: 'NWTF' },
 	{ id: 377, name: 'SEF' }, { id: 410, name: 'Tujijenge Tanzania' },
 ];
-const DIRECT_LOANS_COLOR = '#E0E0E0';
 
 let chartProps;
 
@@ -71,7 +70,7 @@ const renderCard = ({
 	const notLentTo = items.filter(item => !(item.name in lent));
 	const chartValues = [
 		...lentTo.map(item => ({ label: item.name, value: item.loanCount })),
-		...(directLoans > 0 ? [{ label: 'Direct loans', value: directLoans, color: DIRECT_LOANS_COLOR }] : []),
+		...(directLoans > 0 ? [{ label: 'Direct loans', value: directLoans }] : []),
 	];
 	const ready = !loading && !error;
 	Object.assign(breakdown, {
@@ -411,7 +410,7 @@ describe('ImpactBreakdownCard', () => {
 			const { getByRole, getByTestId, queryByTestId } = renderPartner({ lent: {}, directLoans: 4 });
 
 			getByTestId('chart');
-			expect(chartProps.values).toEqual([{ label: 'Direct loans', value: 4, color: DIRECT_LOANS_COLOR }]);
+			expect(chartProps.values).toEqual([{ label: 'Direct loans', value: 4 }]);
 			expect(queryByTestId('impact-partner-no-loans')).toBeNull();
 			expect(getByTestId('impact-partner-count').textContent.trim()).toBe('0 partners');
 			getByRole('heading', { level: 4, name: 'Not yet lent to' });

@@ -1,5 +1,4 @@
 import { computed, watch } from 'vue';
-import kvTokensPrimitives from '@kiva/kv-tokens';
 import partnerBreakdownQuery from '#src/graphql/query/portfolio/impactPartnerBreakdown.graphql';
 import logReadQueryError from '#src/util/logReadQueryError';
 import {
@@ -9,8 +8,6 @@ import useApolloQuery from '#src/composables/useApolloQuery';
 
 const operation = { query: partnerBreakdownQuery, lazy: true };
 
-const DIRECT_LOANS_COLOR = kvTokensPrimitives.colors.gray[200];
-
 /**
  * The logged-in lender's loans by lending partner against the active partners Kiva lends through, loaded when the
  * calling component nears the viewport. Loans without a partner are direct loans: they appear in the chart only.
@@ -18,7 +15,7 @@ const DIRECT_LOANS_COLOR = kvTokensPrimitives.colors.gray[200];
  * @returns {{
  *   lentTo: import('vue').ComputedRef<import('#src/util/impactBreakdown').LentToItem[]|null>,
  *   notLentTo: import('vue').ComputedRef<import('#src/util/impactBreakdown').BreakdownItem[]|null>,
- *   chartValues: import('vue').ComputedRef<Array<{ label: string, value: number, color?: string }>|null>,
+ *   chartValues: import('vue').ComputedRef<Array<{ label: string, value: number }>|null>,
  *   lentCount: import('vue').ComputedRef<number|null>,
  *   totalCount: import('vue').ComputedRef<number|null>,
  *   loading: import('vue').Ref<boolean>,
@@ -56,7 +53,7 @@ export default function usePartnerBreakdown() {
 			.filter(row => row && !row.partner)
 			.reduce((sum, row) => sum + (Number(row.loanCount) || 0), 0);
 		return directLoans > 0
-			? [...values, { label: 'Direct loans', value: directLoans, color: DIRECT_LOANS_COLOR }]
+			? [...values, { label: 'Direct loans', value: directLoans }]
 			: values;
 	});
 

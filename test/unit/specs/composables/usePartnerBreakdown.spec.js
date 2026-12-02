@@ -22,8 +22,6 @@ const PARTNER_NAMES = {
 	888: 'Sajida Foundation',
 };
 
-const DIRECT_LOANS_COLOR = '#E0E0E0';
-
 const partner = id => ({ __typename: 'Partner', id, name: PARTNER_NAMES[id] });
 
 const response = ({
@@ -116,7 +114,7 @@ describe('usePartnerBreakdown', () => {
 				{ label: 'NWTF', value: 24 },
 				{ label: 'Equity Bank', value: 20 },
 				{ label: 'Juhudi Kilimo', value: 3 },
-				{ label: 'Direct loans', value: 2, color: DIRECT_LOANS_COLOR },
+				{ label: 'Direct loans', value: 2 },
 			],
 			lentCount: 3,
 			totalCount: 6,
@@ -150,7 +148,7 @@ describe('usePartnerBreakdown', () => {
 		expect(lentCount).toBe(1);
 		expect(chartValues).toEqual([
 			{ label: 'NWTF', value: 3 },
-			{ label: 'Direct loans', value: 50, color: DIRECT_LOANS_COLOR },
+			{ label: 'Direct loans', value: 50 },
 		]);
 	});
 
@@ -163,7 +161,7 @@ describe('usePartnerBreakdown', () => {
 		} = fixture.breakdown();
 		expect(lentTo).toEqual([]);
 		expect(lentCount).toBe(0);
-		expect(chartValues).toEqual([{ label: 'Direct loans', value: 5, color: DIRECT_LOANS_COLOR }]);
+		expect(chartValues).toEqual([{ label: 'Direct loans', value: 5 }]);
 		expect(notLentTo.map(item => item.name)).toEqual([
 			'Al Amana', 'Ananya Finance', 'BRAC', 'Equity Bank', 'NWTF',
 		]);
