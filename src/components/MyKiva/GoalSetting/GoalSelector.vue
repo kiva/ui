@@ -26,8 +26,7 @@
 			<img
 				:src="GoalIllustration"
 				alt=""
-				class="goal-selector__image lg:tw-mb-1 tw-w-14"
-				:class="{ 'lg:tw-w-16': !compactLayout }"
+				class="goal-selector__image lg:tw-mb-1 tw-w-14 lg:tw-w-16"
 			>
 			<KvLoadingPlaceholder
 				v-if="isLoadingData || loadingPrevSupportAllCount"
