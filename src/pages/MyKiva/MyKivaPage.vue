@@ -75,6 +75,7 @@ import useGoalData from '#src/composables/useGoalData';
 import { shouldHideGoalSignup } from '#src/util/goalInReview';
 import useGoalNow from '#src/composables/useGoalNow';
 import { getCurrentGoalYear } from '#src/util/goalDate';
+import { ANNUAL_GOAL } from '#src/api/fixtures/FlashMessageTypeEnum';
 import {
 	hasSupportedColombiaReliefFund,
 	isColombiaReliefNextStepActive,
@@ -560,8 +561,12 @@ export default {
 			});
 
 			if (showRenewedAnnualGoalToast) {
-				// eslint-disable-next-line max-len
-				this.$showTipMsg(`It's time for your ${this.goalYear} impact goal - a fresh start and new opportunity to make a difference.`);
+				this.$showTipMsg(
+					'<strong class="tw-block tw-mb-0.5">It\'s time for a new goal!</strong>'
+					+ `Your ${this.lastGoalYear} goal is complete. `
+					+ `Set one for ${this.goalYear} to keep your impact growing.`,
+					ANNUAL_GOAL,
+				);
 			}
 
 			if (expiredGoals.length || wasFixed) {

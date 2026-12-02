@@ -1,5 +1,7 @@
 import { render } from '@testing-library/vue';
-import { TIP, WARNING, ERROR } from '#src/api/fixtures/FlashMessageTypeEnum';
+import {
+	TIP, WARNING, ERROR, ANNUAL_GOAL,
+} from '#src/api/fixtures/FlashMessageTypeEnum';
 import TheTipMessage from '#src/components/WwwFrame/TheTipMessage';
 import CookieStore from '#src/util/cookieStore';
 
@@ -22,7 +24,7 @@ function renderTipMessage(tipMessage, flashMessages, withUiv = false) {
 			},
 			stubs: {
 				KvToast: {
-					template: '<div v-html="message"></div>',
+					template: '<div><slot name="toastIcon"></slot><div v-html="message"></div></div>',
 					data() {
 						return { message: '' };
 					},
@@ -58,6 +60,14 @@ describe('TheTipMessage', () => {
 
 		// Expect the tip message to be displayed
 		await findByText('This is a tip message');
+	});
+
+	it('shows the goal flag icon for an annual goal tip', async () => {
+		const tipMessage = { message: 'It\'s time for a new goal!', type: ANNUAL_GOAL };
+		const { findByText, getByTestId } = renderTipMessage(tipMessage);
+
+		await findByText('It\'s time for a new goal!');
+		getByTestId('annual-goal-flag');
 	});
 
 	// it display the highest priority flash message when there is no tip message

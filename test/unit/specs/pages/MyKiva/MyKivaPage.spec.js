@@ -4,6 +4,7 @@ import { createGoalDefaultCategoryExp } from '#src/util/goalSignupCopyVariant';
 import countryListQuery from '#src/graphql/query/countryList.graphql';
 import logReadQueryError from '#src/util/logReadQueryError';
 import { GOAL_DATE_COOKIE } from '#src/util/goalDate';
+import { ANNUAL_GOAL } from '#src/api/fixtures/FlashMessageTypeEnum';
 
 vi.mock('#src/util/logReadQueryError', () => ({
 	default: vi.fn(),
@@ -545,7 +546,10 @@ describe('MyKivaPage', () => {
 
 			await MyKivaPage.mounted.call(context);
 
-			expect(context.$showTipMsg).toHaveBeenCalledWith(expect.stringContaining('your 2031 impact goal'));
+			expect(context.$showTipMsg).toHaveBeenCalledWith(
+				expect.stringContaining('Your 2030 goal is complete. Set one for 2031 to keep your impact growing.'),
+				ANNUAL_GOAL,
+			);
 			expect(context.loadGoalData).toHaveBeenCalledWith(expect.objectContaining({ year: 2031 }));
 		});
 	});

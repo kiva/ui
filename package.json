@@ -45,7 +45,7 @@
 		"@graphql-tools/load": "^7.7.0",
 		"@graphql-tools/url-loader": "^7.17.18",
 		"@kiva/kv-analytics": "^1.7.0",
-		"@kiva/kv-components": "^13.0.0",
+		"@kiva/kv-components": "^13.3.0",
 		"@kiva/kv-shop": "^3.11.14",
 		"@kiva/kv-tokens": "^5.0.3",
 		"@mdi/js": "^7.4.47",
