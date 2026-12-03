@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import ImpactStatsLayout from '#src/components/Portfolio/ImpactStats/ImpactStatsLayout';
 
 const GROUP_HEADINGS = ['Account overview', 'Your impact diversity', 'Achievements', 'Remember them?'];
+const GROUP_IDS = ['account-overview', 'impact-diversity', 'achievements', 'remember-them'];
 const LEFT = [
 	'impact-stats',
 	'impact-geographic-reach',
@@ -12,10 +13,7 @@ const LEFT = [
 	'impact-partner',
 ];
 const RIGHT = ['impact-goal', 'impact-percentile', 'impact-badges', 'impact-first-loan'];
-const SECTION_TITLES = [
-	'By Sector', 'By Activity', 'By Gender', 'By Lending Partner',
-	'Goal', 'Lending percentile', 'Badges', 'Your first loan on Kiva',
-];
+const SECTION_TITLES = ['Goal', 'Lending percentile', 'Badges', 'Your first loan on Kiva'];
 
 const mockState = {};
 
@@ -29,6 +27,10 @@ const renderLayout = ({ showGivingFund = false } = {}) => {
 	return render(ImpactStatsLayout, {
 		global: {
 			stubs: {
+				ImpactJumpMenu: {
+					name: 'ImpactJumpMenu',
+					template: '<nav data-testid="impact-jump-menu"></nav>',
+				},
 				AccountOverviewCard: {
 					name: 'AccountOverviewCard',
 					template: '<div data-testid="impact-account-overview"></div>',
@@ -45,6 +47,11 @@ const renderLayout = ({ showGivingFund = false } = {}) => {
 					name: 'GeographicReachCard',
 					template: '<div data-testid="impact-geographic-reach"></div>',
 				},
+				ImpactBreakdownCard: {
+					name: 'ImpactBreakdownCard',
+					props: ['type'],
+					template: '<div :data-testid="\'impact-\' + type"></div>',
+				},
 			},
 		},
 	});
@@ -55,6 +62,28 @@ describe('ImpactStatsLayout', () => {
 		const { getByRole } = renderLayout();
 
 		GROUP_HEADINGS.forEach(name => getByRole('heading', { level: 2, name }));
+	});
+
+	it('gives each group heading its jump id', () => {
+		const { getByRole } = renderLayout();
+
+		GROUP_HEADINGS.forEach((name, index) => {
+			expect(getByRole('heading', { level: 2, name }).id).toBe(GROUP_IDS[index]);
+		});
+	});
+
+	it('lets each group heading take focus from a jump', () => {
+		const { getByRole } = renderLayout();
+
+		GROUP_HEADINGS.forEach(name => {
+			expect(getByRole('heading', { level: 2, name }).getAttribute('tabindex')).toBe('-1');
+		});
+	});
+
+	it('puts the jump menu first', () => {
+		const { container } = renderLayout();
+
+		expect(container.firstElementChild.firstElementChild.dataset.testid).toBe('impact-jump-menu');
 	});
 
 	it('titles each section card with an h3', () => {
@@ -76,6 +105,34 @@ describe('ImpactStatsLayout', () => {
 		expect(queryByRole('heading', { level: 3, name: 'Geographic Reach' })).toBeNull();
 	});
 
+	it('shows the sector breakdown card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-sector');
+		expect(queryByRole('heading', { level: 3, name: 'By Sector' })).toBeNull();
+	});
+
+	it('shows the activity breakdown card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-activity');
+		expect(queryByRole('heading', { level: 3, name: 'By Activity' })).toBeNull();
+	});
+
+	it('shows the gender breakdown card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-gender');
+		expect(queryByRole('heading', { level: 3, name: 'By Gender' })).toBeNull();
+	});
+
+	it('shows the partner breakdown card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-partner');
+		expect(queryByRole('heading', { level: 3, name: 'By Lending Partner' })).toBeNull();
+	});
+
 	it('renders a card per section', () => {
 		const { getByTestId } = renderLayout();
 
@@ -84,7 +141,9 @@ describe('ImpactStatsLayout', () => {
 
 	it('orders the account overview, then the left column, then the right column', () => {
 		const { container } = renderLayout();
-		const order = [...container.querySelectorAll('[data-testid^="impact-"]')].map(el => el.dataset.testid);
+		const order = [...container.querySelectorAll('[data-testid^="impact-"]')]
+			.map(el => el.dataset.testid)
+			.filter(id => !id.startsWith('impact-jump-'));
 
 		expect(order).toEqual(['impact-account-overview', ...LEFT, ...RIGHT]);
 	});

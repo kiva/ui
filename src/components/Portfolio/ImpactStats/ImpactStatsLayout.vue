@@ -1,7 +1,8 @@
 <template>
 	<div class="tw-flex tw-flex-col tw-gap-4">
+		<impact-jump-menu />
 		<div>
-			<h2 class="tw-text-h3 tw-mb-1.5">
+			<h2 id="account-overview" tabindex="-1" class="tw-text-h3 tw-mb-1.5 tw-scroll-mt-6 md:tw-scroll-mt-2">
 				Account overview
 			</h2>
 			<div v-if="showGivingFund" class="tw-grid tw-gap-2 md:tw-grid-cols-2">
@@ -15,25 +16,25 @@
 
 		<div class="tw-grid tw-grid-cols-12 tw-gap-3 lg:tw-gap-x-4">
 			<div class="tw-col-span-12 lg:tw-col-span-8 tw-min-w-0 tw-flex tw-flex-col tw-gap-3">
-				<h2 class="tw-text-h3">
+				<h2 id="impact-diversity" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Your impact diversity
 				</h2>
 				<impact-stats-row />
 				<geographic-reach-card />
-				<impact-section-card title="By Sector" data-testid="impact-sector" />
-				<impact-section-card title="By Activity" data-testid="impact-activity" />
-				<impact-section-card title="By Gender" data-testid="impact-gender" />
-				<impact-section-card title="By Lending Partner" data-testid="impact-partner" />
+				<impact-breakdown-card type="sector" />
+				<impact-breakdown-card type="activity" />
+				<impact-breakdown-card type="gender" />
+				<impact-breakdown-card type="partner" />
 			</div>
 
 			<div class="tw-col-span-12 lg:tw-col-span-4 tw-min-w-0 tw-flex tw-flex-col tw-gap-3">
-				<h2 class="tw-text-h3">
+				<h2 id="achievements" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Achievements
 				</h2>
 				<impact-section-card title="Goal" data-testid="impact-goal" />
 				<impact-section-card title="Lending percentile" data-testid="impact-percentile" />
 				<impact-section-card title="Badges" data-testid="impact-badges" />
-				<h2 class="tw-text-h3">
+				<h2 id="remember-them" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Remember them?
 				</h2>
 				<impact-section-card title="Your first loan on Kiva" data-testid="impact-first-loan" />
@@ -46,6 +47,8 @@
 import AccountOverviewCard from '#src/components/Portfolio/ImpactStats/AccountOverviewCard';
 import GeographicReachCard from '#src/components/Portfolio/ImpactStats/GeographicReachCard';
 import GivingFundCard from '#src/components/Portfolio/ImpactStats/GivingFundCard';
+import ImpactBreakdownCard from '#src/components/Portfolio/ImpactStats/ImpactBreakdownCard';
+import ImpactJumpMenu from '#src/components/Portfolio/ImpactStats/ImpactJumpMenu';
 import ImpactSectionCard from '#src/components/Portfolio/ImpactStats/ImpactSectionCard';
 import ImpactStatsRow from '#src/components/Portfolio/ImpactStats/ImpactStatsRow';
 import useImpactStats from '#src/composables/useImpactStats';

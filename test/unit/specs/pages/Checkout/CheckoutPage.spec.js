@@ -224,10 +224,11 @@ describe('CheckoutPage ensureTipDonationExists', () => {
 describe('CheckoutPage pendingTipPreferenceReset', () => {
 	const pendingTipPreferenceReset = context => CheckoutPage.computed.pendingTipPreferenceReset.call(context);
 
-	it('is pending while a basket outside the variant is still opted out', () => {
+	// The toggle experiment no longer assigns anyone, so the version stays null
+	it('is pending while an unassigned basket is still opted out', () => {
 		expect(pendingTipPreferenceReset({
 			resettingTipPreference: false,
-			tipFromBalanceVersion: 'a',
+			tipFromBalanceVersion: null,
 			applyKivaCreditToDonation: false,
 		})).toBe(true);
 	});
@@ -235,35 +236,24 @@ describe('CheckoutPage pendingTipPreferenceReset', () => {
 	it('stays pending while the reset is in flight', () => {
 		expect(pendingTipPreferenceReset({
 			resettingTipPreference: true,
-			tipFromBalanceVersion: 'a',
+			tipFromBalanceVersion: null,
 			applyKivaCreditToDonation: true,
 		})).toBe(true);
 	});
 
 	it.each([
 		['in the variant', { tipFromBalanceVersion: 'b', applyKivaCreditToDonation: false }],
-		['paying the tip from balance', { tipFromBalanceVersion: 'a', applyKivaCreditToDonation: true }],
-		['never chosen', { tipFromBalanceVersion: 'a', applyKivaCreditToDonation: null }],
+		['paying the tip from balance', { tipFromBalanceVersion: null, applyKivaCreditToDonation: true }],
+		['never chosen', { tipFromBalanceVersion: null, applyKivaCreditToDonation: null }],
 	])('is not pending when %s', (label, state) => {
 		expect(pendingTipPreferenceReset({ resettingTipPreference: false, ...state })).toBe(false);
-	});
-
-	it.each([
-		['undefined', undefined],
-		['null', null],
-	])('waits while the assignment is still %s rather than undoing a treatment basket', (label, version) => {
-		expect(pendingTipPreferenceReset({
-			resettingTipPreference: false,
-			tipFromBalanceVersion: version,
-			applyKivaCreditToDonation: false,
-		})).toBe(false);
 	});
 
 	it('gives up after a failed attempt so the lender can still pay', () => {
 		expect(pendingTipPreferenceReset({
 			resettingTipPreference: false,
 			tipPreferenceResetFailed: true,
-			tipFromBalanceVersion: 'a',
+			tipFromBalanceVersion: null,
 			applyKivaCreditToDonation: false,
 		})).toBe(false);
 	});

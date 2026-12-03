@@ -1,12 +1,9 @@
 <template>
 	<div
-		class="tw-rounded"
-		:class="showTipFromBalanceVariant
-			? 'tw-bg-secondary tw-relative tw-p-4 md:tw-px-1 md:tw-py-3 md:tw-flex md:tw-flex-col md:tw-justify-center'
-			: 'tw-bg-brand-100 tw-p-4'"
+		class="tw-rounded tw-bg-secondary tw-relative tw-p-4
+			md:tw-px-1 md:tw-py-3 md:tw-flex md:tw-flex-col md:tw-justify-center"
 	>
 		<button
-			v-if="showTipFromBalanceVariant"
 			class="tw-hidden md:tw-block tw-absolute tw-top-1 tw-right-1"
 			@click="closeUpsellModule(amountLeft)"
 		>
@@ -15,10 +12,7 @@
 				:icon="mdiClose"
 			/>
 		</button>
-		<div
-			class="tw-w-full tw-text-right tw-h-3"
-			:class="{ 'md:tw-hidden': showTipFromBalanceVariant }"
-		>
+		<div class="tw-w-full tw-text-right tw-h-3 md:tw-hidden">
 			<button
 				@click="closeUpsellModule(amountLeft)"
 			>
@@ -28,35 +22,27 @@
 				/>
 			</button>
 		</div>
-		<div
-			class="tw-flex tw-flex-col md:tw-flex-row tw-flex-no-wrap tw-gap-1 md:tw-gap-4"
-			:class="{ 'md:tw-items-center': showTipFromBalanceVariant }"
-		>
+		<div class="tw-flex tw-flex-col md:tw-flex-row md:tw-items-center tw-flex-no-wrap tw-gap-1 md:tw-gap-4">
 			<div>
 				<img
 					:src="imageUrl"
-					class="tw-rounded-full"
-					:class="showTipFromBalanceVariant ? 'tw-w-6 md:tw-w-10' : 'tw-w-6 md:tw-w-16'"
+					class="tw-rounded-full tw-w-6 md:tw-w-10"
 				>
 			</div>
 			<div class="tw-grow tw-flex tw-flex-col tw-justify-center upsellLoanDetails">
 				<p class="tw-text-upper tw-text-action tw-mb-0.5">
 					Support Another Borrower
 				</p>
-				<h4
-					:class="showTipFromBalanceVariant ? 'tw-mb-2 md:tw-mb-1' : 'tw-mb-2'"
-				>
+				<h4 class="tw-mb-2 md:tw-mb-1">
 					<!-- eslint-disable-next-line max-len -->
 					{{ loan.name }} is missing just {{ $filters.numeral(amountLeft, '$0,0[.]00') }}! Be the person to complete their loan.
 				</h4>
-				<div :class="{ 'md:tw-max-w-lg': showTipFromBalanceVariant }">
+				<div class="md:tw-max-w-lg">
 					<fundraising-status-meter
 						:amount-left="amountLeft"
 						:percent-raised="percentRaised"
 						:is-funded="loan.status==='funded'"
-						:short-meter="!showTipFromBalanceVariant"
-						class="tw-mb-1"
-						:class="{ medium: showTipFromBalanceVariant }"
+						class="tw-mb-1 medium"
 					/>
 					<p class="tw-text-upper tw-m-0">
 						{{ $filters.numeral(amountLeft, '$0,0[.]00') }} to go
@@ -64,16 +50,10 @@
 				</div>
 			</div>
 			<div class="tw-grow tw-flex tw-flex-wrap">
-				<div
-					class="tw-w-full tw-text-right"
-					:class="{ 'tw-self-end': !showTipFromBalanceVariant }"
-				>
+				<div class="tw-w-full tw-text-right">
 					<kv-button
-						:variant="showTipFromBalanceVariant ? 'primary' : 'link'"
-						class="tw-w-full"
-						:class="showTipFromBalanceVariant
-							? 'tw-mt-2 md:tw-mt-0 md:tw-w-auto md:tw-mr-3'
-							: 'tw-mt-2 md:tw-mt-7 md:tw-w-44'"
+						variant="primary"
+						class="tw-w-full tw-mt-2 md:tw-mt-0 md:tw-w-auto md:tw-mr-3"
 						@click="addToBasket(loanId, amountLeft)"
 					>
 						Add loan to basket
@@ -110,10 +90,6 @@ export default {
 		addToBasket: {
 			type: Function,
 			default: () => {}
-		},
-		showTipFromBalanceVariant: {
-			type: Boolean,
-			default: false,
 		},
 	},
 	data() {

@@ -1,3 +1,73 @@
+## [3.104.0-rc.2](https://github.com/kiva/ui/compare/v3.104.0-rc.1...v3.104.0-rc.2) (2026-12-03)
+
+### 🎉 New Features
+
+* [CP-3536] add check-inbox page for guest account claim ([d63c8f7](https://github.com/kiva/ui/commit/d63c8f724138ad5259b5d69d2f3f7dcda68c055f))
+* [MP-3337] show the goal renewal toast with a flag icon and new … ([#7448](https://github.com/kiva/ui/issues/7448)) ([7e9eb8f](https://github.com/kiva/ui/commit/7e9eb8f47dbbce40f9ac1d3c1bfe3098133e83ca))
+* [MP-3603] randomize filter live-loan links with a random_<N> token ([#7446](https://github.com/kiva/ui/issues/7446)) ([166d6a5](https://github.com/kiva/ui/commit/166d6a56da60e2d1f212728e308fbfbd6a162e73))
+* add gender breakdown stories ([5a4f9c8](https://github.com/kiva/ui/commit/5a4f9c84d0136d0d010d63975e0c9ad05cbe9916))
+* add partner breakdown stories ([bec0496](https://github.com/kiva/ui/commit/bec04961a5ec8503a93d31db18be180ed7cea461))
+* add the impact beta jump menu ([04032ee](https://github.com/kiva/ui/commit/04032eef2f4d12b3befc210bdeadcc8e037867a9))
+* keep the jump target in place while the impact cards load ([5898bda](https://github.com/kiva/ui/commit/5898bdadea4530499ad822108c861c7dcf19f0d4))
+* **live-loan-ads:** shuffle the google ads feed on every generation ([#7442](https://github.com/kiva/ui/issues/7442)) ([9bcf6df](https://github.com/kiva/ui/commit/9bcf6df42ba8193a465895d87c17b4e5382ab491))
+* load gender breakdown when scrolled near ([5ea2b57](https://github.com/kiva/ui/commit/5ea2b57b3cbf7c4f2dac357849ce61f313bd5681))
+* load partner breakdown when scrolled near ([e8092be](https://github.com/kiva/ui/commit/e8092bed3192bf5a2ac5fd36c90144f50b8882c1))
+* mp-3334 roll out the checkout upsell layout and stop assigning the tip toggle ([#7447](https://github.com/kiva/ui/issues/7447)) ([3f10345](https://github.com/kiva/ui/commit/3f103452fef888b766418976cdaf5cc71cb04a88))
+* show gender breakdown on the impact beta page ([6b45bee](https://github.com/kiva/ui/commit/6b45bee9102367844b7433db0834fc42b8cfdb90))
+* show partner breakdown on the impact beta page ([f8e94c7](https://github.com/kiva/ui/commit/f8e94c769cca3b2652cfb4834a1ba0c4014726d3))
+* show the jump menu on the impact beta page ([680d271](https://github.com/kiva/ui/commit/680d271c74e60200f2ea437741deb47245fefab2))
+
+### 🐛 Bugfixes
+
+* color direct loans from the chart palette ([4cadd19](https://github.com/kiva/ui/commit/4cadd193f64979561aee001c029867b722d19b54))
+* focus the jump target and release the hold on any user input ([46ebec6](https://github.com/kiva/ui/commit/46ebec61ac59c619acdf7d0ac2e9617470cfdec6))
+* keep breakdown card columns the same width for long names ([861b2e6](https://github.com/kiva/ui/commit/861b2e6b27e46090fbbf36fa875695b81d305ed2))
+* offset hash scrolls by the target's scroll-margin-top ([a5363ab](https://github.com/kiva/ui/commit/a5363ab9ffefa4698232c528837f2f9f2a8f2605))
+* remove the trustee tier from borrower loan pages ([171298b](https://github.com/kiva/ui/commit/171298badc00a18d8b38edc7f86209e264c28e55))
+* size the jump menu items to their links ([7cd306f](https://github.com/kiva/ui/commit/7cd306f4fea2273e8f81458ef24760c0c39d8a25))
+
+### 🪚 Refactors
+
+* [CP-3536] drop redundant resendCount from check-inbox page ([9c296dc](https://github.com/kiva/ui/commit/9c296dc67bdb3378cec38afe490b456bf65d5874))
+
+## [3.104.0-rc.1](https://github.com/kiva/ui/compare/v3.103.1...v3.104.0-rc.1) (2026-11-26)
+
+### 🎉 New Features
+
+* add activity breakdown stories ([544e6d1](https://github.com/kiva/ui/commit/544e6d12020f8f47323cd0ef69341b52144f68fe))
+* add impact breakdown card with sector type ([e60c416](https://github.com/kiva/ui/commit/e60c4161a7d4a77c4cf05cb4a2eab946943ddf03))
+* add impact breakdown lent and not-lent util ([a33c290](https://github.com/kiva/ui/commit/a33c290b5f2138f7f3b79dc99ff9df255999717d))
+* load activity breakdown when scrolled near ([3b91a58](https://github.com/kiva/ui/commit/3b91a58182fc54d442ff953d4599e3b00edd34d4))
+* load sector breakdown when scrolled near ([fca48f7](https://github.com/kiva/ui/commit/fca48f74bf4e78f5cbf8c021a9f02ac113c8ebac))
+* **MP-3471:** replace the fellows footer link with ambassadors and drop protocol ([#7432](https://github.com/kiva/ui/issues/7432)) ([934c865](https://github.com/kiva/ui/commit/934c8656f31d46004e442cf8ad6ec9dd15b484be))
+* show activity breakdown on the impact beta page ([9289107](https://github.com/kiva/ui/commit/9289107d46a5782696e1bd4f80bb2618a82484ed))
+* show sector breakdown on the impact beta page ([d44f5fb](https://github.com/kiva/ui/commit/d44f5fbc7bdcadbe6097a53ffecd7b826145197c))
+
+### 🐛 Bugfixes
+
+* keep the lend button on one line in narrow breakdown cards ([e316d3f](https://github.com/kiva/ui/commit/e316d3f8f8f5f5c9b9512dde1a608febe5c0f081))
+* mp-3488 block payment until the basket totals are current ([#7431](https://github.com/kiva/ui/issues/7431)) ([041e191](https://github.com/kiva/ui/commit/041e19128a1a1647333325eece4ce3e8b36c173c))
+* skip unnamed sectors in the impact breakdown ([78fdbd7](https://github.com/kiva/ui/commit/78fdbd7800eaa2d7593ae14c7c2455fd9a58c1bf))
+* top-align the breakdown legend and not-lent column from tablet up ([dd84fb5](https://github.com/kiva/ui/commit/dd84fb5f3a15a2d567de79bdc02ed8b30c62b56c))
+* truncate long breakdown legend names on narrow cards ([a8c8393](https://github.com/kiva/ui/commit/a8c8393e0bacbecada0d9c2ba539528f4dc80a59))
+* use button-link headings and wider segment gaps in the breakdown card ([749e1a4](https://github.com/kiva/ui/commit/749e1a44c32bd802f88d247c053450b6a8c08f87))
+* use caption links in the breakdown card's not-lent column ([6d66efb](https://github.com/kiva/ui/commit/6d66efbd90b61b67942b8106d79445342e5f56d4))
+* use tertiary text for breakdown shares and no-loans captions ([c1a34e5](https://github.com/kiva/ui/commit/c1a34e56cea18d5f25c0b92bcbc94e1184362504))
+* use text skeleton lines in the breakdown card ([50918c9](https://github.com/kiva/ui/commit/50918c96c0deb438756a5146ec61cf74890bf104))
+* wrap long names in the breakdown legend lightbox ([e580ec0](https://github.com/kiva/ui/commit/e580ec0d9429cb27fcf34e7ddb05c91e68b9b48f))
+
+### 🪚 Refactors
+
+* give the impact breakdown cards their own chart values util ([f94be77](https://github.com/kiva/ui/commit/f94be7714684f2a52656d252abd765f7b4b0fbe9))
+* rename getSectorChartValues to getBreakdownChartValues ([637e472](https://github.com/kiva/ui/commit/637e4720bb63347eed383a0b15ec7d829853a892))
+* use tailwind utilities in breakdown card overrides ([b10ec21](https://github.com/kiva/ui/commit/b10ec21c9979160fcde5f822ae848e6e97cc76fe))
+
+### 🧹 Chores
+
+* **deps:** upgrade kiva packages to latest AD-687 ([0cd2f3d](https://github.com/kiva/ui/commit/0cd2f3db8fac53c0a7b7652a6c546869516b20c6))
+* drop mobile-only breakdown card stories ([1d6d3ed](https://github.com/kiva/ui/commit/1d6d3ed2d64c6df832ff5702f62cdccd4e37e558))
+* drop mobile-only impact stats stories ([d3c24bc](https://github.com/kiva/ui/commit/d3c24bcc9c9979c0e2686d58c961f7e3b324764e))
+
 ## [3.103.1](https://github.com/kiva/ui/compare/v3.103.0...v3.103.1) (2026-11-23)
 
 ### 🐛 Bugfixes

@@ -1,0 +1,12 @@
+query impactGenderBreakdown {
+	my {
+		id
+		statsPerGender {
+			values {
+				id
+				loanCount
+				gender
+			}
+		}
+	}
+}
