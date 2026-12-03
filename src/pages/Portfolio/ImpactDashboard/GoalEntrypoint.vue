@@ -46,7 +46,7 @@ import useGoalData from '#src/composables/useGoalData';
 import goalCopy from '#src/util/goalCopy';
 import useGoalNow from '#src/composables/useGoalNow';
 import { GOAL_DEFAULT_CATEGORY_EXP_STATE } from '#src/util/goalSignupCopyVariant';
-import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 import AsyncPortfolioSection from './AsyncPortfolioSection';
 
 const { getCategoryLoansLastYear, getSupportAllLoanCountByYear } = useGoalData();

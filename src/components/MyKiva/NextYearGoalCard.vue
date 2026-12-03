@@ -64,7 +64,7 @@ import { useRouter } from 'vue-router';
 import confetti from 'canvas-confetti';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
-import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const props = defineProps({
 	userGoal: {
