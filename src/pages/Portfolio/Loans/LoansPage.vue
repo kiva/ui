@@ -7,23 +7,16 @@
 			<kv-grid class="tw-grid-cols-12 tw--mx-2.5 md:tw-mx-0">
 				<the-portfolio-tertiary-menu class="tw-pt-2 tw-col-span-3 tw-hidden md:tw-block" />
 				<div class="tw-col-span-12 md:tw-col-span-9 tw-min-w-0 tw-pt-1.5 md:tw-pt-3">
-					<template v-if="showFirstLoanCta">
-						<div
-							class="tw-rounded-none md:tw-rounded-t tw-py-3 md:tw-pb-0 tw-px-2 md:tw-px-3
-								md:tw-bg-primary"
-						>
-							<h1>
-								My loans
-							</h1>
-						</div>
-						<div
-							class="tw-rounded-none md:tw-rounded-b tw-py-3 lg:tw-pt-1 tw-px-2 md:tw-px-3
-								tw-bg-primary"
-						>
-							<loans-first-loan-cta />
-						</div>
-					</template>
-					<kv-tabs v-else @tab-changed="handleTabChanged">
+					<div
+						v-if="showFirstLoanCta"
+						class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3"
+					>
+						<h1 class="tw-mb-3 lg:tw-mb-1">
+							My loans
+						</h1>
+						<loans-first-loan-cta />
+					</div>
+					<kv-tabs v-else class="loans-tabs" @tab-changed="handleTabChanged">
 						<template #tabNav>
 							<kv-tab
 								for-panel="loan-stats"
@@ -56,11 +49,10 @@
 								/>
 							</div>
 							<kv-tab-panel id="loan-stats">
-								<div
-									class="tw-rounded-none md:tw-rounded-t tw-py-3 md:tw-pb-0 tw-px-2 md:tw-px-3
-										md:tw-bg-primary"
-								>
-									<div class="md:tw-flex md:tw-items-baseline md:tw-justify-between">
+								<div class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3">
+									<div
+										class="tw-mb-3 lg:tw-mb-1 md:tw-flex md:tw-items-baseline md:tw-justify-between"
+									>
 										<h1>
 											My loans
 										</h1>
@@ -76,11 +68,6 @@
 											/>
 										</div>
 									</div>
-								</div>
-								<div
-									class="tw-rounded-none md:tw-rounded-b tw-py-3 lg:tw-pt-1 tw-px-2 md:tw-px-3
-										tw-bg-primary"
-								>
 									<div
 										class="md:tw-hidden tw-flex tw-justify-end tw-text-tertiary tw-text-small
 											tw-min-h-2.5 tw-mb-0.5"
@@ -96,7 +83,10 @@
 								</div>
 							</kv-tab-panel>
 							<kv-tab-panel id="loan-list">
-								<div class="tw-rounded-none md:tw-rounded tw-py-3 tw-px-2 md:tw-px-3 md:tw-bg-primary">
+								<div class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3">
+									<h1 class="tw-mb-3 lg:tw-mb-1">
+										My loans
+									</h1>
 									<loan-filter-bar
 										:countries="filterOptions.countries"
 										:filters="loanState.filters"
@@ -431,3 +421,9 @@ export default {
 	}
 };
 </script>
+
+<style lang="postcss" scoped>
+.loans-tabs :deep([role=tablist]) {
+	@apply tw-mb-2;
+}
+</style>

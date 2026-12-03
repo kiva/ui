@@ -228,6 +228,13 @@ describe('LoansPage', () => {
 		expect(page.query).toHaveBeenCalledTimes(1);
 	});
 
+	it('shows the My loans heading on the list tab', async () => {
+		const page = renderLoansPage({ route: { query: { tab: 'list' } } });
+
+		await waitFor(() => expect(isShown(page.getByTestId('loan-list'))).toBe(true));
+		expect(isShown(page.getByRole('heading', { name: 'My loans' }))).toBe(true);
+	});
+
 	it('keeps the list page when switching to stats and back', async () => {
 		const page = renderLoansPage();
 
