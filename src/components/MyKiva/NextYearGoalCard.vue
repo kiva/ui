@@ -15,13 +15,10 @@
 					class="next-year-goal-card__panel kv-goal-signup-bg tw-flex tw-justify-center tw-py-1 tw-rounded-md
 						tw-bg-secondary"
 				>
-					<img
-						:src="GoalIllustration"
-						alt=""
-						width="130"
-						height="129"
-						class="next-year-goal-card__illustration tw-w-1/2"
-					>
+					<GoalIllustration
+						aria-hidden="true"
+						class="next-year-goal-card__illustration tw-w-1/2 tw-h-auto"
+					/>
 				</div>
 				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center tw-flex-1">
 					<h3 class="tw-text-title" v-html="title"></h3>
@@ -71,7 +68,7 @@ import { useRouter } from 'vue-router';
 import confetti from 'canvas-confetti';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
-import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 import '#src/assets/css/goal-signup.css';
 
 const props = defineProps({

@@ -186,9 +186,10 @@ describe('NextYearGoalCard', () => {
 
 		const panel = wrapper.find('.next-year-goal-card__panel');
 		expect(panel.classes()).toContain('kv-goal-signup-bg');
-		const img = panel.find('img.next-year-goal-card__illustration');
-		expect(img.attributes('src')).toContain('goal-signup-illustration');
-		expect(img.attributes('alt')).toBe('');
+		const svg = panel.find('svg.next-year-goal-card__illustration');
+		expect(svg.attributes('aria-hidden')).toBe('true');
+		expect(svg.classes()).toContain('tw-h-auto');
+		expect(svg.find('mask').attributes('id')).toBe('goal-signup-illustration-mask');
 		expect(panel.element.previousElementSibling).toBeNull();
 		expect(wrapper.find('button').element.nextElementSibling).toBeNull();
 	});

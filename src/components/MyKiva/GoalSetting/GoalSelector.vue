@@ -23,11 +23,10 @@
 		/>
 		<!-- Goal Selection Form (shown before goal is set) -->
 		<template v-else>
-			<img
-				:src="GoalIllustration"
-				alt=""
-				class="goal-selector__image lg:tw-mb-1 tw-w-14 lg:tw-w-16"
-			>
+			<GoalIllustration
+				aria-hidden="true"
+				class="goal-selector__image lg:tw-mb-1 tw-w-14 lg:tw-w-16 tw-h-auto"
+			/>
 			<KvLoadingPlaceholder
 				v-if="isLoadingData || loadingPrevSupportAllCount"
 				class="!tw-w-full !tw-h-10 !tw-rounded tw-mb-1 lg:tw-mb-0"
@@ -219,7 +218,7 @@ import {
 	GOAL_DEFAULT_CATEGORY_EXP_KEY,
 	GOAL_DEFAULT_CATEGORY_EXP_STATE,
 } from '#src/util/goalSignupCopyVariant';
-import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const CUSTOM_LOAN_NUMBER_INDEX = 3;
 
