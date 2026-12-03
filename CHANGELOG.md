@@ -1,3 +1,35 @@
+## [3.104.0-rc.2](https://github.com/kiva/ui/compare/v3.104.0-rc.1...v3.104.0-rc.2) (2026-12-03)
+
+### 🎉 New Features
+
+* [CP-3536] add check-inbox page for guest account claim ([d63c8f7](https://github.com/kiva/ui/commit/d63c8f724138ad5259b5d69d2f3f7dcda68c055f))
+* [MP-3337] show the goal renewal toast with a flag icon and new … ([#7448](https://github.com/kiva/ui/issues/7448)) ([7e9eb8f](https://github.com/kiva/ui/commit/7e9eb8f47dbbce40f9ac1d3c1bfe3098133e83ca))
+* [MP-3603] randomize filter live-loan links with a random_<N> token ([#7446](https://github.com/kiva/ui/issues/7446)) ([166d6a5](https://github.com/kiva/ui/commit/166d6a56da60e2d1f212728e308fbfbd6a162e73))
+* add gender breakdown stories ([5a4f9c8](https://github.com/kiva/ui/commit/5a4f9c84d0136d0d010d63975e0c9ad05cbe9916))
+* add partner breakdown stories ([bec0496](https://github.com/kiva/ui/commit/bec04961a5ec8503a93d31db18be180ed7cea461))
+* add the impact beta jump menu ([04032ee](https://github.com/kiva/ui/commit/04032eef2f4d12b3befc210bdeadcc8e037867a9))
+* keep the jump target in place while the impact cards load ([5898bda](https://github.com/kiva/ui/commit/5898bdadea4530499ad822108c861c7dcf19f0d4))
+* **live-loan-ads:** shuffle the google ads feed on every generation ([#7442](https://github.com/kiva/ui/issues/7442)) ([9bcf6df](https://github.com/kiva/ui/commit/9bcf6df42ba8193a465895d87c17b4e5382ab491))
+* load gender breakdown when scrolled near ([5ea2b57](https://github.com/kiva/ui/commit/5ea2b57b3cbf7c4f2dac357849ce61f313bd5681))
+* load partner breakdown when scrolled near ([e8092be](https://github.com/kiva/ui/commit/e8092bed3192bf5a2ac5fd36c90144f50b8882c1))
+* mp-3334 roll out the checkout upsell layout and stop assigning the tip toggle ([#7447](https://github.com/kiva/ui/issues/7447)) ([3f10345](https://github.com/kiva/ui/commit/3f103452fef888b766418976cdaf5cc71cb04a88))
+* show gender breakdown on the impact beta page ([6b45bee](https://github.com/kiva/ui/commit/6b45bee9102367844b7433db0834fc42b8cfdb90))
+* show partner breakdown on the impact beta page ([f8e94c7](https://github.com/kiva/ui/commit/f8e94c769cca3b2652cfb4834a1ba0c4014726d3))
+* show the jump menu on the impact beta page ([680d271](https://github.com/kiva/ui/commit/680d271c74e60200f2ea437741deb47245fefab2))
+
+### 🐛 Bugfixes
+
+* color direct loans from the chart palette ([4cadd19](https://github.com/kiva/ui/commit/4cadd193f64979561aee001c029867b722d19b54))
+* focus the jump target and release the hold on any user input ([46ebec6](https://github.com/kiva/ui/commit/46ebec61ac59c619acdf7d0ac2e9617470cfdec6))
+* keep breakdown card columns the same width for long names ([861b2e6](https://github.com/kiva/ui/commit/861b2e6b27e46090fbbf36fa875695b81d305ed2))
+* offset hash scrolls by the target's scroll-margin-top ([a5363ab](https://github.com/kiva/ui/commit/a5363ab9ffefa4698232c528837f2f9f2a8f2605))
+* remove the trustee tier from borrower loan pages ([171298b](https://github.com/kiva/ui/commit/171298badc00a18d8b38edc7f86209e264c28e55))
+* size the jump menu items to their links ([7cd306f](https://github.com/kiva/ui/commit/7cd306f4fea2273e8f81458ef24760c0c39d8a25))
+
+### 🪚 Refactors
+
+* [CP-3536] drop redundant resendCount from check-inbox page ([9c296dc](https://github.com/kiva/ui/commit/9c296dc67bdb3378cec38afe490b456bf65d5874))
+
 ## [3.104.0-rc.1](https://github.com/kiva/ui/compare/v3.103.1...v3.104.0-rc.1) (2026-11-26)
 
 ### 🎉 New Features
