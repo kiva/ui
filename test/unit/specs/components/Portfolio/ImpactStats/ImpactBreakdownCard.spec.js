@@ -52,7 +52,9 @@ let chartProps;
 
 const KvPieChartV2 = {
 	name: 'KvPieChartV2',
-	props: ['values', 'layout', 'listHeader', 'moreLinkLabel', 'maxChartSegments', 'listGap', 'segmentGap'],
+	props: [
+		'values', 'layout', 'listHeader', 'moreLinkLabel', 'maxChartSegments', 'listGap', 'segmentGap', 'growDuration',
+	],
 	setup(props) {
 		chartProps = props;
 	},
@@ -112,6 +114,7 @@ describe('ImpactBreakdownCard', () => {
 		expect(chartProps.listHeader).toBe('Lent to');
 		expect(chartProps.moreLinkLabel).toBe('+{count} more');
 		expect(chartProps.maxChartSegments).toBe(14);
+		expect(chartProps.growDuration).toBeUndefined();
 		expect(chartProps.values).toEqual([
 			{ label: 'Agriculture', value: 32 },
 			{ label: 'Education', value: 24 },
@@ -241,6 +244,21 @@ describe('ImpactBreakdownCard', () => {
 
 		expect(chartProps.listGap).toBe(listGap);
 		expect(chartProps.segmentGap).toBe(segmentGap);
+	});
+
+	it.each([
+		['activity', 400],
+		['activity', 1024],
+		['partner', 400],
+		['partner', 1024],
+	])('draws up to 30 slices with a thinner gap and a faster sweep for %s at %ipx wide', async (type, width) => {
+		window.innerWidth = width;
+		renderCard({ type });
+		await nextTick();
+
+		expect(chartProps.maxChartSegments).toBe(30);
+		expect(chartProps.segmentGap).toBe(3);
+		expect(chartProps.growDuration).toBe(150);
 	});
 
 	describe('activity type', () => {
