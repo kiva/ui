@@ -1,5 +1,5 @@
 <template>
-	<www-page main-class="tw-bg-secondary tw-pb-3">
+	<www-page main-class="tw-bg-secondary tw-pb-5">
 		<template #secondary>
 			<the-my-kiva-secondary-menu />
 		</template>
