@@ -176,7 +176,7 @@ describe('NextYearGoalCard', () => {
 		expect(wrapper.text()).not.toContain(goalCopy.TITLE_HOW_MANY_LOANS_GENERIC);
 	});
 
-	it('renders the goal illustration when no goal is set', () => {
+	it('shows the illustration on a panel above the copy when no goal is set', () => {
 		const { wrapper } = mountCard({
 			props: {
 				userGoal: null,
@@ -184,9 +184,18 @@ describe('NextYearGoalCard', () => {
 			},
 		});
 
-		const img = wrapper.find('img.next-year-goal-card__illustration');
+		const panel = wrapper.find('.next-year-goal-card__panel');
+		const img = panel.find('img.next-year-goal-card__illustration');
 		expect(img.attributes('src')).toContain('goal-signup-illustration');
 		expect(img.attributes('alt')).toBe('');
+		expect(panel.element.previousElementSibling).toBeNull();
+		expect(wrapper.find('button').element.nextElementSibling).toBeNull();
+	});
+
+	it('renders no panel when a goal is set', () => {
+		const { wrapper } = mountCard();
+
+		expect(wrapper.find('.next-year-goal-card__panel').exists()).toBe(false);
 	});
 
 	describe('days left countdown', () => {
