@@ -429,13 +429,14 @@ const defaultCategoryId = computed(() => (
 	goalDefaultCategoryExp.chooseAsIGoDefault ? ID_SUPPORT_ALL : ID_WOMENS_EQUALITY
 ));
 
+const isDefaultCategory = computed(() => props.selectedCategoryId === defaultCategoryId.value);
+
 const loadingLoanCounts = computed(() => loadingCurrentYear.value || loadingPrevSupportAllCount.value);
 
+// Off the default category, the title already asks the question
 const showLoanQuestionPrompt = computed(() => {
 	if (props.useDirectQuestionTitle) return false;
-	return goalSignupCopyVariant.value === GOAL_SIGNUP_COPY_NO_GOAL_YET
-		|| loansLastYear.value > 0
-		|| props.selectedCategoryId === defaultCategoryId.value;
+	return goalSignupCopyVariant.value === GOAL_SIGNUP_COPY_NO_GOAL_YET || isDefaultCategory.value;
 });
 
 const loanQuestionPrompt = computed(() => {
@@ -508,14 +509,9 @@ const titleText = computed(() => {
 		return goalCopy.titleNoGoalYetSelectorEntrypoint({ compactIntro: props.compactNoGoalYetTitle });
 	}
 
-	// Default title if no lending history and category is user's default category
-	if (
-		props.selectedCategoryId === defaultCategoryId.value
-		&& loansLastYear.value === 0
-	) {
-		return props.selectedCategoryId === ID_SUPPORT_ALL
-			? goalCopy.titleNoHistoryPeopleDefault()
-			: goalCopy.titleNoHistoryWomensDefault();
+	// Last year's impact only frames the suggested category
+	if (!isDefaultCategory.value) {
+		return goalCopy.titleLoanQuestionForCategory(props.selectedCategoryId, props.selectedCategoryName);
 	}
 
 	if (loansLastYear.value > 0) {
@@ -523,7 +519,9 @@ const titleText = computed(() => {
 		return goalCopy.titleLastYearForCategory(loansLastYear.value, props.selectedCategoryId, props.selectedCategoryName);
 	}
 
-	return goalCopy.titleLoanQuestionForCategory(props.selectedCategoryId, props.selectedCategoryName);
+	return props.selectedCategoryId === ID_SUPPORT_ALL
+		? goalCopy.titleNoHistoryPeopleDefault()
+		: goalCopy.titleNoHistoryWomensDefault();
 });
 
 const subtitleText = computed(() => {

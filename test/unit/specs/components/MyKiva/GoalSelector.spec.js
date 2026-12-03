@@ -923,6 +923,123 @@ describe('GoalSelector', () => {
 		});
 	});
 
+	describe('thank-you title by category (January through March)', () => {
+		const LOANS_LAST_YEAR = 18;
+		const tieredAchievements = [
+			{ id: ID_WOMENS_EQUALITY, progressForYear: LOANS_LAST_YEAR },
+			{ id: ID_CLIMATE_ACTION, progressForYear: 3 },
+			{ id: ID_US_ECONOMIC_EQUALITY, progressForYear: 2 },
+		];
+
+		const renderThanksSelector = async ({
+			chooseAsIGoDefault = false,
+			achievements = tieredAchievements,
+			totalLoansLastYear = LOANS_LAST_YEAR,
+		} = {}) => {
+			vi.useFakeTimers();
+			vi.setSystemTime(new Date('2026-01-15T12:00:00'));
+			const query = vi.fn(() => Promise.resolve({
+				data: { my: { lendingStats: { loanStatsByYear: { count: totalLoansLastYear, amount: 0 } } } },
+			}));
+			const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+			const utils = render(TestWrapper, {
+				global: {
+					...globalOptions,
+					provide: {
+						...globalOptions.provide,
+						apollo: { ...globalOptions.provide.apollo, query },
+						$kvTrackEvent: vi.fn(),
+						[GOAL_DEFAULT_CATEGORY_EXP_STATE]: { tracked: false, chooseAsIGoDefault },
+					},
+				},
+				props: { tieredAchievements: achievements },
+			});
+			await vi.runAllTimersAsync();
+			const selectCategory = async testId => {
+				await user.click(utils.getByTestId(testId));
+				await vi.runAllTimersAsync();
+			};
+			const getTitle = () => utils.getByRole('heading', { level: 2 }).textContent;
+			const countQuestions = () => utils.queryAllByText(/will you make this year\?/).length;
+			return {
+				...utils, selectCategory, getTitle, countQuestions,
+			};
+		};
+
+		it('shows last year\'s impact with the loan question on the default category', async () => {
+			const { getTitle, getByText } = await renderThanksSelector();
+
+			expect(getTitle()).toBe(`Last year, you helped ${LOANS_LAST_YEAR} women shape their futures`);
+			expect(getByText('How many loans will you make this year?')).toBeTruthy();
+		});
+
+		it.each([
+			['category-climate', 'How many loans to climate action will you make this year?'],
+			['category-us', 'How many loans to U.S. entrepreneurs will you make this year?'],
+			['category-support-all', 'How many loans will you make this year?'],
+		])('asks the loan question once the lender picks %s', async (testId, question) => {
+			const {
+				getTitle, selectCategory, countQuestions, queryByText,
+			} = await renderThanksSelector();
+			await selectCategory(testId);
+
+			expect(getTitle()).toBe(question);
+			expect(queryByText(/Last year/)).toBeNull();
+			expect(countQuestions()).toBe(1);
+		});
+
+		it('shows last year\'s impact again when the lender returns to the default category', async () => {
+			const { getTitle, selectCategory } = await renderThanksSelector();
+			await selectCategory('category-climate');
+			await selectCategory('category-women');
+
+			expect(getTitle()).toBe(`Last year, you helped ${LOANS_LAST_YEAR} women shape their futures`);
+		});
+
+		it('asks how many loans to women when choose as I go is the default (version b)', async () => {
+			const {
+				getTitle, selectCategory, countQuestions,
+			} = await renderThanksSelector({ chooseAsIGoDefault: true });
+			await selectCategory('category-support-all');
+			expect(getTitle()).toBe(`Last year, you helped ${LOANS_LAST_YEAR} people shape their futures`);
+
+			await selectCategory('category-women');
+			expect(getTitle()).toBe('How many loans to women will you make this year?');
+			expect(countQuestions()).toBe(1);
+		});
+
+		it('asks the loan question once on a category the lender has no history in', async () => {
+			const { getTitle, selectCategory, countQuestions } = await renderThanksSelector();
+			await selectCategory('category-refugees');
+
+			expect(getTitle()).toBe('How many loans to refugees will you make this year?');
+			expect(countQuestions()).toBe(1);
+		});
+
+		it('shows last year\'s single loan to women in the singular', async () => {
+			const { getTitle } = await renderThanksSelector({
+				achievements: [{ id: ID_WOMENS_EQUALITY, progressForYear: 1 }],
+			});
+
+			expect(getTitle()).toBe('Last year, you helped 1 woman shape her future');
+		});
+
+		it.each([
+			[false, 'Lenders like you help 3 women a year'],
+			[true, 'Lenders like you help 3 people a year'],
+		])('shows the no-history title when choose as I go default is %s', async (chooseAsIGoDefault, title) => {
+			const { getTitle, selectCategory, countQuestions } = await renderThanksSelector({
+				chooseAsIGoDefault,
+				achievements: [],
+				totalLoansLastYear: 0,
+			});
+			if (chooseAsIGoDefault) await selectCategory('category-support-all');
+
+			expect(getTitle()).toBe(title);
+			expect(countQuestions()).toBe(1);
+		});
+	});
+
 	describe('default category experiment tests (version b: choose as I go)', () => {
 		const LOANS_LAST_YEAR = 8;
 
