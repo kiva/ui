@@ -44,6 +44,7 @@
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="holidayFundraiserCardEnabled"
 		/>
+		<GoalRenewalToast ref="goalRenewalToast" />
 	</www-page>
 </template>
 
@@ -58,6 +59,7 @@ import contentfulEntriesQuery from '#src/graphql/query/contentfulEntries.graphql
 import WwwPage from '#src/components/WwwFrame/WwwPage';
 import MyKivaPageContent from '#src/pages/MyKiva/MyKivaPageContent';
 import MyKivaNextStepsContent from '#src/pages/MyKiva/MyKivaNextStepsContent';
+import GoalRenewalToast from '#src/components/MyKiva/GoalRenewalToast';
 import userAchievementProgressQuery from '#src/graphql/query/userAchievementProgress.graphql';
 import { gql } from 'graphql-tag';
 import borrowerProfileSideSheetQuery from '#src/graphql/query/borrowerProfileSideSheet.graphql';
@@ -75,7 +77,6 @@ import useGoalData from '#src/composables/useGoalData';
 import { shouldHideGoalSignup } from '#src/util/goalInReview';
 import useGoalNow from '#src/composables/useGoalNow';
 import { getCurrentGoalYear } from '#src/util/goalDate';
-import { ANNUAL_GOAL } from '#src/api/fixtures/FlashMessageTypeEnum';
 import {
 	hasSupportedColombiaReliefFund,
 	isColombiaReliefNextStepActive,
@@ -100,6 +101,7 @@ export default {
 	name: 'MyKivaPage',
 	inject: ['apollo', 'cookieStore'],
 	components: {
+		GoalRenewalToast,
 		MyKivaPageContent,
 		MyKivaNextStepsContent,
 		WwwPage,
@@ -561,11 +563,10 @@ export default {
 			});
 
 			if (showRenewedAnnualGoalToast) {
-				this.$showTipMsg(
+				this.$refs.goalRenewalToast?.show(
 					'<strong class="tw-block tw-mb-0.5">It\'s time for a new goal!</strong>'
 					+ `Your ${this.lastGoalYear} goal is complete. `
 					+ `Set one for ${this.goalYear} to keep your impact growing.`,
-					ANNUAL_GOAL,
 				);
 			}
 

@@ -3,27 +3,15 @@
 		ref="tip"
 		@close="closeCurrentMessage"
 		class="tw-fixed tw-top-9 md:tw-top-11 tw-left-0 tw-right-0 tw-z-modal"
-	>
-		<template v-if="isAnnualGoalTip" #toastIcon>
-			<span
-				class="tw-flex tw-items-center tw-justify-center tw-mx-2 tw-w-4 tw-h-4 tw-rounded-full tw-bg-white"
-				data-testid="annual-goal-flag"
-			>
-				<annual-goal-flag class="tw-w-2 tw-h-2 tw-text-action" />
-			</span>
-		</template>
-	</kv-toast>
+	/>
 </template>
 
 <script>
 import * as Sentry from '@sentry/vue';
 import { gql } from 'graphql-tag';
 import DOMPurify from 'dompurify';
-import {
-	TIP, WARNING, ERROR, ANNUAL_GOAL,
-} from '#src/api/fixtures/FlashMessageTypeEnum';
+import { TIP, WARNING, ERROR } from '#src/api/fixtures/FlashMessageTypeEnum';
 import tipMessageData from '#src/graphql/query/tipMessage/tipMessageData.graphql';
-import AnnualGoalFlag from '#src/assets/icons/inline/annual-goal-flag.svg';
 import { KvToast } from '@kiva/kv-components';
 
 // query for flash messages
@@ -66,7 +54,6 @@ const compareLevels = (a, b) => levels.indexOf(a) >= levels.indexOf(b);
 export default {
 	name: 'TheTipMessage',
 	components: {
-		AnnualGoalFlag,
 		KvToast,
 	},
 	inject: {
@@ -136,9 +123,6 @@ export default {
 				? this.tipMessage
 				: this.flashMessages[0];
 		},
-		isAnnualGoalTip() {
-			return this.currentMessage?.type === ANNUAL_GOAL;
-		},
 		persist() {
 			const type = this.currentMessage?.type ?? this.currentMessage?.messageType ?? '';
 			return !!this.currentMessage?.persist || type === ERROR || type === WARNING;
@@ -150,7 +134,7 @@ export default {
 			const safeMessage = DOMPurify.sanitize(message, { ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a'] });
 			const type = this.currentMessage?.type ?? this.currentMessage?.messageType ?? '';
 			if (safeMessage) {
-				this.$refs.tip?.show(safeMessage, [TIP, ANNUAL_GOAL].includes(type) ? '' : type, this.persist);
+				this.$refs.tip?.show(safeMessage, type === TIP ? '' : type, this.persist);
 			}
 		},
 		closeCurrentMessage() {
