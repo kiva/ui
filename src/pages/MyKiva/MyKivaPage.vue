@@ -44,6 +44,7 @@
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="holidayFundraiserCardEnabled"
 		/>
+		<GoalRenewalToast ref="goalRenewalToast" />
 	</www-page>
 </template>
 
@@ -58,6 +59,7 @@ import contentfulEntriesQuery from '#src/graphql/query/contentfulEntries.graphql
 import WwwPage from '#src/components/WwwFrame/WwwPage';
 import MyKivaPageContent from '#src/pages/MyKiva/MyKivaPageContent';
 import MyKivaNextStepsContent from '#src/pages/MyKiva/MyKivaNextStepsContent';
+import GoalRenewalToast from '#src/components/MyKiva/GoalRenewalToast';
 import userAchievementProgressQuery from '#src/graphql/query/userAchievementProgress.graphql';
 import { gql } from 'graphql-tag';
 import borrowerProfileSideSheetQuery from '#src/graphql/query/borrowerProfileSideSheet.graphql';
@@ -99,6 +101,7 @@ export default {
 	name: 'MyKivaPage',
 	inject: ['apollo', 'cookieStore'],
 	components: {
+		GoalRenewalToast,
 		MyKivaPageContent,
 		MyKivaNextStepsContent,
 		WwwPage,
@@ -560,8 +563,11 @@ export default {
 			});
 
 			if (showRenewedAnnualGoalToast) {
-				// eslint-disable-next-line max-len
-				this.$showTipMsg(`It's time for your ${this.goalYear} impact goal - a fresh start and new opportunity to make a difference.`);
+				this.$refs.goalRenewalToast?.show(
+					'<strong class="tw-block tw-mb-0.5">It\'s time for a new goal!</strong>'
+					+ `Your ${this.lastGoalYear} goal is complete. `
+					+ `Set one for ${this.goalYear} to keep your impact growing.`,
+				);
 			}
 
 			if (expiredGoals.length || wasFixed) {

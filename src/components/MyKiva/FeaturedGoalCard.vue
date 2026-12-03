@@ -52,7 +52,7 @@
 				>
 					<div class="tw-flex tw-items-baseline tw-gap-0.5 md:!tw-hidden">
 						<KvIcon
-							class="tw-w-2 tw-h-2 tw-text-gray-400"
+							class="tw-w-2 tw-h-2 tw-text-gray-500"
 							name="annual-goal-flag"
 						/>
 						<p class="tw-text-label tw-text-secondary">
@@ -118,7 +118,7 @@
 						<div class="featured-goal-card__active-body tw-flex tw-flex-col tw-gap-0.5 tw-flex-1">
 							<div class="tw-items-baseline tw-gap-0.5 tw-pb-2 tw-hidden md:tw-flex">
 								<KvIcon
-									class="tw-w-2 tw-h-2 tw-text-gray-400"
+									class="tw-w-2 tw-h-2 tw-text-gray-500"
 									name="annual-goal-flag"
 								/>
 								<p class="tw-text-label tw-text-secondary">

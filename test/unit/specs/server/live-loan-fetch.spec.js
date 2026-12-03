@@ -86,6 +86,22 @@ describe('live-loan-fetch', () => {
 			await testSortParsingLegacy('sort_random,gender_female', 'random');
 		});
 
+		// The token is skipped without an "unsupported filter" warning
+		async function testRandomTokenSkipped(inputString, expectedFilters) {
+			const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+			await testFilterParsing(inputString, expectedFilters);
+			expect(consoleWarn.mock.calls.flat().join('\n')).not.toMatch(/filter \\"random\\"/);
+			consoleWarn.mockRestore();
+		}
+
+		it('does not send the random token to FLSS as a filter', async () => {
+			await testRandomTokenSkipped('gender_female,random_10', [{ gender: { any: ['female'] } }]);
+		});
+
+		it('does not send the random token to legacy search as a filter', async () => {
+			await testRandomTokenSkipped('sort_random,gender_female,random_10', { gender: 'female' });
+		});
+
 		it('converts input strings to valid [FundraisingLoanSearchFilterInput!] arrays', async () => {
 			await testFilterParsing('sector_retail', [{ sector: { any: ['retail'] } }]);
 			await testFilterParsing('gender_female', [{ gender: { any: ['female'] } }]);

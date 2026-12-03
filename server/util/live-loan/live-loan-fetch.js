@@ -250,6 +250,9 @@ async function fetchTags() {
 	]);
 }
 
+// Filter names not sent to FLSS
+const NON_SEARCH_FILTERS = ['sort', 'lse', 'random'];
+
 // Parse the filter string and return an array of filter arrays, e.g. [['sector', 'arts'], ['country', 'ke']]
 // Returns an empty array if the filter string does not contain any valid matches.
 const getFilterArrays = filterString => {
@@ -345,7 +348,7 @@ const parseFilterStringFLSS = async filterString => {
 
 	// Start parsing the filter string
 	getFilterArrays(filterString)
-		.filter(([name]) => name !== 'sort' && name !== 'lse')
+		.filter(([name]) => !NON_SEARCH_FILTERS.includes(name))
 		.filter(([name]) => supportedFilterFLSS(name))
 		.forEach(([name, value]) => {
 			// Special case for amountleft with "gte" operation
@@ -469,7 +472,8 @@ async function parseFilterStringLegacy(filterString) {
 		const [sectors, themes, tags] = await Promise.all([fetchSectors(), fetchThemes(), fetchTags()]);
 		// Start parsing the filter string
 		getFilterArrays(filterString)
-			// Remove any unsupported filters
+			// Remove the random token and any unsupported filters
+			.filter(([name]) => name !== 'random')
 			.filter(([name]) => supportedFilterLegacy(name))
 			// Add each filter to the filter object
 			.forEach(([name, value]) => {

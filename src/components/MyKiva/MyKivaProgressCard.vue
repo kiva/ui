@@ -33,7 +33,8 @@
 		<div class="tw-w-full">
 			<div class="tw-flex tw-items-center tw-gap-0.5">
 				<KvIcon
-					class="tw-text-gray-400 tw-h-2 tw-w-2"
+					class="tw-h-2 tw-w-2"
+					:class="isAnnualGoal ? 'tw-text-gray-500' : 'tw-text-gray-400'"
 					:name="isAnnualGoal ? 'annual-goal-flag' : 'progress-checkmark'"
 				/>
 				<p class="tw-text-secondary tw-text-label">
