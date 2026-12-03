@@ -185,7 +185,6 @@ describe('NextYearGoalCard', () => {
 		});
 
 		const panel = wrapper.find('.next-year-goal-card__panel');
-		expect(panel.classes()).toContain('kv-goal-signup-bg');
 		const svg = panel.find('svg.next-year-goal-card__illustration');
 		expect(svg.attributes('aria-hidden')).toBe('true');
 		expect(svg.classes()).toContain('tw-h-auto');

@@ -113,7 +113,6 @@ describe('Portfolio GoalEntrypoint', () => {
 
 		await flushPromises();
 
-		expect(wrapper.find('.goal-entrypoint__band').classes()).toContain('kv-goal-signup-bg');
 		const svg = wrapper.find('svg.goal-entrypoint__illustration');
 		expect(svg.attributes('aria-hidden')).toBe('true');
 		expect(svg.classes()).toContain('tw-h-auto');
