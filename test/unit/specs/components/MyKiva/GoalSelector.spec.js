@@ -218,10 +218,10 @@ describe('GoalSelector', () => {
 		});
 		await flushPromises();
 
-		const img = container.querySelector('img.goal-selector__image');
-		expect(img.getAttribute('src')).toContain('goal-signup-illustration');
-		expect(img.getAttribute('alt')).toBe('');
-		expect(img.classList.contains('lg:tw-w-16')).toBe(true);
+		const svg = container.querySelector('svg.goal-selector__image');
+		expect(svg.getAttribute('aria-hidden')).toBe('true');
+		expect(svg.classList.contains('tw-h-auto')).toBe(true);
+		expect(svg.classList.contains('lg:tw-w-16')).toBe(true);
 	});
 
 	describe('when last year\'s achievements arrive after mount', () => {

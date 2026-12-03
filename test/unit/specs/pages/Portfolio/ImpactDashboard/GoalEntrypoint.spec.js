@@ -113,10 +113,9 @@ describe('Portfolio GoalEntrypoint', () => {
 
 		await flushPromises();
 
-		const img = wrapper.find('img.goal-entrypoint__illustration');
-		expect(img.exists()).toBe(true);
-		expect(img.attributes('src')).toContain('goal-signup-illustration');
-		expect(img.attributes('alt')).toBe('');
+		const svg = wrapper.find('svg.goal-entrypoint__illustration');
+		expect(svg.attributes('aria-hidden')).toBe('true');
+		expect(svg.classes()).toContain('tw-h-auto');
 	});
 
 	it('renders the no-goal-yet copy starting April 1', async () => {

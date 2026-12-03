@@ -5,11 +5,10 @@
 	>
 		<div class="goal-entrypoint__band tw-rounded tw-bg-secondary tw-p-2">
 			<div class="tw-flex tw-flex-col tw-items-center tw-gap-2 tw-text-center md:tw-flex-row md:tw-text-left">
-				<img
-					:src="GoalIllustration"
-					alt=""
-					class="goal-entrypoint__illustration tw-w-15 md:tw-w-12.5 tw-shrink-0"
-				>
+				<GoalIllustration
+					aria-hidden="true"
+					class="goal-entrypoint__illustration tw-w-15 md:tw-w-12.5 tw-h-auto tw-shrink-0"
+				/>
 				<div class="tw-flex tw-flex-col tw-gap-0.5 tw-flex-1 tw-w-full">
 					<KvLoadingPlaceholder
 						v-if="loading"
@@ -46,7 +45,7 @@ import useGoalData from '#src/composables/useGoalData';
 import goalCopy from '#src/util/goalCopy';
 import useGoalNow from '#src/composables/useGoalNow';
 import { GOAL_DEFAULT_CATEGORY_EXP_STATE } from '#src/util/goalSignupCopyVariant';
-import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 import AsyncPortfolioSection from './AsyncPortfolioSection';
 
 const { getCategoryLoansLastYear, getSupportAllLoanCountByYear } = useGoalData();

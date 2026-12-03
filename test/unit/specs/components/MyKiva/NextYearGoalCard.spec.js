@@ -184,9 +184,10 @@ describe('NextYearGoalCard', () => {
 			},
 		});
 
-		const img = wrapper.find('img.next-year-goal-card__illustration');
-		expect(img.attributes('src')).toContain('goal-signup-illustration');
-		expect(img.attributes('alt')).toBe('');
+		const svg = wrapper.find('svg.next-year-goal-card__illustration');
+		expect(svg.attributes('aria-hidden')).toBe('true');
+		expect(svg.classes()).toContain('tw-h-auto');
+		expect(svg.find('mask').attributes('id')).toBe('goal-signup-illustration-mask');
 	});
 
 	describe('days left countdown', () => {
