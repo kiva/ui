@@ -527,6 +527,7 @@ describe('MyKivaPage', () => {
 					}))
 				},
 				$showTipMsg: vi.fn(),
+				$refs: { goalRenewalToast: { show: vi.fn() } },
 				loadGoalData: vi.fn().mockResolvedValue(),
 				applyMyKivaFreshProgress: vi.fn(),
 				renewAnnualGoal: vi.fn().mockResolvedValue({
@@ -545,7 +546,9 @@ describe('MyKivaPage', () => {
 
 			await MyKivaPage.mounted.call(context);
 
-			expect(context.$showTipMsg).toHaveBeenCalledWith(expect.stringContaining('your 2031 impact goal'));
+			expect(context.$refs.goalRenewalToast.show).toHaveBeenCalledWith(
+				expect.stringContaining('Your 2030 goal is complete. Set one for 2031 to keep your impact growing.'),
+			);
 			expect(context.loadGoalData).toHaveBeenCalledWith(expect.objectContaining({ year: 2031 }));
 		});
 	});
