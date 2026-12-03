@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import ImpactStatsLayout from '#src/components/Portfolio/ImpactStats/ImpactStatsLayout';
 
 const GROUP_HEADINGS = ['Account overview', 'Your impact diversity', 'Achievements', 'Remember them?'];
+const GROUP_IDS = ['account-overview', 'impact-diversity', 'achievements', 'remember-them'];
 const LEFT = [
 	'impact-stats',
 	'impact-geographic-reach',
@@ -26,6 +27,10 @@ const renderLayout = ({ showGivingFund = false } = {}) => {
 	return render(ImpactStatsLayout, {
 		global: {
 			stubs: {
+				ImpactJumpMenu: {
+					name: 'ImpactJumpMenu',
+					template: '<nav data-testid="impact-jump-menu"></nav>',
+				},
 				AccountOverviewCard: {
 					name: 'AccountOverviewCard',
 					template: '<div data-testid="impact-account-overview"></div>',
@@ -57,6 +62,28 @@ describe('ImpactStatsLayout', () => {
 		const { getByRole } = renderLayout();
 
 		GROUP_HEADINGS.forEach(name => getByRole('heading', { level: 2, name }));
+	});
+
+	it('gives each group heading its jump id', () => {
+		const { getByRole } = renderLayout();
+
+		GROUP_HEADINGS.forEach((name, index) => {
+			expect(getByRole('heading', { level: 2, name }).id).toBe(GROUP_IDS[index]);
+		});
+	});
+
+	it('lets each group heading take focus from a jump', () => {
+		const { getByRole } = renderLayout();
+
+		GROUP_HEADINGS.forEach(name => {
+			expect(getByRole('heading', { level: 2, name }).getAttribute('tabindex')).toBe('-1');
+		});
+	});
+
+	it('puts the jump menu first', () => {
+		const { container } = renderLayout();
+
+		expect(container.firstElementChild.firstElementChild.dataset.testid).toBe('impact-jump-menu');
 	});
 
 	it('titles each section card with an h3', () => {
@@ -114,7 +141,9 @@ describe('ImpactStatsLayout', () => {
 
 	it('orders the account overview, then the left column, then the right column', () => {
 		const { container } = renderLayout();
-		const order = [...container.querySelectorAll('[data-testid^="impact-"]')].map(el => el.dataset.testid);
+		const order = [...container.querySelectorAll('[data-testid^="impact-"]')]
+			.map(el => el.dataset.testid)
+			.filter(id => !id.startsWith('impact-jump-'));
 
 		expect(order).toEqual(['impact-account-overview', ...LEFT, ...RIGHT]);
 	});
