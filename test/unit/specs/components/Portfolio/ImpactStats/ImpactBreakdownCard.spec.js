@@ -52,7 +52,7 @@ let chartProps;
 
 const KvPieChartV2 = {
 	name: 'KvPieChartV2',
-	props: ['values', 'layout', 'listHeader', 'moreLinkLabel', 'listGap', 'segmentGap'],
+	props: ['values', 'layout', 'listHeader', 'moreLinkLabel', 'maxChartSegments', 'listGap', 'segmentGap'],
 	setup(props) {
 		chartProps = props;
 	},
@@ -111,6 +111,7 @@ describe('ImpactBreakdownCard', () => {
 		expect(chartProps.layout).toBe('two-column');
 		expect(chartProps.listHeader).toBe('Lent to');
 		expect(chartProps.moreLinkLabel).toBe('+{count} more');
+		expect(chartProps.maxChartSegments).toBe(14);
 		expect(chartProps.values).toEqual([
 			{ label: 'Agriculture', value: 32 },
 			{ label: 'Education', value: 24 },

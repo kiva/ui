@@ -66,6 +66,7 @@
 				layout="two-column"
 				list-header="Lent to"
 				more-link-label="+{count} more"
+				:max-chart-segments="14"
 				:list-gap="listGap"
 				:segment-gap="segmentGap"
 			/>
