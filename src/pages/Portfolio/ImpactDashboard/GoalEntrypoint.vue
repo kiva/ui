@@ -1,32 +1,34 @@
 <template>
 	<AsyncPortfolioSection
 		@visible="fetchUserAchievementProgress"
-		class="goal-entrypoint !tw-px-2 !tw-py-3 lg:!tw-px-3 lg:!tw-py-3"
+		class="goal-entrypoint !tw-p-2 md:!tw-p-1"
 	>
-		<div
-			class="goal-entrypoint__content tw-flex tw-flex-col tw-justify-center tw-gap-1 tw-z-base"
-		>
-			<KvLoadingPlaceholder
-				v-if="loading"
-				class="!tw-w-full !tw-h-2.5"
-			/>
-			<h3
-				v-else
-				v-html="title"
-				class="goal-entrypoint__title tw-font-medium"
-			></h3>
-			<p
-				class="goal-entrypoint__subtitle"
-				v-html="subtitle"
-			>
-			</p>
-			<KvButton
-				variant="secondary"
-				class="goal-button tw-z-base tw-mt-0.5"
-				@click="goToGoalPage"
-			>
-				{{ goalCopy.buttonSetGoal(goalYear) }}
-			</KvButton>
+		<div class="goal-entrypoint__band tw-rounded tw-bg-secondary tw-p-2">
+			<div class="tw-flex tw-flex-col tw-items-center tw-gap-2 tw-text-center md:tw-flex-row md:tw-text-left">
+				<GoalIllustration
+					aria-hidden="true"
+					class="goal-entrypoint__illustration tw-w-15 md:tw-w-12.5 tw-h-auto tw-shrink-0"
+				/>
+				<div class="tw-flex tw-flex-col tw-gap-0.5 tw-flex-1 tw-w-full">
+					<KvLoadingPlaceholder
+						v-if="loading"
+						class="!tw-w-full !tw-h-2.5"
+					/>
+					<h3
+						v-else
+						v-html="title"
+						class="tw-text-title"
+					></h3>
+					<p v-html="subtitle"></p>
+				</div>
+				<KvButton
+					variant="secondary"
+					class="tw-w-full md:tw-w-auto md:tw-shrink-0"
+					@click="goToGoalPage"
+				>
+					{{ goalCopy.buttonSetGoal(goalYear) }}
+				</KvButton>
+			</div>
 		</div>
 	</AsyncPortfolioSection>
 </template>
@@ -43,6 +45,7 @@ import useGoalData from '#src/composables/useGoalData';
 import goalCopy from '#src/util/goalCopy';
 import useGoalNow from '#src/composables/useGoalNow';
 import { GOAL_DEFAULT_CATEGORY_EXP_STATE } from '#src/util/goalSignupCopyVariant';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 import AsyncPortfolioSection from './AsyncPortfolioSection';
 
 const { getCategoryLoansLastYear, getSupportAllLoanCountByYear } = useGoalData();
@@ -97,45 +100,22 @@ onMounted(() => {
 </script>
 
 <style lang="postcss" scoped>
-.goal-entrypoint {
-	background-image: url('/src/assets/images/my-kiva/featured-goal-card/mobile-no-goal-state.png');
-	background-position: bottom;
-	background-repeat: no-repeat;
-	background-size: cover;
-	box-shadow: inset 0 0 0 4px #fff;
-	min-height: 112px;
-	overflow: hidden;
+/* The texture tiles at half its pixel size so the speckles stay crisp on 2x screens. */
+.goal-entrypoint__band {
+	background-image:
+		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
+		url('/src/assets/images/goals/goal-signup-texture.webp');
+	background-repeat: no-repeat, repeat;
+	background-position: left 0 bottom -200px, 0 0;
+	background-size: auto, 400px auto;
 }
 
-.goal-entrypoint__content {
-	@apply tw-w-full;
-
-	max-width: 14rem;
-}
-
-.goal-entrypoint__title {
-	font-size: 1.125rem;
-	line-height: 1.2;
-}
-
-.goal-entrypoint__subtitle {
-	font-size: 0.8125rem;
-	line-height: 1.25;
-}
-
-.goal-button {
-	width: min(100%, 14rem);
-}
-
-@screen lg {
-	.goal-entrypoint {
-		background-image: url('/src/assets/images/my-kiva/featured-goal-card/no-goal-state.png');
-		background-position: calc(100% + 160px) bottom;
-		background-size: auto 100%;
-	}
-
-	.goal-entrypoint__content {
-		max-width: 28rem;
+@screen md {
+	.goal-entrypoint__band {
+		background-image:
+			url('/src/assets/images/goals/goal-signup-shapes-desktop.svg'),
+			url('/src/assets/images/goals/goal-signup-texture.webp');
+		background-position: left 0 bottom -247px, 0 0;
 	}
 }
 </style>

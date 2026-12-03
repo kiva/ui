@@ -205,6 +205,25 @@ describe('GoalSelector', () => {
 		await expectCategoryOptions('category-support-all', getExpectedGoalOptions({ useDefault: true }));
 	});
 
+	it.each([false, true])('renders the goal illustration (compact layout: %s)', async compactLayout => {
+		const { container } = render(TestWrapper, {
+			global: {
+				...globalOptions,
+				provide: {
+					...globalOptions.provide,
+					$kvTrackEvent: vi.fn(),
+				},
+			},
+			props: { compactLayout },
+		});
+		await flushPromises();
+
+		const svg = container.querySelector('svg.goal-selector__image');
+		expect(svg.getAttribute('aria-hidden')).toBe('true');
+		expect(svg.classList.contains('tw-h-auto')).toBe(true);
+		expect(svg.classList.contains('lg:tw-w-16')).toBe(true);
+	});
+
 	describe('when last year\'s achievements arrive after mount', () => {
 		const lastYearAchievements = [{ id: ID_WOMENS_EQUALITY, progressForYear: 40 }];
 
@@ -895,6 +914,13 @@ describe('GoalSelector', () => {
 
 			expect(exposureCalls()).toHaveLength(0);
 		});
+
+		it('labels the CTA "Update my <year> goal" when updating an existing goal', async () => {
+			const { getByText } = renderSelector({ isUpdatingGoal: true });
+			await flushPromises();
+
+			expect(getByText(goalCopy.buttonUpdateGoal(new Date().getFullYear()))).toBeTruthy();
+		});
 	});
 
 	describe('default category experiment tests (version b: choose as I go)', () => {
@@ -961,7 +987,7 @@ describe('GoalSelector', () => {
 
 			expect(getByRole('heading', { level: 2 }).textContent)
 				.toBe(`Last year, you helped ${LOANS_LAST_YEAR} people shape their futures`);
-			expect(getByText('Set 2031 goal')).toBeTruthy();
+			expect(getByText('Set my 2031 goal')).toBeTruthy();
 		});
 
 		it('saves a goal set under the route goalDate with that date and year', async () => {
@@ -973,7 +999,7 @@ describe('GoalSelector', () => {
 				lastYear: 2030,
 			});
 			await vi.runAllTimersAsync();
-			await getByText('Set 2031 goal').click();
+			await getByText('Set my 2031 goal').click();
 
 			const [[goal]] = emitted()['set-goal'];
 			expect(goal.goalName).toBe(`goal-${ID_SUPPORT_ALL}-2031`);

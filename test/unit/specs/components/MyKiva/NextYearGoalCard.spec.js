@@ -176,6 +176,20 @@ describe('NextYearGoalCard', () => {
 		expect(wrapper.text()).not.toContain(goalCopy.TITLE_HOW_MANY_LOANS_GENERIC);
 	});
 
+	it('renders the goal illustration when no goal is set', () => {
+		const { wrapper } = mountCard({
+			props: {
+				userGoal: null,
+				prevYearLoans: 2,
+			},
+		});
+
+		const svg = wrapper.find('svg.next-year-goal-card__illustration');
+		expect(svg.attributes('aria-hidden')).toBe('true');
+		expect(svg.classes()).toContain('tw-h-auto');
+		expect(svg.find('mask').attributes('id')).toBe('goal-signup-illustration-mask');
+	});
+
 	describe('days left countdown', () => {
 		it('hands the goal start date to the ring, which resolves the countdown itself after mount', () => {
 			const goalData = createGoalData();

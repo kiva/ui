@@ -23,10 +23,10 @@
 		/>
 		<!-- Goal Selection Form (shown before goal is set) -->
 		<template v-else>
-			<img
-				:src="HandsPlant"
-				class="goal-selector__image lg:tw-mb-1 tw-w-10 lg:tw-w-12.5"
-			>
+			<GoalIllustration
+				aria-hidden="true"
+				class="goal-selector__image lg:tw-mb-1 tw-w-14 lg:tw-w-16 tw-h-auto"
+			/>
 			<KvLoadingPlaceholder
 				v-if="isLoadingData || loadingPrevSupportAllCount"
 				class="!tw-w-full !tw-h-10 !tw-rounded tw-mb-1 lg:tw-mb-0"
@@ -205,7 +205,6 @@ import {
 } from '@kiva/kv-components';
 
 import { ID_WOMENS_EQUALITY, ID_SUPPORT_ALL } from '#src/composables/useBadgeData';
-import HandsPlant from '#src/assets/images/thanks-page/hands-plant-v3.png';
 import LoanNumberSelector from '#src/components/MyKiva/GoalSetting/LoanNumberSelector';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import GoalCustomAmountInput from '#src/components/MyKiva/GoalSetting/GoalCustomAmountInput';
@@ -219,6 +218,7 @@ import {
 	GOAL_DEFAULT_CATEGORY_EXP_KEY,
 	GOAL_DEFAULT_CATEGORY_EXP_STATE,
 } from '#src/util/goalSignupCopyVariant';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const CUSTOM_LOAN_NUMBER_INDEX = 3;
 
@@ -809,10 +809,6 @@ watch(() => props.selectedCategoryId, async () => {
 
 .goal-selector--compact {
 	@apply lg:tw-gap-0.5;
-}
-
-.goal-selector--compact .goal-selector__image {
-	width: 4.5rem;
 }
 
 .goal-selector--compact .goal-selector__title {

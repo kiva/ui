@@ -15,10 +15,10 @@
 				<div class="tw-text-center">
 					<p v-html="subtitle"></p>
 				</div>
-				<img
-					:src="HandsPlant"
-					class="tw-my-2 md:tw-my-4 tw-w-14"
-				>
+				<GoalIllustration
+					aria-hidden="true"
+					class="next-year-goal-card__illustration tw-my-2 md:tw-my-4 tw-w-14 tw-h-auto"
+				/>
 				<KvButton
 					class="tw-w-full"
 					v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
@@ -63,7 +63,7 @@ import { useRouter } from 'vue-router';
 import confetti from 'canvas-confetti';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
-import HandsPlant from '#src/assets/images/thanks-page/hands-plant-v3.png';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const props = defineProps({
 	userGoal: {
