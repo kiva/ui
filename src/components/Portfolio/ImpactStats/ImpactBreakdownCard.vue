@@ -5,10 +5,10 @@
 		:error="error"
 		:data-testid="`impact-${type}`"
 	>
-		<template v-if="config.showCount && (loading || totalCount !== null)" #pill>
+		<template v-if="config.countLabel && (loading || totalCount !== null)" #pill>
 			<span :data-testid="`impact-${type}-count`">
 				<template v-if="isZero">{{ totalCount }} to explore</template>
-				<template v-else>{{ lentCount }} of {{ totalCount }}</template>
+				<template v-else>{{ config.countLabel(lentCount, totalCount) }}</template>
 			</span>
 		</template>
 		<template #loading>
@@ -60,7 +60,7 @@
 			</div>
 		</div>
 
-		<div v-else class="breakdown-card__row tw-grid tw-gap-y-2 md:tw-gap-x-4.5">
+		<div v-else class="breakdown-card__row tw-grid tw-grid-cols-1 tw-gap-y-2 md:tw-gap-x-4.5">
 			<KvPieChartV2
 				:values="chartValues"
 				layout="two-column"
@@ -78,7 +78,8 @@
 						<a
 							v-kv-track-event="['portfolio', 'click', `${type}-breakdown-not-lent-to`, item.id]"
 							:href="config.itemUrl(item.id)"
-							class="tw-text-caption"
+							:title="item.name"
+							class="tw-text-caption tw-truncate"
 							:data-testid="`impact-${type}-not-lent-item`"
 						>
 							{{ item.name }}
@@ -142,6 +143,7 @@ import ImpactSectionCard from '#src/components/Portfolio/ImpactStats/ImpactSecti
 import useSectorBreakdown from '#src/composables/useSectorBreakdown';
 import useActivityBreakdown from '#src/composables/useActivityBreakdown';
 import useGenderBreakdown from '#src/composables/useGenderBreakdown';
+import usePartnerBreakdown from '#src/composables/usePartnerBreakdown';
 
 defineOptions({ name: 'ImpactBreakdownCard' });
 
@@ -149,7 +151,7 @@ const TYPES = {
 	sector: {
 		title: 'By Sector',
 		noun: 'sector',
-		showCount: true,
+		countLabel: (lent, total) => `${lent} of ${total}`,
 		useBreakdown: useSectorBreakdown,
 		itemUrl: id => `/lend/filter?sector=${id}`,
 		lendNewUrl: ids => `/lend/filter?sector=${ids.join(',')}`,
@@ -157,7 +159,7 @@ const TYPES = {
 	activity: {
 		title: 'By Activity',
 		noun: 'activity',
-		showCount: true,
+		countLabel: (lent, total) => `${lent} of ${total}`,
 		useBreakdown: useActivityBreakdown,
 		itemUrl: id => `/lend?activity=${id}`,
 		lendNewUrl: ids => `/lend?activity=${ids.join(',')}`,
@@ -165,9 +167,16 @@ const TYPES = {
 	gender: {
 		title: 'By Gender',
 		noun: 'gender',
-		showCount: false,
 		useBreakdown: useGenderBreakdown,
 		itemUrl: key => `/lend/filter?gender=${key}`,
+	},
+	partner: {
+		title: 'By Lending Partner',
+		noun: 'partner',
+		countLabel: lent => (lent === 1 ? '1 partner' : `${lent} partners`),
+		useBreakdown: usePartnerBreakdown,
+		itemUrl: id => `/lend/filter?partner=${id}`,
+		lendNewUrl: ids => `/lend/filter?partner=${ids.join(',')}`,
 	},
 };
 
@@ -175,7 +184,7 @@ const props = defineProps({
 	type: {
 		type: String,
 		required: true,
-		validator: value => ['sector', 'activity', 'gender'].includes(value),
+		validator: value => ['sector', 'activity', 'gender', 'partner'].includes(value),
 	},
 });
 
@@ -196,7 +205,7 @@ const segmentGap = computed(() => (isMobile.value ? 7 : 5));
 
 const lightboxOpen = ref(false);
 
-const isZero = computed(() => lentCount.value === 0);
+const isZero = computed(() => chartValues.value?.length === 0);
 const shownNotLentTo = computed(() => notLentTo.value?.slice(0, isZero.value ? 3 : 4) ?? []);
 const moreCount = computed(() => (notLentTo.value?.length ?? 0) - shownNotLentTo.value.length);
 </script>
@@ -228,7 +237,8 @@ const moreCount = computed(() => (notLentTo.value?.length ?? 0) - shownNotLentTo
 
 @screen md {
 	.breakdown-card__row {
-		grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
+		/* A fixed floor, not content: fits the widest "Lend to a new …" button so every card keeps the same columns */
+		grid-template-columns: minmax(0, 2fr) minmax(11rem, 1fr);
 	}
 
 	.breakdown-card__row :deep(.kv-pie-chart-v2) {

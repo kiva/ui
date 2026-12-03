@@ -1,10 +1,12 @@
 import express from 'express';
+import sample from 'lodash/sample.js';
 import { error, warn } from './util/log.js';
 import { getFromCache, setToCache } from './util/memJsUtils.js';
 import drawLoanCard from './util/live-loan/live-loan-draw.js';
 import fetchLoansByType, { QUERY_TYPE } from './util/live-loan/live-loan-fetch.js';
 import { trace } from './util/mockTrace.js';
 import { resolveBundleSize, DEFAULT_BUNDLE_COUNT, MAX_BUNDLE_COUNT } from './util/live-loan/bundle-size.js';
+import { getRandomPoolSize } from './util/live-loan/random-pool.js';
 import {
 	generateGoogleFeed,
 	ADS_FEED_FRESH_KEY,
@@ -14,9 +16,18 @@ import {
 	ADS_FEED_FAILURE_BACKOFF_TTL,
 } from './util/live-loan/ads/google-display/google-feed.js';
 
-async function fetchRecommendedLoans(type, id, cache, queryType = QUERY_TYPE.DEFAULT, count = DEFAULT_BUNDLE_COUNT) {
+async function fetchRecommendedLoans(
+	type,
+	id,
+	cache,
+	queryType = QUERY_TYPE.DEFAULT,
+	count = DEFAULT_BUNDLE_COUNT,
+	isRandomPool = false,
+) {
 	const queryTypeSuffix = queryType !== QUERY_TYPE.DEFAULT ? `-${queryType}` : '';
-	const loanCachedName = `recommendations-by-${type}-id-${id}${queryTypeSuffix}`;
+	// Separate entry so the pool holds the top N, not the shorter list img routes cache
+	const poolSuffix = isRandomPool ? '-pool' : '';
+	const loanCachedName = `recommendations-by-${type}-id-${id}${queryTypeSuffix}${poolSuffix}`;
 	// If we have loan data in memjscache return it quickly. For counts up to the default
 	// (4), serve any cached array — matches pre-MP-2713 behavior so legacy URL/IMG and
 	// no-balance bundle routes keep their original cache hit rate even if GraphQL
@@ -28,7 +39,8 @@ async function fetchRecommendedLoans(type, id, cache, queryType = QUERY_TYPE.DEF
 		if (cachedLoanData) {
 			const parsed = JSON.parse(cachedLoanData);
 			if (Array.isArray(parsed)) {
-				if (count <= DEFAULT_BUNDLE_COUNT || parsed.length >= count) {
+				// Pool entries are fetched at this N, so a short one is still complete
+				if (isRandomPool || count <= DEFAULT_BUNDLE_COUNT || parsed.length >= count) {
 					return parsed;
 				}
 			}
@@ -75,9 +87,27 @@ async function getLoanForRequest(type, cache, req, queryType = QUERY_TYPE.DEFAUL
 	return loanData[offset - 1];
 }
 
+async function getRandomLoanForRequest(type, id, cache, queryType, poolSize) {
+	const loanData = await trace(
+		'fetchRecommendedLoans',
+		async () => fetchRecommendedLoans(type, id, cache, queryType, poolSize, true)
+	);
+	return sample(loanData);
+}
+
 async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
 	try {
-		const loan = await trace('getLoanForRequest', async () => getLoanForRequest(type, cache, req, queryType));
+		const poolSize = type === 'filter' ? getRandomPoolSize(req.params?.id) : null;
+		let loan;
+		if (poolSize) {
+			loan = await trace('getRandomLoanForRequest', async () => (
+				getRandomLoanForRequest(type, req.params.id, cache, queryType, poolSize)
+			));
+			// Caching would replay one pick for every click
+			res.set('Cache-Control', 'no-store');
+		} else {
+			loan = await trace('getLoanForRequest', async () => getLoanForRequest(type, cache, req, queryType));
+		}
 		// Standard destination is the borrower profile page
 		let redirect = `/lend/${loan.id}`;
 		// If the original request had query params on it, forward those along

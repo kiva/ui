@@ -14,7 +14,7 @@
 				<div class="tw-flex tw-mb-1">
 					<h2
 						class="tw-flex-grow"
-						:class="{ 'tw-text-h4 tw-text-primary': tipFromBalanceEligible }"
+						:class="{ 'tw-text-h4 tw-text-primary': compactItemTitles }"
 						data-testid="basket-loan-name"
 					>
 						{{ loan.loan.name }} in {{ loan.loan.geocode.country.name }}
@@ -168,7 +168,7 @@ export default {
 		apollo: { from: 'apollo' },
 		cookieStore: { from: 'cookieStore' },
 		// Provided by the checkout page; false when rendered elsewhere
-		tipFromBalanceEligible: { default: false },
+		compactItemTitles: { default: false },
 	},
 	setup() {
 		const { enableMultiMatching } = useMultiMatching();

@@ -1,0 +1,27 @@
+query impactPartnerBreakdown {
+	my {
+		id
+		statsPerPartner {
+			values {
+				id
+				loanCount
+				partner {
+					id
+					name
+				}
+			}
+		}
+	}
+	general {
+		partners(filters: { status: active }, limit: null) {
+			values {
+				id
+				name
+			}
+		}
+		excluded_partners: uiConfigSetting(key: "excluded_partners") {
+			key
+			value
+		}
+	}
+}

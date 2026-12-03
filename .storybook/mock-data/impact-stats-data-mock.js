@@ -51,6 +51,28 @@ const designLenderActivities = [
 
 const designLenderGenders = [['female', 76], ['male', 18], ['unspecified', 6]];
 
+const partnerNames = [
+	'Al Amana', 'Ananya Finance', 'BRAC', 'Equity Bank', 'Fondo Mario Santo Domingo', 'Hattha Bank', 'KREDIT',
+	'MFO Humo', 'NWTF', 'Sajida Foundation', 'SEF', 'Tujijenge Tanzania', 'VisionFund Kenya',
+	'Agence Communautaire pour le Financement de la Micro Entreprise (ACFIME)',
+];
+
+const partners = partnerNames.map((name, index) => ({ id: index + 1, name }));
+
+const partnersNoLongerActive = {
+	'Juhudi Kilimo': { id: 1001, name: 'Juhudi Kilimo' },
+};
+
+const partnerByName = {
+	...Object.fromEntries(partners.map(partner => [partner.name, partner])),
+	...partnersNoLongerActive,
+};
+
+const designLenderPartners = [
+	['NWTF', 24], ['Equity Bank', 20], ['Fondo Mario Santo Domingo', 18], ['Al Amana', 16], ['KREDIT', 12],
+	['Hattha Bank', 5], ['Juhudi Kilimo', 3], [null, 2],
+];
+
 export const impactStatsPublicData = {
 	lend: {
 		countryFacets: facetCountries.map(country => ({ country })),
@@ -59,7 +81,9 @@ export const impactStatsPublicData = {
 		excluded_countries: { key: 'ui.excluded_countries', value: '"ZA, CA, AU"' },
 		excluded_sectors: { key: 'ui.excluded_sectors', value: '"Entertainment"' },
 		excluded_activities: { key: 'ui.excluded_activities', value: '"Weaving"' },
+		excluded_partners: { key: 'ui.excluded_partners', value: `"${partnerByName['VisionFund Kenya'].id}"` },
 		kivaStats: { sectors, activities },
+		partners: { values: partners },
 	},
 };
 
@@ -72,6 +96,7 @@ export const impactStatsLender = ({
 	sectorLoans = designLenderSectors,
 	activityLoans = designLenderActivities,
 	genderLoans = designLenderGenders,
+	partnerLoans = designLenderPartners,
 	donated = '120.00',
 	lifetimeLent = '4240.00',
 } = {}) => ({
@@ -114,5 +139,11 @@ export const impactStatsLender = ({
 			loanCount,
 			gender,
 		})),
+	},
+	statsPerPartner: {
+		values: partnerLoans.map(([name, loanCount]) => {
+			const partner = name === null ? null : partnerByName[name];
+			return { id: `partner-${partner?.id ?? 'none'}`, loanCount, partner };
+		}),
 	},
 });
