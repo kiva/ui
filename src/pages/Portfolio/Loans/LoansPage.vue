@@ -23,10 +23,11 @@
 							<loans-first-loan-cta />
 						</div>
 					</template>
-					<kv-tabs v-else>
+					<kv-tabs v-else @tab-changed="handleTabChanged">
 						<template #tabNav>
 							<kv-tab
 								for-panel="loan-stats"
+								:selected="initialTab === 'stats'"
 								class="tw-ml-2 md:tw-ml-0"
 								v-kv-track-event="['portfolio', 'click', 'loan-stats-tab']"
 							>
@@ -34,6 +35,7 @@
 							</kv-tab>
 							<kv-tab
 								for-panel="loan-list"
+								:selected="initialTab === 'list'"
 								v-kv-track-event="['portfolio', 'click', 'loan-list-tab']"
 							>
 								Loan list
@@ -140,6 +142,8 @@ import myLoansQuery from '#src/graphql/query/portfolio/myLoans.graphql';
 import reassignLoanTeamMutation from '#src/graphql/mutation/reassignLoanTeam.graphql';
 
 const PAGE_LIMIT = 20;
+const LOANS_TABS = ['stats', 'list'];
+const DEFAULT_TAB = 'stats';
 
 const sortByName = values => [...(values || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
@@ -169,6 +173,8 @@ export default {
 	},
 	data() {
 		return {
+			initialTab: LOANS_TABS.includes(this.$route.query.tab) ? this.$route.query.tab : DEFAULT_TAB,
+			isMounted: false,
 			lastUpdated: '',
 			// Set once the stats table has reported its updated-as-of (with or without a value), so
 			// the "Updated as of" line shows a loading placeholder only while stats are in flight
@@ -224,9 +230,20 @@ export default {
 		},
 	},
 	mounted() {
+		this.isMounted = true;
 		this.fetchLoans();
 	},
 	methods: {
+		handleTabChanged(index) {
+			// KvTabs emits for the selected tab during its own mount, which runs before this page's mounted()
+			if (!this.isMounted) {
+				return;
+			}
+			const url = new URL(window.location.href);
+			url.searchParams.set('tab', LOANS_TABS[index]);
+			const path = `${url.pathname}${url.search}${url.hash}`;
+			window.history.replaceState({ ...window.history.state, current: path }, '', path);
+		},
 		buildLoanQueryVariables() {
 			const variables = {
 				offset: this.loanState.offset,
