@@ -219,8 +219,8 @@ onMounted(showCompletedGoalConfetti);
 
 <style lang="postcss" scoped>
 .next-year-goal-card__panel {
-	--kv-goal-signup-shapes-position: 0 68px;
-	--kv-goal-signup-shapes-size: 330px auto;
+	--kv-goal-signup-shapes-position: center 68px;
+	--kv-goal-signup-shapes-size: 362px auto;
 }
 
 .card-container {

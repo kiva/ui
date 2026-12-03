@@ -102,7 +102,7 @@ onMounted(() => {
 
 <style lang="postcss" scoped>
 .goal-entrypoint__band {
-	--kv-goal-signup-shapes-position: left 0 bottom -200px;
+	--kv-goal-signup-shapes-position: center bottom -200px;
 }
 
 @screen md {
