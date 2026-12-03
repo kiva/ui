@@ -185,6 +185,7 @@ describe('NextYearGoalCard', () => {
 		});
 
 		const panel = wrapper.find('.next-year-goal-card__panel');
+		expect(panel.classes()).toContain('kv-goal-signup-bg');
 		const img = panel.find('img.next-year-goal-card__illustration');
 		expect(img.attributes('src')).toContain('goal-signup-illustration');
 		expect(img.attributes('alt')).toBe('');

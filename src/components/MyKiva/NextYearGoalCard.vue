@@ -11,7 +11,10 @@
 		</div>
 		<template v-else>
 			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-gap-2">
-				<div class="next-year-goal-card__panel tw-flex tw-justify-center tw-py-1 tw-rounded-md tw-bg-secondary">
+				<div
+					class="next-year-goal-card__panel kv-goal-signup-bg tw-flex tw-justify-center tw-py-1 tw-rounded-md
+						tw-bg-secondary"
+				>
 					<img
 						:src="GoalIllustration"
 						alt=""
@@ -69,6 +72,7 @@ import confetti from 'canvas-confetti';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
 import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import '#src/assets/css/goal-signup.css';
 
 const props = defineProps({
 	userGoal: {
@@ -217,14 +221,9 @@ onMounted(showCompletedGoalConfetti);
 </script>
 
 <style lang="postcss" scoped>
-/* The texture tiles at half its pixel size so the speckles stay crisp on 2x screens. */
 .next-year-goal-card__panel {
-	background-image:
-		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
-		url('/src/assets/images/goals/goal-signup-texture.webp');
-	background-repeat: no-repeat, repeat;
-	background-position: 0 68px, 0 0;
-	background-size: 330px auto, 400px auto;
+	--kv-goal-signup-shapes-position: 0 68px;
+	--kv-goal-signup-shapes-size: 330px auto;
 }
 
 .card-container {

@@ -3,11 +3,13 @@
 		@visible="fetchUserAchievementProgress"
 		class="goal-entrypoint !tw-p-2 md:!tw-p-1"
 	>
-		<div class="goal-entrypoint__band tw-rounded tw-bg-secondary tw-p-2">
+		<div class="goal-entrypoint__band kv-goal-signup-bg tw-rounded tw-bg-secondary tw-p-2">
 			<div class="tw-flex tw-flex-col tw-items-center tw-gap-2 tw-text-center md:tw-flex-row md:tw-text-left">
 				<img
 					:src="GoalIllustration"
 					alt=""
+					width="130"
+					height="129"
 					class="goal-entrypoint__illustration tw-w-15 md:tw-w-12.5 tw-shrink-0"
 				>
 				<div class="tw-flex tw-flex-col tw-gap-0.5 tw-flex-1 tw-w-full">
@@ -47,6 +49,7 @@ import goalCopy from '#src/util/goalCopy';
 import useGoalNow from '#src/composables/useGoalNow';
 import { GOAL_DEFAULT_CATEGORY_EXP_STATE } from '#src/util/goalSignupCopyVariant';
 import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg?url';
+import '#src/assets/css/goal-signup.css';
 import AsyncPortfolioSection from './AsyncPortfolioSection';
 
 const { getCategoryLoansLastYear, getSupportAllLoanCountByYear } = useGoalData();
@@ -101,22 +104,14 @@ onMounted(() => {
 </script>
 
 <style lang="postcss" scoped>
-/* The texture tiles at half its pixel size so the speckles stay crisp on 2x screens. */
 .goal-entrypoint__band {
-	background-image:
-		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
-		url('/src/assets/images/goals/goal-signup-texture.webp');
-	background-repeat: no-repeat, repeat;
-	background-position: left 0 bottom -200px, 0 0;
-	background-size: auto, 400px auto;
+	--kv-goal-signup-shapes-position: left 0 bottom -200px;
 }
 
 @screen md {
 	.goal-entrypoint__band {
-		background-image:
-			url('/src/assets/images/goals/goal-signup-shapes-desktop.svg'),
-			url('/src/assets/images/goals/goal-signup-texture.webp');
-		background-position: left 0 bottom -247px, 0 0;
+		--kv-goal-signup-shapes: url('/src/assets/images/goals/goal-signup-shapes-desktop.svg');
+		--kv-goal-signup-shapes-position: left 0 bottom -247px;
 	}
 }
 </style>

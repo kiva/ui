@@ -115,6 +115,9 @@ describe('Portfolio GoalEntrypoint', () => {
 
 		const img = wrapper.find('img.goal-entrypoint__illustration');
 		expect(img.exists()).toBe(true);
+		expect(wrapper.find('.goal-entrypoint__band').classes()).toContain('kv-goal-signup-bg');
+		expect(img.attributes('width')).toBe('130');
+		expect(img.attributes('height')).toBe('129');
 		expect(img.attributes('src')).toContain('goal-signup-illustration');
 		expect(img.attributes('alt')).toBe('');
 	});
