@@ -42,6 +42,19 @@
 							</kv-tab>
 						</template>
 						<template #tabPanels>
+							<div
+								v-if="!isMounted"
+								data-testid="loans-tab-placeholder"
+								class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3"
+							>
+								<kv-loading-placeholder style="width: 9rem; height: 2rem;" />
+								<kv-loading-placeholder
+									v-for="row in 4"
+									:key="row"
+									class="tw-mt-2"
+									style="height: 1.25rem;"
+								/>
+							</div>
 							<kv-tab-panel id="loan-stats">
 								<div
 									class="tw-rounded-none md:tw-rounded-t tw-py-3 md:tw-pb-0 tw-px-2 md:tw-px-3

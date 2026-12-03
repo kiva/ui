@@ -243,6 +243,13 @@ describe('LoansPage', () => {
 		expect(page.getByTestId('first-page').textContent).toContain('first 40');
 	});
 
+	it('shows no placeholder once the page has mounted', async () => {
+		const page = renderLoansPage();
+
+		await waitFor(() => expect(isShown(page.getByRole('heading', { name: 'My loans' }))).toBe(true));
+		expect(page.queryByTestId('loans-tab-placeholder')).toBeNull();
+	});
+
 	it('tracks each tab', async () => {
 		const { tracked } = renderLoansPage();
 
