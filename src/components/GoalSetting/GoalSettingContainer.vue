@@ -632,6 +632,10 @@ onMounted(async () => {
     }
 }
 
+.goal-selector :deep(.goal-selector__title + .goal-selector__options) {
+	@apply tw-mt-3 lg:tw-mt-3.5;
+}
+
 .goal-selector :deep(button) {
     @apply tw-flex-none tw-mx-auto tw-w-full lg:tw-w-auto;
 

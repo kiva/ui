@@ -106,7 +106,7 @@ onMounted(() => {
 		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
 		url('/src/assets/images/goals/goal-signup-texture.webp');
 	background-repeat: no-repeat, repeat;
-	background-position: left 0 bottom -200px, 0 0;
+	background-position: center bottom -200px, 0 0;
 	background-size: auto, 400px auto;
 }
 

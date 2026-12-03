@@ -582,6 +582,10 @@ watch(show, async newVal => {
 		}
 	}
 
+	.goal-selector__title + .goal-selector__options {
+		@apply tw-mt-3 lg:tw-mt-4.5;
+	}
+
 	.goal-selector__options > div {
 		@apply lg:tw-min-h-8;
 
