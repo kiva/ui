@@ -66,8 +66,10 @@
 				layout="two-column"
 				list-header="Lent to"
 				more-link-label="+{count} more"
+				:max-chart-segments="chart.maxSegments"
 				:list-gap="listGap"
-				:segment-gap="segmentGap"
+				:segment-gap="chart.segmentGap"
+				:grow-duration="chart.growDuration"
 			/>
 			<div v-if="notLentTo.length">
 				<h4 class="tw-text-button-link tw-text-primary tw-mb-1">
@@ -147,6 +149,8 @@ import usePartnerBreakdown from '#src/composables/usePartnerBreakdown';
 
 defineOptions({ name: 'ImpactBreakdownCard' });
 
+const LONG_TAIL_CHART = { maxSegments: 30, segmentGap: 3, growDuration: 150 };
+
 const TYPES = {
 	sector: {
 		title: 'By Sector',
@@ -163,6 +167,7 @@ const TYPES = {
 		useBreakdown: useActivityBreakdown,
 		itemUrl: id => `/lend?activity=${id}`,
 		lendNewUrl: ids => `/lend?activity=${ids.join(',')}`,
+		chart: LONG_TAIL_CHART,
 	},
 	gender: {
 		title: 'By Gender',
@@ -177,6 +182,7 @@ const TYPES = {
 		useBreakdown: usePartnerBreakdown,
 		itemUrl: id => `/lend/filter?partner=${id}`,
 		lendNewUrl: ids => `/lend/filter?partner=${ids.join(',')}`,
+		chart: LONG_TAIL_CHART,
 	},
 };
 
@@ -201,7 +207,11 @@ const {
 
 const { isMobile } = useBreakpoints();
 const listGap = computed(() => (isMobile.value ? 2 : 5));
-const segmentGap = computed(() => (isMobile.value ? 7 : 5));
+const chart = computed(() => ({
+	maxSegments: 14,
+	segmentGap: isMobile.value ? 7 : 5,
+	...config.chart,
+}));
 
 const lightboxOpen = ref(false);
 
