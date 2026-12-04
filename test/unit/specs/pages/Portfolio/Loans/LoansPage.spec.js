@@ -47,15 +47,19 @@ Object.defineProperty(window.HTMLElement.prototype, 'scrollIntoView', {
 	value: scrollIntoView,
 });
 
-const renderLoansPage = ({ apollo = null, router = null } = {}) => {
+const isShown = el => el.closest('[role="tabpanel"]').style.display !== 'none';
+
+const renderLoansPage = ({ apollo = null, router = null, route = { query: {} } } = {}) => {
 	const query = vi.fn().mockResolvedValue({ data: loansResponse() });
 	const push = vi.fn();
 	const showTipMsg = vi.fn();
+	const tracked = [];
 
 	return {
 		query,
 		push,
 		showTipMsg,
+		tracked,
 		...render(LoansPage, {
 			global: {
 				provide: {
@@ -64,8 +68,10 @@ const renderLoansPage = ({ apollo = null, router = null } = {}) => {
 				},
 				mocks: {
 					$router: router || { push },
+					$route: route,
 					$showTipMsg: showTipMsg,
 				},
+				directives: { kvTrackEvent: { mounted: (el, { value }) => tracked.push(value) } },
 				stubs: {
 					WwwPage: { template: '<div><slot name="secondary" /><slot /></div>' },
 					TheMyKivaSecondaryMenu: { template: '<div />' },
@@ -185,6 +191,7 @@ const renderLoansPage = ({ apollo = null, router = null } = {}) => {
 describe('LoansPage', () => {
 	beforeEach(() => {
 		scrollIntoView.mockClear();
+		window.ResizeObserver = vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn() }));
 	});
 
 	it('shows the first-loan CTA and hides the stats/filter/list when the lender has never lent', async () => {
@@ -195,6 +202,68 @@ describe('LoansPage', () => {
 		expect(page.queryByTestId('loan-list')).toBeNull();
 		expect(page.queryByTestId('pagination')).toBeNull();
 		expect(page.queryByTestId('filter')).toBeNull();
+		expect(page.queryByRole('tablist')).toBeNull();
+		expect(page.getByRole('heading', { name: 'My loans' })).toBeTruthy();
+	});
+
+	it('shows Loan stats and Loan list tabs with the stats panel open', async () => {
+		const page = renderLoansPage();
+
+		await waitFor(() => expect(
+			page.getByRole('tab', { name: 'Loan stats' }).getAttribute('aria-selected')
+		).toBe('true'));
+		expect(page.getAllByRole('tab').map(tab => tab.textContent.trim())).toEqual(['Loan stats', 'Loan list']);
+		expect(isShown(page.getByRole('heading', { name: 'My loans' }))).toBe(true);
+		expect(isShown(page.getByTestId('loan-list'))).toBe(false);
+	});
+
+	it('opens the list panel from its tab without querying again', async () => {
+		const page = renderLoansPage();
+
+		await waitFor(() => expect(page.getByTestId('loan-list').textContent).toContain('loading:false'));
+		await fireEvent.click(page.getByRole('tab', { name: 'Loan list' }));
+
+		await waitFor(() => expect(isShown(page.getByTestId('loan-list'))).toBe(true));
+		expect(isShown(page.getByTestId('emit-updated-as-of'))).toBe(false);
+		expect(page.query).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows the My loans heading on the list tab', async () => {
+		const page = renderLoansPage({ route: { query: { tab: 'list' } } });
+
+		await waitFor(() => expect(isShown(page.getByTestId('loan-list'))).toBe(true));
+		expect(isShown(page.getByRole('heading', { name: 'My loans' }))).toBe(true);
+	});
+
+	it('keeps the list page when switching to stats and back', async () => {
+		const page = renderLoansPage();
+
+		await waitFor(() => expect(page.getByTestId('loan-list').textContent).toContain('loading:false'));
+		await fireEvent.click(page.getByRole('tab', { name: 'Loan list' }));
+		await fireEvent.click(page.getByTestId('later-page'));
+		await waitFor(() => expect(page.query).toHaveBeenCalledTimes(2));
+		await fireEvent.click(page.getByRole('tab', { name: 'Loan stats' }));
+		await fireEvent.click(page.getByRole('tab', { name: 'Loan list' }));
+
+		await waitFor(() => expect(isShown(page.getByTestId('loan-list'))).toBe(true));
+		expect(page.query).toHaveBeenCalledTimes(2);
+		expect(page.getByTestId('first-page').textContent).toContain('first 40');
+	});
+
+	it('shows no placeholder once the page has mounted', async () => {
+		const page = renderLoansPage();
+
+		await waitFor(() => expect(isShown(page.getByRole('heading', { name: 'My loans' }))).toBe(true));
+		expect(page.queryByTestId('loans-tab-placeholder')).toBeNull();
+	});
+
+	it('tracks each tab', async () => {
+		const { tracked } = renderLoansPage();
+
+		await waitFor(() => expect(tracked).toEqual([
+			['portfolio', 'click', 'loan-stats-tab'],
+			['portfolio', 'click', 'loan-list-tab'],
+		]));
 	});
 
 	it('shows the normal page and no first-loan CTA when the lender has loans', async () => {
@@ -249,6 +318,7 @@ describe('LoansPage', () => {
 
 		await waitFor(() => expect(page.query).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(page.getByTestId('pagination').getAttribute('aria-disabled')).toBeNull());
+		scrollIntoView.mockClear();
 		expect(page.getByTestId('pagination').getAttribute('class')).not.toContain('tw-pointer-events-none');
 		await fireEvent.click(await page.findByTestId('middle-page'));
 		await waitFor(() => expect(page.query).toHaveBeenCalledTimes(2));
@@ -554,5 +624,96 @@ describe('LoansPage', () => {
 		await fireEvent.click(await page.findByTestId('middle-page'));
 
 		expect(query).toHaveBeenCalledTimes(2);
+	});
+
+	describe('tab URL', () => {
+		const START = '/portfolio/loans?utm_source=email#top';
+		let replaceState;
+
+		beforeEach(() => {
+			window.history.replaceState({ back: null, current: START }, '', START);
+			replaceState = vi.spyOn(window.history, 'replaceState');
+		});
+
+		afterEach(() => {
+			replaceState.mockRestore();
+			window.history.replaceState(null, '', '/');
+		});
+
+		const selected = (page, name) => page.getByRole('tab', { name }).getAttribute('aria-selected') === 'true';
+
+		it('opens the list tab for ?tab=list', async () => {
+			const page = renderLoansPage({ route: { query: { tab: 'list' } } });
+
+			await waitFor(() => expect(selected(page, 'Loan list')).toBe(true));
+			expect(isShown(page.getByTestId('loan-list'))).toBe(true);
+		});
+
+		it('opens the stats tab for ?tab=stats', async () => {
+			const page = renderLoansPage({ route: { query: { tab: 'stats' } } });
+
+			await waitFor(() => expect(selected(page, 'Loan stats')).toBe(true));
+			expect(isShown(page.getByRole('heading', { name: 'My loans' }))).toBe(true);
+		});
+
+		it('opens the default tab for any other tab value', async () => {
+			const page = renderLoansPage({ route: { query: { tab: 'loans' } } });
+
+			await waitFor(() => expect(selected(page, 'Loan stats')).toBe(true));
+		});
+
+		it('opens the default tab when tab is repeated', async () => {
+			const page = renderLoansPage({ route: { query: { tab: ['list', 'stats'] } } });
+
+			await waitFor(() => expect(selected(page, 'Loan stats')).toBe(true));
+		});
+
+		it('leaves the URL alone on load', async () => {
+			const page = renderLoansPage({ route: { query: {} } });
+
+			await waitFor(() => expect(selected(page, 'Loan stats')).toBe(true));
+			expect(replaceState).not.toHaveBeenCalled();
+		});
+
+		it('writes tab=list with replaceState, keeping other params, the hash and router state', async () => {
+			const page = renderLoansPage();
+			const url = '/portfolio/loans?utm_source=email&tab=list#top';
+
+			await waitFor(() => expect(selected(page, 'Loan stats')).toBe(true));
+			await fireEvent.click(page.getByRole('tab', { name: 'Loan list' }));
+
+			expect(replaceState).toHaveBeenLastCalledWith({ back: null, current: url }, '', url);
+			expect(page.push).not.toHaveBeenCalled();
+		});
+
+		it('writes tab=stats for the stats tab', async () => {
+			const start = '/portfolio/loans?tab=list&utm_source=email';
+			const url = '/portfolio/loans?tab=stats&utm_source=email';
+			window.history.replaceState({ current: start }, '', start);
+			const page = renderLoansPage({ route: { query: { tab: 'list', utm_source: 'email' } } });
+
+			await waitFor(() => expect(selected(page, 'Loan list')).toBe(true));
+			await fireEvent.click(page.getByRole('tab', { name: 'Loan stats' }));
+
+			expect(replaceState).toHaveBeenLastCalledWith({ current: url }, '', url);
+		});
+
+		it('updates the URL when the arrow keys change tabs', async () => {
+			const page = renderLoansPage();
+			const url = '/portfolio/loans?utm_source=email&tab=list#top';
+
+			await waitFor(() => expect(selected(page, 'Loan stats')).toBe(true));
+			await fireEvent.keyDown(page.getByRole('tablist'), { key: 'ArrowRight' });
+
+			expect(replaceState).toHaveBeenLastCalledWith(expect.objectContaining({ current: url }), '', url);
+		});
+
+		it('shows the first-loan CTA and no tabs for a never-lent lender on ?tab=list', async () => {
+			const query = vi.fn().mockResolvedValue({ data: loansResponse('101', 0) });
+			const page = renderLoansPage({ apollo: { query }, route: { query: { tab: 'list' } } });
+
+			await waitFor(() => expect(page.queryByTestId('first-loan-cta')).not.toBeNull());
+			expect(page.queryByRole('tablist')).toBeNull();
+		});
 	});
 });
