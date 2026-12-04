@@ -547,7 +547,7 @@ describe('MyKivaPage', () => {
 			await MyKivaPage.mounted.call(context);
 
 			expect(context.$refs.goalRenewalToast.show).toHaveBeenCalledWith(
-				expect.stringContaining('Your 2030 goal is complete. Set one for 2031 to keep your impact growing.'),
+				expect.stringContaining('Your 2030 goal is complete. Set one for 2031 to keep growing your impact.'),
 			);
 			expect(context.loadGoalData).toHaveBeenCalledWith(expect.objectContaining({ year: 2031 }));
 		});
