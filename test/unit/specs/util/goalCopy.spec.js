@@ -162,6 +162,11 @@ describe('goalCopy', () => {
 			expect(stripHtml(goalCopy.titleLastYearForCategory(1, 'support-all', 'Choose as I go')))
 				.toBe('Last year, you helped 1 person shape their future');
 		});
+
+		it('uses singular copy for 1 loan to Women', () => {
+			expect(stripHtml(goalCopy.titleLastYearForCategory(1, 'womens-equality', 'Women')))
+				.toBe('Last year, you helped 1 woman shape her future');
+		});
 	});
 
 	describe('titleGoalSignupLastYear', () => {

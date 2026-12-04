@@ -108,6 +108,9 @@ const goalCopy = {
 		if (categoryId === ID_SUPPORT_ALL && loans === 1) {
 			return this.titleLastYearSinglePerson(loans, cssClass);
 		}
+		if (categoryId === ID_WOMENS_EQUALITY && loans === 1) {
+			return this.titleLastYearSingleWoman(loans, cssClass);
+		}
 		const labels = {
 			[ID_SUPPORT_ALL]: 'people',
 			[ID_US_ECONOMIC_EQUALITY]: 'U.S. entrepreneurs',
