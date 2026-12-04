@@ -558,6 +558,11 @@ watch(show, async newVal => {
 		}
 	}
 
+	[data-test=kv-lightbox] > div:first-child > button,
+	[data-testid=kv-lightbox] > div:first-child > button {
+		@apply tw-relative tw-z-1;
+	}
+
 	#kvLightboxBody {
 		@apply lg:!tw-px-4 lg:!tw-pt-0 lg:!tw-pb-2;
 
