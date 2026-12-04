@@ -566,7 +566,7 @@ export default {
 				this.$refs.goalRenewalToast?.show(
 					'<strong class="tw-block tw-mb-0.5">It\'s time for a new goal!</strong>'
 					+ `Your ${this.lastGoalYear} goal is complete. `
-					+ `Set one for ${this.goalYear} to keep your impact growing.`,
+					+ `Set one for ${this.goalYear} to keep growing your impact.`,
 				);
 			}
 
