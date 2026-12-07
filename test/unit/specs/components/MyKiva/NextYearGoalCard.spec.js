@@ -193,8 +193,8 @@ describe('NextYearGoalCard', () => {
 		expect(wrapper.find('button').element.nextElementSibling).toBeNull();
 	});
 
-	// The row stretches every card to the tallest one; on large screens the panel takes that spare height.
-	it('lets the panel, not the copy, absorb the spare height on large screens', () => {
+	// The row stretches every card to the tallest one; the panel takes that spare height.
+	it('lets the panel, not the copy, absorb the spare height', () => {
 		const { wrapper } = mountCard({
 			props: {
 				userGoal: null,

@@ -217,8 +217,6 @@ onMounted(showCompletedGoalConfetti);
 </script>
 
 <style lang="postcss" scoped>
-/* The texture tiles at half its pixel size so the speckles stay crisp on 2x screens. */
-
 /* The globe's top edge stays at the panel's vertical middle whatever the panel height (136.5px = half the globe). */
 .next-year-goal-card__panel {
 	background-image:
