@@ -29,12 +29,13 @@ const story = (args = {}, { goalDate = null } = {}) => {
 				return Math.min(Math.round((progress / target) * 100), 100);
 			});
 			const componentArgs = computed(() => {
-				const { height, ...nextArgs } = mergedArgs;
+				const { height, width, ...nextArgs } = mergedArgs;
 				return nextArgs;
 			});
 			const cardStyle = computed(() => (
 				mergedArgs?.height ? { height: `${mergedArgs.height}px` } : {}
 			));
+			const wrapperStyle = computed(() => ({ width: `${mergedArgs?.width || 379}px` }));
 
 			provide('goalData', {
 				getCtaHref: () => '/lend/filter',
@@ -48,10 +49,11 @@ const story = (args = {}, { goalDate = null } = {}) => {
 				cardStyle,
 				componentArgs,
 				routeReady,
+				wrapperStyle,
 			};
 		},
 		template: `
-			<div style="width: 379px;">
+			<div :style="wrapperStyle">
 				<MyKivaNextYearGoalCard v-if="routeReady" v-bind="componentArgs" :style="cardStyle" />
 			</div>
 		`,
@@ -63,6 +65,35 @@ const story = (args = {}, { goalDate = null } = {}) => {
 export const Default = story({
 	prevYearLoans: 5,
 	userGoal: null,
+});
+
+// The MyKiva row stretches every card to its tallest sibling. From the `lg` breakpoint the sign up
+// card hands that spare height to the illustration panel: the globe rises with it and the woman
+// illustration stays the same size, centred. `width` and `height` pin the card to the row the
+// design covers (336 px wide cards at three row heights).
+
+/** Row as tall as the card itself: the panel keeps its content height. */
+export const NoGoalShortRow = story({
+	prevYearLoans: 5,
+	userGoal: null,
+	width: 336,
+	height: 361,
+});
+
+/** A slightly taller sibling: the panel grows by that difference. */
+export const NoGoalMediumRow = story({
+	prevYearLoans: 5,
+	userGoal: null,
+	width: 336,
+	height: 380,
+});
+
+/** The tallest row the design covers. */
+export const NoGoalTallRow = story({
+	prevYearLoans: 5,
+	userGoal: null,
+	width: 336,
+	height: 426,
 });
 
 export const UserGoalWithoutProgress = story({

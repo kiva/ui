@@ -11,13 +11,16 @@
 		</div>
 		<template v-else>
 			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-gap-2">
-				<div class="next-year-goal-card__panel tw-flex tw-justify-center tw-py-1 tw-rounded-md tw-bg-secondary">
+				<div
+					class="next-year-goal-card__panel tw-flex tw-justify-center tw-items-center tw-py-1 tw-rounded-md
+						tw-bg-secondary lg:tw-flex-1"
+				>
 					<GoalIllustration
 						aria-hidden="true"
 						class="next-year-goal-card__illustration tw-w-1/2 tw-h-auto"
 					/>
 				</div>
-				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center tw-flex-1">
+				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center tw-flex-1 lg:tw-flex-none">
 					<h3 class="tw-text-title" v-html="title"></h3>
 					<p v-html="subtitle"></p>
 				</div>
@@ -215,13 +218,15 @@ onMounted(showCompletedGoalConfetti);
 
 <style lang="postcss" scoped>
 /* The texture tiles at half its pixel size so the speckles stay crisp on 2x screens. */
+
+/* The globe's top edge stays at the panel's vertical middle whatever the panel height (136.5px = half the globe). */
 .next-year-goal-card__panel {
 	background-image:
 		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
 		url('/src/assets/images/goals/goal-signup-texture.webp');
 	background-repeat: no-repeat, repeat;
-	background-position: center 68px, 0 0;
-	background-size: 362px auto, 400px auto;
+	background-position: center calc(50% + 136.5px), 0 0;
+	background-size: 273px auto, 400px auto;
 }
 
 .card-container {
