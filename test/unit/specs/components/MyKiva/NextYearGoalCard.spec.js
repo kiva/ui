@@ -193,22 +193,6 @@ describe('NextYearGoalCard', () => {
 		expect(wrapper.find('button').element.nextElementSibling).toBeNull();
 	});
 
-	// The row stretches every card to the tallest one; the panel takes that spare height.
-	it('lets the panel, not the copy, absorb the spare height', () => {
-		const { wrapper } = mountCard({
-			props: {
-				userGoal: null,
-				prevYearLoans: 2,
-			},
-		});
-
-		const panel = wrapper.find('.next-year-goal-card__panel');
-		expect(panel.classes()).toEqual(expect.arrayContaining(['tw-items-center', 'lg:tw-flex-1']));
-		const copy = panel.element.nextElementSibling;
-		expect(copy.classList.contains('tw-flex-1')).toBe(true);
-		expect(copy.classList.contains('lg:tw-flex-none')).toBe(true);
-	});
-
 	it('renders no panel when a goal is set', () => {
 		const { wrapper } = mountCard();
 

@@ -13,14 +13,14 @@
 			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-gap-2">
 				<div
 					class="next-year-goal-card__panel tw-flex tw-justify-center tw-items-center tw-py-1 tw-rounded-md
-						tw-bg-secondary lg:tw-flex-1"
+						tw-bg-secondary tw-flex-1"
 				>
 					<GoalIllustration
 						aria-hidden="true"
 						class="next-year-goal-card__illustration tw-w-1/2 tw-h-auto"
 					/>
 				</div>
-				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center tw-flex-1 lg:tw-flex-none">
+				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center">
 					<h3 class="tw-text-title" v-html="title"></h3>
 					<p v-html="subtitle"></p>
 				</div>

@@ -67,10 +67,10 @@ export const Default = story({
 	userGoal: null,
 });
 
-// The MyKiva row stretches every card to its tallest sibling. From the `lg` breakpoint the sign up
-// card hands that spare height to the illustration panel: the globe rises with it and the woman
-// illustration stays the same size, centred. `width` and `height` pin the card to the row the
-// design covers (336 px wide cards at three row heights).
+// The MyKiva row stretches every card to its tallest sibling. The sign up card hands that spare
+// height to the illustration panel: the globe rises with it and the woman illustration stays the
+// same size, centred. `width` and `height` pin the card to the row the design covers (336 px wide
+// cards at three row heights).
 
 /** Row as tall as the card itself: the panel keeps its content height. */
 export const NoGoalShortRow = story({

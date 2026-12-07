@@ -157,8 +157,8 @@ const noGoalRow = {
 export const NoGoalSignupCard = story(noGoalRow);
 
 /**
- * A taller sibling (the holiday fundraiser card) sets the row height; from `lg` the sign up
- * card's illustration panel takes the spare height instead of the copy block.
+ * A taller sibling (the holiday fundraiser card) sets the row height; the sign up card's
+ * illustration panel takes the spare height instead of the copy block.
  */
 export const NoGoalSignupCardTallRow = story({
     ...noGoalRow,
