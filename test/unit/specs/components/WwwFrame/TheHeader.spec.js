@@ -1,8 +1,13 @@
 import { render, waitFor } from '@testing-library/vue';
+// eslint-disable-next-line import/no-extraneous-dependencies -- devDependency used only in tests
+import { mount, flushPromises } from '@vue/test-utils';
 import TheHeader from '#src/components/WwwFrame/TheHeader';
 import CookieStore from '#src/util/cookieStore';
+import logReadQueryError from '#src/util/logReadQueryError';
 
 import { emptyComponent, globalOptions } from '../../../specUtils';
+
+vi.mock('#src/util/logReadQueryError', () => ({ default: vi.fn() }));
 
 // Stand-in for the external @kiva/kv-components header. It is stubbed rather than
 // rendered so the spec asserts *which* header the component chose, not the
@@ -32,38 +37,39 @@ const KvWwwHeaderBasicStub = {
 	},
 };
 
-const renderHeader = (props = {}, renderConfig = {}, {
+const headerOptions = (props = {}, renderConfig = {}, {
 	apollo = globalOptions.provide.apollo,
 	cookieStore = globalOptions.provide.cookieStore,
 	$kvTrackEvent = globalOptions.mocks.$kvTrackEvent,
-} = {}) => render(
-	TheHeader,
-	{
-		props,
-		global: {
-			...globalOptions,
-			provide: {
-				...globalOptions.provide,
-				apollo,
-				cookieStore,
-			},
-			stubs: {
-				KvWwwHeaderBasic: KvWwwHeaderBasicStub,
-				PromoBannerLarge: { ...emptyComponent },
-				PromoBannerSmall: { ...emptyComponent },
-				RouterLink: { ...emptyComponent },
-			},
-			mocks: {
-				...globalOptions.mocks,
-				$kvTrackEvent,
-				$renderConfig: renderConfig,
-				$route: {
-					path: '/',
-				},
+} = {}) => ({
+	props,
+	global: {
+		...globalOptions,
+		provide: {
+			...globalOptions.provide,
+			apollo,
+			cookieStore,
+		},
+		stubs: {
+			KvWwwHeaderBasic: KvWwwHeaderBasicStub,
+			PromoBannerLarge: { ...emptyComponent },
+			PromoBannerSmall: { ...emptyComponent },
+			RouterLink: { ...emptyComponent },
+		},
+		mocks: {
+			...globalOptions.mocks,
+			$kvTrackEvent,
+			$renderConfig: renderConfig,
+			$route: {
+				path: '/',
 			},
 		},
 	},
-);
+});
+
+const renderHeader = (...args) => render(TheHeader, headerOptions(...args));
+
+const mountHeader = (...args) => mount(TheHeader, headerOptions(...args));
 
 const MAJOR_GIFTS_EXP_KEY = 'v2_major_gifts_header';
 
@@ -205,6 +211,67 @@ describe('TheHeader', () => {
 				'b',
 				undefined,
 			));
+		});
+	});
+
+	describe('parents entrypoint experiment', () => {
+		const PARENTS_ENTRYPOINT_ACTION = 'EXP-MP-3640-Dec2026';
+
+		it('should track the resolved assignment for the parents entrypoint', async () => {
+			const $kvTrackEvent = vi.fn();
+			renderHeader({}, {}, { apollo: apolloAssigning('b'), $kvTrackEvent });
+
+			await waitFor(() => expect($kvTrackEvent).toHaveBeenCalledWith(
+				'event-tracking',
+				PARENTS_ENTRYPOINT_ACTION,
+				'b',
+				undefined,
+			));
+		});
+
+		// 'unassigned' is outside the population; null is an inactive experiment
+		it.each(['unassigned', null])('should not track the parents entrypoint for a %s version', async version => {
+			const apollo = apolloAssigning(version);
+			const $kvTrackEvent = vi.fn();
+			renderHeader({}, {}, { apollo, $kvTrackEvent });
+
+			await waitFor(() => expect(apollo.query).toHaveBeenCalledWith(expect.objectContaining({
+				variables: { id: 'parents_entrypoint' },
+			})));
+			await flushPromises();
+			const parentsCalls = $kvTrackEvent.mock.calls.filter(call => call[1] === PARENTS_ENTRYPOINT_ACTION);
+			expect(parentsCalls).toEqual([]);
+		});
+
+		it('should log a failed parents entrypoint lookup and leave the flag off', async () => {
+			const error = new Error('lookup failed');
+			const apollo = {
+				...apolloAssigning('b'),
+				query: vi.fn(({ variables }) => (variables.id === 'parents_entrypoint'
+					? Promise.reject(error)
+					: Promise.resolve({ data: { experiment: { id: variables.id, version: null } } }))),
+			};
+			const wrapper = mountHeader({}, {}, { apollo });
+			wrapper.vm.isParentsEntrypointExp = false;
+
+			await flushPromises();
+			expect(logReadQueryError).toHaveBeenCalledWith(error, 'TheHeader parents_entrypoint');
+			expect(wrapper.vm.isParentsEntrypointExp).toBe(false);
+		});
+
+		it.each([
+			['b', true],
+			['a', false],
+			['unassigned', false],
+			[null, false],
+		])('should set the parents entrypoint flag for a %s version to %s', async (version, expected) => {
+			const wrapper = mountHeader({}, {}, { apollo: apolloAssigning(version) });
+			// Start opposite so the assertion proves the write
+			wrapper.vm.isParentsEntrypointExp = !expected;
+
+			await flushPromises();
+			await flushPromises();
+			expect(wrapper.vm.isParentsEntrypointExp).toBe(expected);
 		});
 	});
 

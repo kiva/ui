@@ -49,6 +49,7 @@
 				:show-lending-next-steps-cards="true"
 				:show-co-recovery-fund-card="showCoRecoveryFundCard"
 				:show-holiday-fundraiser-card="showHolidayFundraiserCard"
+				:parents-entrypoint-enabled="parentsEntrypointEnabled"
 				:goal-in-review-enable="goalInReviewEnable"
 				@open-goal-modal="openGoalModal($event)"
 				@open-impact-insight-modal="showImpactInsightsModal = true"
@@ -92,6 +93,7 @@
 			:show-post-lending-next-steps-cards="showPostLendingNextStepsCards"
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="showHolidayFundraiserCard"
+			:parents-entrypoint-enabled="parentsEntrypointEnabled"
 			:goal-in-review-enable="goalInReviewEnable"
 			@open-goal-modal="openGoalModal($event)"
 			@open-impact-insight-modal="showImpactInsightsModal = true"
@@ -225,6 +227,10 @@ export default {
 		 * Whether the holiday fundraiser next step is shown: version b of its experiment.
 		 */
 		showHolidayFundraiserCard: {
+			type: Boolean,
+			default: false,
+		},
+		parentsEntrypointEnabled: {
 			type: Boolean,
 			default: false,
 		},

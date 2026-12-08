@@ -19,6 +19,7 @@
 			:should-render-featured-slot="shouldRenderFeaturedSlot"
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="holidayFundraiserCardEnabled"
+			:parents-entrypoint-enabled="parentsEntrypointEnabled"
 		/>
 		<my-kiva-page-content
 			v-else
@@ -43,6 +44,7 @@
 			:should-render-featured-slot="shouldRenderFeaturedSlot"
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="holidayFundraiserCardEnabled"
+			:parents-entrypoint-enabled="parentsEntrypointEnabled"
 		/>
 		<GoalRenewalToast ref="goalRenewalToast" />
 	</www-page>
@@ -88,6 +90,7 @@ import useBadgeData, {
 } from '#src/composables/useBadgeData';
 import { inject, provide } from 'vue';
 import { getContentfulEntries } from '#src/util/contentfulUtils';
+import { PARENTS_ENTRYPOINT_EXP_KEY, PARENTS_ENTRYPOINT_EXP_ACTION } from '#src/util/parentsEntrypointExp';
 
 const GOALS_ROW_EXP_KEY = 'mykiva_goals_row';
 const FUNDRAISERS_ROW_EXP_KEY = 'mykiva_fundraisers_row';
@@ -161,6 +164,7 @@ export default {
 			goalsRowEnabled: false,
 			fundraisersRowEnabled: false,
 			holidayFundraiserCardEnabled: false,
+			parentsEntrypointEnabled: false,
 			shouldRenderFeaturedSlot: true,
 		};
 	},
@@ -270,6 +274,10 @@ export default {
 				client.query({
 					query: experimentAssignmentQuery,
 					variables: { id: HOLIDAY_FUNDRAISER_CARD_EXP_KEY },
+				}),
+				client.query({
+					query: experimentAssignmentQuery,
+					variables: { id: PARENTS_ENTRYPOINT_EXP_KEY },
 				}),
 				client.query({
 					query: experimentAssignmentQuery,
@@ -514,6 +522,18 @@ export default {
 			},
 			this.$kvTrackEvent,
 			'EXP-CIT-5522-Nov2026'
+		);
+
+		initializeExperiment(
+			this.cookieStore,
+			this.apollo,
+			this.$route,
+			PARENTS_ENTRYPOINT_EXP_KEY,
+			version => {
+				this.parentsEntrypointEnabled = version === 'b';
+			},
+			this.$kvTrackEvent,
+			PARENTS_ENTRYPOINT_EXP_ACTION
 		);
 
 		this.setupGoalDefaultCategoryExpIfShown();

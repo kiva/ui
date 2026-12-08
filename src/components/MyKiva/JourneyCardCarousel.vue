@@ -262,6 +262,10 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	parentsEntrypointEnabled: {
+		type: Boolean,
+		default: false,
+	},
 	preBuiltAchievementSlides: {
 		type: Array,
 		default: null,

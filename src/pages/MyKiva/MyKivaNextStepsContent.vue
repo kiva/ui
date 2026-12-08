@@ -72,6 +72,7 @@
 					:goal-in-review-in-progress-start="goalInReviewInProgressStart"
 					v-else-if="topRowHasContent"
 					class="carousel tw--mt-6"
+					:parents-entrypoint-enabled="parentsEntrypointEnabled"
 					user-in-homepage
 					in-lending-stats
 					:goal-progress-loading="goalProgressLoading"
@@ -161,6 +162,7 @@
 								:user-info="userInfo"
 								:enable-slide-limit="false"
 								:show-holiday-fundraiser-card="showHolidayFundraiserCard"
+								:parents-entrypoint-enabled="parentsEntrypointEnabled"
 								@open-impact-insight-modal="showImpactInsightsModal = true"
 							/>
 						</section>
@@ -447,6 +449,10 @@ const props = defineProps({
 	 * Whether the holiday fundraiser next step is shown: version b of its experiment.
 	 */
 	showHolidayFundraiserCard: {
+		type: Boolean,
+		default: false,
+	},
+	parentsEntrypointEnabled: {
 		type: Boolean,
 		default: false,
 	},

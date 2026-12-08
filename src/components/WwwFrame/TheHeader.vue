@@ -131,6 +131,7 @@ import { queryExperimentAssignment, trackExperimentVersion } from '#src/util/exp
 import logReadQueryError from '#src/util/logReadQueryError';
 import useMyKivaHome from '#src/composables/useMyKivaHome';
 import { COUNTRIES_NOT_LENT_TO_URL } from '#src/util/headerUtils';
+import { PARENTS_ENTRYPOINT_EXP_KEY, PARENTS_ENTRYPOINT_EXP_ACTION } from '#src/util/parentsEntrypointExp';
 import PromoCreditBanner from './PromotionalBanner/Banners/PromoCreditBanner';
 
 const COMMS_OPT_IN_EXP_KEY = 'opt_in_comms';
@@ -163,6 +164,7 @@ export default {
 			isBorrower: false,
 			isMajorGiftsHeaderExp: false,
 			isMobile: false,
+			isParentsEntrypointExp: false,
 			isUserDataLoading: false,
 			lcaLoanCount: 0,
 			loanId: null,
@@ -312,6 +314,21 @@ export default {
 				);
 			})
 			.catch(e => logReadQueryError(e, `TheHeader ${MAJOR_GIFTS_HEADER_EXP_KEY}`));
+
+		// Client-side so a visitor's version never lands in shared server-rendered markup
+		queryExperimentAssignment(this.apollo, this.$route, PARENTS_ENTRYPOINT_EXP_KEY)
+			.then(({ data }) => {
+				this.isParentsEntrypointExp = data?.experiment?.version === 'b';
+
+				trackExperimentVersion(
+					this.apollo,
+					this.$kvTrackEvent,
+					'event-tracking',
+					PARENTS_ENTRYPOINT_EXP_KEY,
+					PARENTS_ENTRYPOINT_EXP_ACTION,
+				);
+			})
+			.catch(e => logReadQueryError(e, `TheHeader ${PARENTS_ENTRYPOINT_EXP_KEY}`));
 
 		const { version } = this.apollo.readFragment({
 			id: `Experiment:${COMMS_OPT_IN_EXP_KEY}`,
