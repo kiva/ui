@@ -51,6 +51,7 @@
 				:goal-in-review-in-progress-start="goalInReviewInProgressStart"
 				:show-co-recovery-fund-card="showCoRecoveryFundCard"
 				:show-holiday-fundraiser-card="showHolidayFundraiserCard"
+				:parents-entrypoint-enabled="parentsEntrypointEnabled"
 				:basket-items="basketItems"
 				:is-adding="isAdding"
 				@add-to-basket="addGoalRecommendedLoanToBasket"
@@ -388,6 +389,10 @@ export default {
 		 * Whether the holiday fundraiser next step is shown: version b of its experiment.
 		 */
 		showHolidayFundraiserCard: {
+			type: Boolean,
+			default: false,
+		},
+		parentsEntrypointEnabled: {
 			type: Boolean,
 			default: false,
 		},

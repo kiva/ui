@@ -463,6 +463,18 @@ describe('MyKivaPage', () => {
 			expect(experimentIds).toContain('holiday_fundraiser_card');
 		});
 
+		it('prefetches the parents entrypoint experiment assignment', async () => {
+			const client = { query: vi.fn().mockResolvedValue({ data: {} }) };
+
+			await MyKivaPage.apollo.preFetch({}, client, { route: { query: {} } });
+
+			const experimentIds = client.query.mock.calls
+				.map(call => call[0]?.variables?.id)
+				.filter(Boolean);
+
+			expect(experimentIds).toContain('parents_entrypoint');
+		});
+
 		// Regression: this was route-gated to /mykiva/next-steps, but both routes resolve to
 		// this same component, so Vue patches it in place and created() -> fetchMyKivaData()
 		// never re-runs. regionsData then stayed empty from the /mykiva render and the
@@ -554,6 +566,53 @@ describe('MyKivaPage', () => {
 	});
 
 	describe('created', () => {
+		describe('parents entrypoint experiment', () => {
+			const runCreatedWithParentsVersion = (version, initialEnabled) => {
+				const context = {
+					fetchMyKivaData: vi.fn(),
+					readTieredAchievementsFromCache: vi.fn().mockReturnValue([]),
+					applyMyKivaFreshProgress: vi.fn(),
+					hydrateGoalDataFromCache: vi.fn(),
+					setupGoalDefaultCategoryExpIfShown: vi.fn(),
+					readContentfulSlides: vi.fn().mockReturnValue([]),
+					readContentfulBadgeData: vi.fn().mockReturnValue([]),
+					parentsEntrypointEnabled: initialEnabled,
+					apollo: {
+						readFragment: vi.fn(({ id }) => (id === 'Experiment:parents_entrypoint'
+							? { id: 'parents_entrypoint', version }
+							: undefined)),
+						readQuery: vi.fn().mockReturnValue(null),
+					},
+					cookieStore: {
+						get: vi.fn().mockReturnValue(undefined),
+					},
+					$route: { query: {} },
+					$kvTrackEvent: vi.fn(),
+					goalDefaultCategoryExp: createGoalDefaultCategoryExp(),
+					...goalNowState(),
+				};
+
+				MyKivaPage.created.call(context);
+				return context;
+			};
+
+			it.each([
+				['b', true],
+				['a', false],
+			])('sets the parents entrypoint for version %s to %s and tracks it', (version, enabled) => {
+				// Start opposite so the assertion proves the write
+				const context = runCreatedWithParentsVersion(version, !enabled);
+
+				expect(context.parentsEntrypointEnabled).toBe(enabled);
+				expect(context.$kvTrackEvent).toHaveBeenCalledWith(
+					'event-tracking',
+					'EXP-MP-3640-Dec2026',
+					version,
+					undefined,
+				);
+			});
+		});
+
 		it('loads tiered achievements from cache and applies fresh progress during created', () => {
 			const heroTieredAchievements = [{ id: 'womens-equality', totalProgressToAchievement: 2 }];
 			const currentYearTieredAchievements = [{ id: 'climate-action', totalProgressToAchievement: 1 }];
