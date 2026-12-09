@@ -5469,6 +5469,33 @@ describe('useGoalData', () => {
 			expect(summary.count).toBe(4);
 		});
 
+		it('skips the yearly progress request when the caller counts the loans itself', async () => {
+			const goal = {
+				goalName: 'goal-womens-equality-2026',
+				category: ID_WOMENS_EQUALITY,
+				target: 10,
+				status: GOAL_STATUS.IN_PROGRESS,
+				dateStarted: '2026-02-01T00:00:00.000Z',
+			};
+
+			mockApollo.query = vi.fn().mockResolvedValue({
+				data: {
+					my: {
+						userPreferences: {
+							id: 'pref-1',
+							preferences: JSON.stringify({ goals: [goal] }),
+						},
+						loans: { totalCount: 0 },
+					},
+				},
+			});
+
+			const summary = await composable.getGoalSummary('goal-womens-equality-2026', { withProgress: false });
+
+			expect(summary.category).toBe(ID_WOMENS_EQUALITY);
+			expect(mockApollo.query).toHaveBeenCalledTimes(1);
+		});
+
 		it('sets borrowerCount to progressForYear and queries by year only (no loan records)', async () => {
 			const goal = {
 				goalName: 'goal-womens-equality-2026',

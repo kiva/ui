@@ -827,12 +827,17 @@ export default {
 					return;
 				}
 				const recapYear = Number(this.$route?.query?.recapYear) || null;
-				const goalInReview = await this.loadGoalInReview(recapYear ? { year: recapYear } : {});
+				// MyKivaPage prefetches the recap for this link.
+				const recapOptions = recapYear ? { year: recapYear } : {};
+				let goalInReview = await this.loadGoalInReview({ ...recapOptions, fetchPolicy: 'cache-first' });
+				if (!goalInReview?.isEligible) {
+					// The server can render this page without the lender's data.
+					await this.loadGoalPreferences('network-only');
+					goalInReview = await this.loadGoalInReview(recapOptions);
+				}
 				if (goalInReview?.isEligible) {
 					// Snapshot the "already submitted" flag at open time so the survey gate is
-					// evaluated per modal load, not reactively mid-session. network-only so the
-					// gate reflects a submission from another tab/device, not a stale cache.
-					await this.loadGoalPreferences('network-only');
+					// evaluated per modal load, not reactively mid-session.
 					this.goalInReviewFeedbackSubmitted = this.hasSubmittedGoalFeedbackForYear(goalInReview.year);
 					this.showGoalInReviewModal = true;
 				}

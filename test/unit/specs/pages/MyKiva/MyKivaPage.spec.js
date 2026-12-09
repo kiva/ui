@@ -383,6 +383,26 @@ describe('MyKivaPage', () => {
 			expect(achievementCalls[1].variables).toMatchObject({ loanPurchasesLimit: 20 });
 		});
 
+		it('prefetches the recap of the goal when the link opens the goal recap', async () => {
+			const goal = {
+				goalName: 'goal-climate-action',
+				category: 'climate-action',
+				dateStarted: `${CURRENT_YEAR}-02-01T00:00:00.000Z`,
+				status: 'in-progress',
+			};
+			const preferences = JSON.stringify({ goals: [goal] });
+			const client = {
+				query: vi.fn().mockResolvedValue({ data: { my: { userPreferences: { preferences } } } })
+			};
+
+			await MyKivaPage.apollo.preFetch({}, client, { route: { query: { goTo: 'goal-recap' } } });
+
+			const recapCall = client.query.mock.calls
+				.map(call => call[0])
+				.find(call => call?.variables?.achievementId);
+			expect(recapCall.variables).toEqual({ achievementId: 'climate-action', year: CURRENT_YEAR });
+		});
+
 		it('prefetches the support-all yearly loan count so goal cards can server-render', async () => {
 			const client = {
 				query: vi.fn().mockResolvedValue({ data: {} })

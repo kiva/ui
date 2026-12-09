@@ -2,7 +2,7 @@
 import { mount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import { routerKey } from 'vue-router';
-import useGoalInReview, { useGoalRecapEntryPoint } from '#src/composables/useGoalInReview';
+import useGoalInReview, { preFetchGoalInReview, useGoalRecapEntryPoint } from '#src/composables/useGoalInReview';
 
 const getGoalSummary = vi.fn();
 
@@ -195,6 +195,35 @@ describe('useGoalInReview', () => {
 				.find(({ query }) => query?.definitions?.[0]?.name?.value === 'goalInReview');
 			expect(call).toBeDefined();
 			expect(call.variables).toEqual({ achievementId: 'climate-action', year: 2027 });
+		});
+
+		it('asks for the recap while the lender query is still loading', async () => {
+			const apollo = apolloForCategoryGoal();
+			const answerQuery = apollo.query.getMockImplementation();
+			apollo.query.mockImplementation(options => (
+				options.query?.definitions?.[0]?.name?.value === 'goalInReviewLender'
+					? new Promise(() => {})
+					: answerQuery(options)
+			));
+			const { loadGoalInReview } = useGoalInReview({ apollo });
+
+			loadGoalInReview({ year: 2027 });
+			await vi.waitFor(() => {
+				const asked = apollo.query.mock.calls.map(([{ query }]) => query?.definitions?.[0]?.name?.value);
+				expect(asked).toContain('goalInReview');
+			});
+		});
+
+		it('reads the recap the page prefetched instead of requesting it again', async () => {
+			const apollo = apolloForCategoryGoal();
+			const { loadGoalInReview } = useGoalInReview({ apollo });
+
+			await loadGoalInReview({ year: 2027, fetchPolicy: 'cache-first' });
+
+			const policies = Object.fromEntries(apollo.query.mock.calls
+				.map(([options]) => [options.query?.definitions?.[0]?.name?.value, options.fetchPolicy]));
+			expect(policies.goalInReview).toBe('cache-first');
+			expect(policies.goalInReviewLender).toBe('cache-first');
 		});
 
 		it('reports the whole year rather than capping at the goal target', async () => {
@@ -422,7 +451,7 @@ describe('useGoalInReview', () => {
 
 			await loadGoalInReview({ year: LAST_YEAR });
 
-			expect(getGoalSummary).toHaveBeenCalledWith(goal.goalName);
+			expect(getGoalSummary).toHaveBeenCalledWith(goal.goalName, { withProgress: false });
 		});
 
 		it('reaches a goal completed in an earlier year', async () => {
@@ -431,7 +460,7 @@ describe('useGoalInReview', () => {
 
 			await loadGoalInReview({ year: LAST_YEAR });
 
-			expect(getGoalSummary).toHaveBeenCalledWith(goal.goalName);
+			expect(getGoalSummary).toHaveBeenCalledWith(goal.goalName, { withProgress: false });
 		});
 
 		it('picks the year asked for, not the goal that happens to be active', async () => {
@@ -444,7 +473,7 @@ describe('useGoalInReview', () => {
 
 			await loadGoalInReview({ year: LAST_YEAR });
 
-			expect(getGoalSummary).toHaveBeenCalledWith(lastYear.goalName);
+			expect(getGoalSummary).toHaveBeenCalledWith(lastYear.goalName, { withProgress: false });
 		});
 
 		it('leaves the choice to the active-goal default when no goal ran that year', async () => {
@@ -455,7 +484,7 @@ describe('useGoalInReview', () => {
 
 			await loadGoalInReview({ year: LAST_YEAR });
 
-			expect(getGoalSummary).toHaveBeenCalledWith(undefined);
+			expect(getGoalSummary).toHaveBeenCalledWith(undefined, { withProgress: false });
 		});
 	});
 
@@ -604,6 +633,29 @@ describe('useGoalInReview', () => {
 
 			expect(hasOpenedRecap(2026)).toBe(false);
 		});
+	});
+});
+
+describe('preFetchGoalInReview', () => {
+	it('still waits for the preferences when the lender query fails', async () => {
+		let preferencesLoaded = false;
+		const client = {
+			query: vi.fn(({ query }) => {
+				if (query?.definitions?.[0]?.name?.value === 'goalInReviewLender') {
+					return Promise.reject(new Error('network'));
+				}
+				return new Promise(resolve => {
+					setTimeout(() => {
+						preferencesLoaded = true;
+						resolve({ data: { my: { userPreferences: { preferences: '{}' } } } });
+					});
+				});
+			}),
+		};
+
+		await preFetchGoalInReview(client, 2027);
+
+		expect(preferencesLoaded).toBe(true);
 	});
 });
 

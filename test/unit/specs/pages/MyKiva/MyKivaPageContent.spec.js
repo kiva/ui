@@ -166,9 +166,24 @@ describe('MyKivaPageContent', () => {
 			await MyKivaPageContent.methods.handleGoToDeepLink.call(context, 'goal-recap');
 
 			expect(context.loadGoalInReview).toHaveBeenCalledTimes(1);
-			expect(context.loadGoalPreferences).toHaveBeenCalledWith('network-only');
+			expect(context.loadGoalInReview).toHaveBeenCalledWith({ fetchPolicy: 'cache-first' });
+			expect(context.loadGoalPreferences).not.toHaveBeenCalled();
 			expect(context.hasSubmittedGoalFeedbackForYear).toHaveBeenCalledWith(2026);
 			expect(context.goalInReviewFeedbackSubmitted).toBe(false);
+			expect(context.showGoalInReviewModal).toBe(true);
+		});
+
+		it('asks again from the browser when the prefetched recap has nothing to show', async () => {
+			const context = makeContext({
+				loadGoalInReview: vi.fn()
+					.mockResolvedValueOnce({ isEligible: false })
+					.mockResolvedValueOnce({ isEligible: true, year: 2026 }),
+			});
+
+			await MyKivaPageContent.methods.handleGoToDeepLink.call(context, 'goal-recap');
+
+			expect(context.loadGoalPreferences).toHaveBeenCalledWith('network-only');
+			expect(context.loadGoalInReview).toHaveBeenLastCalledWith({});
 			expect(context.showGoalInReviewModal).toBe(true);
 		});
 
@@ -199,7 +214,7 @@ describe('MyKivaPageContent', () => {
 
 			await MyKivaPageContent.methods.handleGoToDeepLink.call(context, 'goal-recap');
 
-			expect(context.loadGoalInReview).toHaveBeenCalledTimes(1);
+			expect(context.loadGoalInReview).toHaveBeenCalledTimes(2);
 			expect(context.showGoalInReviewModal).toBe(false);
 		});
 
@@ -208,7 +223,7 @@ describe('MyKivaPageContent', () => {
 
 			await MyKivaPageContent.methods.handleGoToDeepLink.call(context, 'goal-recap');
 
-			expect(context.loadGoalInReview).toHaveBeenCalledWith({ year: 2026 });
+			expect(context.loadGoalInReview).toHaveBeenCalledWith({ year: 2026, fetchPolicy: 'cache-first' });
 		});
 
 		it('falls back to the current recap year when the link names none', async () => {
@@ -216,7 +231,7 @@ describe('MyKivaPageContent', () => {
 
 			await MyKivaPageContent.methods.handleGoToDeepLink.call(context, 'goal-recap');
 
-			expect(context.loadGoalInReview).toHaveBeenCalledWith({});
+			expect(context.loadGoalInReview).toHaveBeenCalledWith({ fetchPolicy: 'cache-first' });
 		});
 
 		it('ignores a recapYear that is not a number', async () => {
@@ -224,7 +239,7 @@ describe('MyKivaPageContent', () => {
 
 			await MyKivaPageContent.methods.handleGoToDeepLink.call(context, 'goal-recap');
 
-			expect(context.loadGoalInReview).toHaveBeenCalledWith({});
+			expect(context.loadGoalInReview).toHaveBeenCalledWith({ fetchPolicy: 'cache-first' });
 		});
 
 		it('keeps normal goTo section scrolling for non-recap deep links', async () => {

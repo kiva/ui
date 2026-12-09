@@ -76,6 +76,7 @@ import {
 } from '#src/util/goalSignupCopyVariant';
 import { readBoolSetting, readDateSetting } from '#src/util/settingsUtils';
 import useGoalData from '#src/composables/useGoalData';
+import { GOAL_RECAP_DEEP_LINK, preFetchGoalInReview } from '#src/composables/useGoalInReview';
 import { shouldHideGoalSignup } from '#src/util/goalInReview';
 import useGoalNow from '#src/composables/useGoalNow';
 import { getCurrentGoalYear } from '#src/util/goalDate';
@@ -235,7 +236,9 @@ export default {
 				// Prefetch user preferences so MyKivaFeaturedSlot can decide
 				// synchronously whether to mount
 				// If Goal is completed-and-viewed, slot stays hidden
-				client.query({ query: useGoalDataQuery }),
+				route?.query?.goTo === GOAL_RECAP_DEEP_LINK
+					? preFetchGoalInReview(client, Number(route.query.recapYear) || goalYear)
+					: client.query({ query: useGoalDataQuery }),
 				client.query({
 					query: userAchievementProgressQuery,
 					variables: {

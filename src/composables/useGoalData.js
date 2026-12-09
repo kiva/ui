@@ -459,9 +459,12 @@ export default function useGoalData({ apollo } = {}) {
 	 * Returns a normalized summary for a user's MyKiva goal.
 	 *
 	 * @param {string} [goalName] - Goal to summarize; defaults to the most recent active goal.
+	 * @param {Object} options - Summary options
+	 * @param {boolean} options.withProgress - Fetch a category goal's yearly progress (default: true)
+	 * @param {string} options.fetchPolicy - Apollo fetch policy for the support-all summary (default: 'no-cache')
 	 * @returns {Promise<Object|null>} The goal summary, or null when there's no matching goal.
 	 */
-	async function computeGoalSummary(goalName) {
+	async function computeGoalSummary(goalName, { withProgress = true, fetchPolicy = 'no-cache' } = {}) {
 		const prefs = await loadPreferences();
 		const goals = prefs?.goals || [];
 		const goal = goalName
@@ -475,7 +478,7 @@ export default function useGoalData({ apollo } = {}) {
 				const response = await apolloClient.query({
 					query: goalSummaryQuery,
 					variables: { goalName: goal.goalName },
-					fetchPolicy: 'no-cache',
+					fetchPolicy,
 				});
 				return response.data?.my?.goalSummary || null;
 			} catch (error) {
@@ -486,16 +489,18 @@ export default function useGoalData({ apollo } = {}) {
 
 		const year = new Date(goal.dateStarted).getFullYear();
 		let achievement = null;
-		try {
-			const response = await apolloClient.query({
-				query: useGoalDataYearlyProgressQuery,
-				variables: { year },
-				fetchPolicy: 'no-cache',
-			});
-			const tiered = response.data?.userAchievementProgress?.tieredLendingAchievements;
-			achievement = tiered?.find(e => e.id === goal.category) || null;
-		} catch (error) {
-			logFormatter('Failed to fetch goal summary achievement', 'error', { error: error?.message });
+		if (withProgress) {
+			try {
+				const response = await apolloClient.query({
+					query: useGoalDataYearlyProgressQuery,
+					variables: { year },
+					fetchPolicy: 'no-cache',
+				});
+				const tiered = response.data?.userAchievementProgress?.tieredLendingAchievements;
+				achievement = tiered?.find(e => e.id === goal.category) || null;
+			} catch (error) {
+				logFormatter('Failed to fetch goal summary achievement', 'error', { error: error?.message });
+			}
 		}
 
 		const count = achievement?.progressForYear || 0;
@@ -518,14 +523,14 @@ export default function useGoalData({ apollo } = {}) {
 	}
 
 	// TESTING ONLY (remove later): super-lender timing via ?goalSummaryTiming.
-	async function getGoalSummary(goalName) {
+	async function getGoalSummary(goalName, options) {
 		const timingEnabled = typeof window !== 'undefined'
 			&& new URLSearchParams(window.location.search).has('goalSummaryTiming');
 		if (!timingEnabled) {
-			return computeGoalSummary(goalName);
+			return computeGoalSummary(goalName, options);
 		}
 		const start = performance.now();
-		const result = await computeGoalSummary(goalName);
+		const result = await computeGoalSummary(goalName, options);
 		let path = 'none (no goal or fetch error)';
 		if (result) {
 			path = result.category === ID_SUPPORT_ALL ? 'monolith:my.goalSummary' : 'achievements-service';
