@@ -9,6 +9,8 @@ import {
 import goalInReviewQuery from '#src/graphql/query/goalInReview.graphql';
 import goalInReviewLenderQuery from '#src/graphql/query/goalInReviewLender.graphql';
 import contentfulEntriesQuery from '#src/graphql/query/contentfulEntries.graphql';
+import goalSummaryQuery from '#src/graphql/query/goalSummary.graphql';
+import useGoalDataQuery from '#src/graphql/query/useGoalData.graphql';
 import useGoalData from '#src/composables/useGoalData';
 import { ID_SUPPORT_ALL } from '#src/composables/useBadgeData';
 import {
@@ -30,6 +32,39 @@ import useGoalNow from '#src/composables/useGoalNow';
 
 // Open the Goal In Review recap from MyKiva with /mykiva?goTo=goal-recap.
 export const GOAL_RECAP_DEEP_LINK = 'goal-recap';
+
+/**
+ * Prefetches the recap a /mykiva?goTo=goal-recap link opens, so it is read from the cache at
+ * mount instead of waiting for the browser's session check.
+ *
+ * @param {object} client Apollo client.
+ * @param {number} year Recap year.
+ * @returns {Promise<void>}
+ */
+export async function preFetchGoalInReview(client, year) {
+	const fetchPolicy = 'network-only';
+	const logError = error => {
+		logFormatter('useGoalInReview failed to prefetch the recap', 'error', { error: error?.message });
+	};
+	try {
+		await Promise.all([
+			// Caught here so a failure doesn't end the wait for the preferences the goal cards render from.
+			client.query({ query: goalInReviewLenderQuery, fetchPolicy }).catch(logError),
+			client.query({ query: useGoalDataQuery, fetchPolicy }).then(({ data }) => {
+				const { goals } = JSON.parse(data?.my?.userPreferences?.preferences || '{}');
+				const goal = findGoalForYear(goals ?? [], year);
+				if (!goal) {
+					return null;
+				}
+				return client.query(goal.category === ID_SUPPORT_ALL
+					? { query: goalSummaryQuery, variables: { goalName: goal.goalName }, fetchPolicy }
+					: { query: goalInReviewQuery, variables: { achievementId: goal.category, year }, fetchPolicy });
+			}),
+		]);
+	} catch (error) {
+		logError(error);
+	}
+}
 
 /**
  * Whether to hide the goal sign up ask, resolved against the route's ?goalDate override so the
@@ -182,10 +217,14 @@ export default function useGoalInReview({ apollo, goalData } = {}) {
 	}
 
 	// Resolved by year so a link or tile can reach a goal that expired or ended in an earlier year.
-	async function loadGoalSummary(year) {
+	async function loadGoalSummary(year, fetchPolicy) {
 		try {
 			const parsedPrefs = await loadPreferences();
-			return await getGoalSummary(findGoalForYear(parsedPrefs?.goals, year)?.goalName);
+			// The recap counts a category goal's loans itself, in scopeToGoalYear.
+			return await getGoalSummary(
+				findGoalForYear(parsedPrefs?.goals, year)?.goalName,
+				{ withProgress: false, fetchPolicy },
+			);
 		} catch (error) {
 			logFormatter('useGoalInReview failed to load the goal summary', 'error', { error: error?.message });
 			return null;
@@ -196,22 +235,25 @@ export default function useGoalInReview({ apollo, goalData } = {}) {
 	 * Fetches the recap payload for one year.
 	 *
 	 * @param {number} year Recap year to load.
+	 * @param {string} [fetchPolicy] Apollo fetch policy for the lender's own recap queries.
 	 * @returns {Promise<{data: object, complete: boolean}>} The payload and whether all of it loaded.
 	 */
-	async function fetchGoalInReview(year) {
-		const [summary, lenderData, contentfulData] = await Promise.all([
-			loadGoalSummary(year),
-			query(goalInReviewLenderQuery),
-			query(contentfulEntriesQuery, { contentType: 'challenge', limit: 200 }, 'cache-first'),
-		]);
+	async function fetchGoalInReview(year, fetchPolicy) {
+		const lenderLoad = query(goalInReviewLenderQuery, undefined, fetchPolicy);
+		const contentfulLoad = query(contentfulEntriesQuery, { contentType: 'challenge', limit: 200 }, 'cache-first');
+		const summary = await loadGoalSummary(year, fetchPolicy);
 
 		// getGoalSummary returns the monolith's own summary for support-all, which is
 		// the only category it carries the recap extras for. Every other category is
 		// built from achievements-service instead, so only one of the two is ever read.
 		const monolithSummary = summary?.category === ID_SUPPORT_ALL ? summary : null;
-		const recapData = summary && !monolithSummary
-			? await query(goalInReviewQuery, { achievementId: summary.category, year })
-			: null;
+		const [recapData, lenderData, contentfulData] = await Promise.all([
+			summary && !monolithSummary
+				? query(goalInReviewQuery, { achievementId: summary.category, year }, fetchPolicy)
+				: null,
+			lenderLoad,
+			contentfulLoad,
+		]);
 		const goalInReview = recapData?.goalInReview ?? null;
 		const goalSummary = scopeToGoalYear(mergeRecapExtras(summary, monolithSummary), goalInReview);
 
@@ -240,15 +282,18 @@ export default function useGoalInReview({ apollo, goalData } = {}) {
 	 *
 	 * @param {object} options Load options.
 	 * @param {number} options.year Recap year to load.
+	 * @param {string} [options.fetchPolicy] Apollo fetch policy for the lender's own recap
+	 *   queries. Pass 'cache-first' only where the page has just prefetched them.
 	 * @returns {Promise<object>} Goal In Review data payload.
 	 */
 	async function loadGoalInReview({
 		year = getGoalNow().getFullYear(),
+		fetchPolicy,
 	} = {}) {
 		loading.value = true;
 		try {
 			if (!loadsByYear.has(year)) {
-				const load = fetchGoalInReview(year);
+				const load = fetchGoalInReview(year, fetchPolicy);
 				const drop = () => loadsByYear.delete(year);
 				load.then(({ complete }) => complete || drop(), drop);
 				loadsByYear.set(year, load);
