@@ -324,8 +324,12 @@ describe('MyKivaPageContent', () => {
 				hasSubmittedGoalFeedbackForYear: vi.fn().mockReturnValue(false),
 				hasOpenedRecap: vi.fn(year => openedYears.has(year)),
 				markRecapViewed: vi.fn(async year => { openedYears.add(year); }),
+				closeGoalInReviewModal: MyKivaPageContent.methods.closeGoalInReviewModal,
 				$kvTrackEvent: vi.fn(),
+				$showTipMsg: vi.fn(),
 				showGoalInReviewModal: false,
+				goalInReviewLoading: false,
+				goalRecapRequestId: 0,
 				goalInReviewFeedbackSubmitted: false,
 				...overrides,
 			};
@@ -356,6 +360,61 @@ describe('MyKivaPageContent', () => {
 			MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
 
 			expect(context.loadGoalPreferences).toHaveBeenCalledWith('network-only');
+		});
+
+		it('opens the recap in its loading state on the click', () => {
+			const context = makeContext({ loadGoalInReview: vi.fn(() => new Promise(() => {})) });
+
+			MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
+
+			expect(context.showGoalInReviewModal).toBe(true);
+			expect(context.goalInReviewLoading).toBe(true);
+		});
+
+		it('closes the recap with a message when the load throws', async () => {
+			const context = makeContext({
+				loadGoalInReview: vi.fn().mockRejectedValue(new Error('network')),
+			});
+
+			await MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
+
+			expect(context.showGoalInReviewModal).toBe(false);
+			expect(context.$showTipMsg).toHaveBeenCalledWith(expect.stringContaining('goal recap'), 'error');
+		});
+
+		it('stays closed when the lender closes it before the recap has loaded', async () => {
+			let finishLoading;
+			const context = makeContext({
+				loadGoalInReview: vi.fn(() => new Promise(resolve => { finishLoading = resolve; })),
+			});
+
+			const opening = MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
+			context.closeGoalInReviewModal();
+			finishLoading({ isEligible: true, year: 2026 });
+			await opening;
+
+			expect(context.showGoalInReviewModal).toBe(false);
+			expect(context.markRecapViewed).not.toHaveBeenCalled();
+		});
+
+		it('drops a recap the lender moved on from to another year', async () => {
+			const loads = {};
+			const context = makeContext({
+				loadGoalInReview: vi.fn(({ year }) => new Promise(resolve => { loads[year] = resolve; })),
+			});
+
+			const first = MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2025);
+			const second = MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
+			loads[2025]({ isEligible: true, year: 2025 });
+			await first;
+
+			expect(context.markRecapViewed).not.toHaveBeenCalled();
+			expect(context.goalInReviewLoading).toBe(true);
+
+			loads[2026]({ isEligible: true, year: 2026 });
+			await second;
+
+			expect(context.markRecapViewed).toHaveBeenCalledWith(2026);
 		});
 
 		it('marks the recap seen, so the auto-open does not follow later', async () => {

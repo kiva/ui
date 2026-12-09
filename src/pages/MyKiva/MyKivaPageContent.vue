@@ -211,6 +211,7 @@
 		:show="showGoalInReviewModal"
 		:data="goalInReviewData"
 		:feedback-submitted="goalInReviewFeedbackSubmitted"
+		:loading="goalInReviewLoading"
 		@close="closeGoalInReviewModal"
 		@goal-recap-back-to-kiva="closeGoalInReviewModal"
 		@feedback-submitted="handleGoalInReviewFeedbackSubmitted"
@@ -461,6 +462,8 @@ export default {
 			updatesOffset: 3,
 			tooltipVisible: false,
 			showGoalInReviewModal: false,
+			goalInReviewLoading: false,
+			goalRecapRequestId: 0,
 			goalInReviewFeedbackSubmitted: false,
 			mdiInformationOutline,
 		};
@@ -812,15 +815,29 @@ export default {
 			}
 			// First open reads fresh to catch feedback sent from another tab; a reopen reads the cache.
 			const reopening = this.hasOpenedRecap(year);
+			this.goalRecapRequestId += 1;
+			const requestId = this.goalRecapRequestId;
+			if (!reopening) {
+				this.goalInReviewLoading = true;
+				this.showGoalInReviewModal = true;
+			}
+			// A load that throws is handled like a recap with nothing to show.
 			const [goalInReview] = await Promise.all([
 				this.loadGoalInReview({ year }),
 				this.loadGoalPreferences(reopening ? 'cache-first' : 'network-only'),
-			]);
+			]).catch(() => []);
+			// The lender closed the recap, or asked for another year, while this one loaded.
+			if (requestId !== this.goalRecapRequestId || (!reopening && !this.showGoalInReviewModal)) {
+				return;
+			}
 			if (!goalInReview?.isEligible) {
+				this.closeGoalInReviewModal();
+				this.$showTipMsg('We couldn\'t load your goal recap. Please try again.', 'error');
 				return;
 			}
 			this.goalInReviewFeedbackSubmitted = this.hasSubmittedGoalFeedbackForYear(goalInReview.year);
 			this.markRecapViewed(goalInReview.year);
+			this.goalInReviewLoading = false;
 			this.showGoalInReviewModal = true;
 		},
 		async handleGoToDeepLink(sectionId) {
@@ -852,6 +869,7 @@ export default {
 		},
 		closeGoalInReviewModal() {
 			this.showGoalInReviewModal = false;
+			this.goalInReviewLoading = false;
 		},
 		async handleGoalInReviewFeedbackSubmitted() {
 			await this.setGoalFeedbackSubmittedPreference(this.goalInReviewData?.year);

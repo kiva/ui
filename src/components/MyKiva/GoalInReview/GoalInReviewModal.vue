@@ -11,76 +11,116 @@
 		>
 			<template #header>
 				<h2 class="tw-sr-only">
-					{{ data?.year }} goal in review
+					<template v-if="loading">
+						Loading your goal recap
+					</template>
+					<template v-else>
+						{{ data?.year }} goal in review
+					</template>
 				</h2>
 			</template>
 			<div ref="slidesContainer" class="goal-in-review-slides tw-bg-secondary">
-				<div data-slide-view="1">
-					<GoalInReviewHeadline
-						:goal-status="data?.goalSummary?.status"
-						:first-name="data?.firstName"
-						:year="data?.year"
-						:amount-lent="data?.loanStats?.totalLent"
-						:borrower-count="data?.loanStats?.borrowers"
-						:category="data?.categoryName"
-						:percent-complete="data?.loanStats?.percentComplete"
-						@scroll-next="scrollToScreenTwo"
-						@vue:mounted="revealSlidesInView"
-					/>
-				</div>
-				<div data-slide-view="2" data-animate-on-view>
-					<GoalInReviewBorrowers
-						:loans="data?.goalLoans"
-						:borrower-count="data?.loanStats?.borrowers"
-						@vue:mounted="revealSlidesInView"
-					/>
-				</div>
-				<!-- Slide 3 has two sections that each reveal independently. -->
-				<div data-slide-view="3">
-					<GoalInReviewGlobalReach
-						:countries="data?.goalSummary?.countries"
-						:sectors="data?.goalSummary?.sectors"
-						@vue:mounted="revealSlidesInView"
-					/>
-				</div>
-				<div data-slide-view="4" data-animate-on-view>
-					<GoalInReviewGivingInsights
-						:goal-summary="data?.goalSummary"
-						:lifetime-percentile="data?.lifetimePercentile"
-						:year="data?.year"
-						:current-year="currentYear"
-						@vue:mounted="revealSlidesInView"
-					/>
-				</div>
-				<div data-slide-view="5" data-animate-on-view>
-					<GoalInReviewCollectiveImpact @vue:mounted="revealSlidesInView" />
-				</div>
-				<div
-					v-if="data?.goalSummary?.status === 'completed'"
-					data-slide-view="6"
-					data-animate-on-view
-				>
-					<GoalInReviewPersonalNote :year="data?.year" @vue:mounted="revealSlidesInView" />
-				</div>
-				<div data-slide-view="7" data-animate-on-view>
-					<GoalInReviewThanksAndFeedback
-						:goal-status="data?.goalSummary?.status"
-						:loan-count="data?.loanStats?.borrowers"
-						:year="data?.year"
-						:current-year="currentYear"
-						:feedback-submitted="feedbackSubmitted"
-						@goal-recap-back-to-kiva="handleCta('goal-recap-back-to-kiva')"
-						@finish-goal="handleCta('finish-goal')"
-						@set-goal="handleCta('set-goal')"
-						@share-goal="openShare"
-						@feedback-submitted="handleFeedbackSubmitted"
-						@vue:mounted="revealSlidesInView"
-					/>
-				</div>
+				<template v-if="loading">
+					<div>
+						<section
+							class="tw-w-full tw-bg-gray-50 tw-px-2 md:tw-px-4 lg:tw-px-8 tw-pt-7.5 md:tw-pt-15 tw-pb-4
+								tw-flex tw-flex-col tw-items-center tw-gap-2"
+							aria-busy="true"
+							data-testid="goal-in-review-loading"
+						>
+							<KvLoadingPlaceholder class="!tw-h-3 !tw-w-1/3" />
+							<KvLoadingPlaceholder class="!tw-h-8 !tw-w-2/3" />
+							<KvLoadingPlaceholder class="!tw-h-3 !tw-w-1/2 tw-mb-3" />
+							<div class="tw-w-full tw-grid tw-grid-cols-2 md:tw-grid-cols-4 tw-gap-0.5 md:tw-gap-1">
+								<KvLoadingPlaceholder v-for="stat in 4" :key="stat" class="!tw-h-11 !tw-rounded" />
+							</div>
+						</section>
+					</div>
+					<div>
+						<section
+							class="tw-w-full tw-bg-brand-100 tw-px-2 md:tw-px-4 tw-pt-5 md:tw-pt-2 tw-pb-4 md:tw-pb-6"
+						>
+							<KvLoadingPlaceholder class="!tw-h-2 !tw-w-1/4 tw-mb-1" />
+							<KvLoadingPlaceholder class="!tw-h-5 !tw-w-1/2 tw-mb-3" />
+							<div class="tw-grid tw-grid-cols-3 md:tw-grid-cols-6 tw-gap-0.5 md:tw-gap-x-1">
+								<KvLoadingPlaceholder
+									v-for="photo in 6"
+									:key="photo"
+									class="tw-aspect-square !tw-h-auto !tw-rounded-sm"
+								/>
+							</div>
+						</section>
+					</div>
+				</template>
+				<template v-else>
+					<div data-slide-view="1">
+						<GoalInReviewHeadline
+							:goal-status="data?.goalSummary?.status"
+							:first-name="data?.firstName"
+							:year="data?.year"
+							:amount-lent="data?.loanStats?.totalLent"
+							:borrower-count="data?.loanStats?.borrowers"
+							:category="data?.categoryName"
+							:percent-complete="data?.loanStats?.percentComplete"
+							@scroll-next="scrollToScreenTwo"
+							@vue:mounted="revealSlidesInView"
+						/>
+					</div>
+					<div data-slide-view="2" data-animate-on-view>
+						<GoalInReviewBorrowers
+							:loans="data?.goalLoans"
+							:borrower-count="data?.loanStats?.borrowers"
+							@vue:mounted="revealSlidesInView"
+						/>
+					</div>
+					<!-- Slide 3 has two sections that each reveal independently. -->
+					<div data-slide-view="3">
+						<GoalInReviewGlobalReach
+							:countries="data?.goalSummary?.countries"
+							:sectors="data?.goalSummary?.sectors"
+							@vue:mounted="revealSlidesInView"
+						/>
+					</div>
+					<div data-slide-view="4" data-animate-on-view>
+						<GoalInReviewGivingInsights
+							:goal-summary="data?.goalSummary"
+							:lifetime-percentile="data?.lifetimePercentile"
+							:year="data?.year"
+							:current-year="currentYear"
+							@vue:mounted="revealSlidesInView"
+						/>
+					</div>
+					<div data-slide-view="5" data-animate-on-view>
+						<GoalInReviewCollectiveImpact @vue:mounted="revealSlidesInView" />
+					</div>
+					<div
+						v-if="data?.goalSummary?.status === 'completed'"
+						data-slide-view="6"
+						data-animate-on-view
+					>
+						<GoalInReviewPersonalNote :year="data?.year" @vue:mounted="revealSlidesInView" />
+					</div>
+					<div data-slide-view="7" data-animate-on-view>
+						<GoalInReviewThanksAndFeedback
+							:goal-status="data?.goalSummary?.status"
+							:loan-count="data?.loanStats?.borrowers"
+							:year="data?.year"
+							:current-year="currentYear"
+							:feedback-submitted="feedbackSubmitted"
+							@goal-recap-back-to-kiva="handleCta('goal-recap-back-to-kiva')"
+							@finish-goal="handleCta('finish-goal')"
+							@set-goal="handleCta('set-goal')"
+							@share-goal="openShare"
+							@feedback-submitted="handleFeedbackSubmitted"
+							@vue:mounted="revealSlidesInView"
+						/>
+					</div>
+				</template>
 			</div>
 			<!-- Fades the tops of the screen-2 photos peeking below screen 1, to invite a
 				scroll. Visible only while the scroll area is at the top. -->
 			<div
+				v-if="!loading"
 				class="goal-in-review-scroll-fade tw-sticky tw-bottom-0 tw-h-5.5 -tw-mt-5.5 tw-z-1 tw-bg-brand-100
 					tw-pointer-events-none tw-transition-opacity tw-duration-300 motion-reduce:tw-transition-none"
 				:class="{ 'tw-opacity-0': !isAtTop }"
@@ -111,7 +151,7 @@ import {
 	ref,
 	watch,
 } from 'vue';
-import { KvLightbox } from '@kiva/kv-components';
+import { KvLightbox, KvLoadingPlaceholder } from '@kiva/kv-components';
 import useGoalNow from '#src/composables/useGoalNow';
 import { getNamedSectorCount, getSectorChartValues } from '#src/util/goalInReview';
 import KvSocialShareButton from '#src/components/Kv/KvSocialShareButton';
@@ -157,6 +197,10 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	loading: {
+		type: Boolean,
+		default: false,
+	},
 });
 
 const emit = defineEmits(['close', 'goal-recap-back-to-kiva', 'finish-goal', 'set-goal', 'feedback-submitted']);
@@ -176,7 +220,10 @@ let closeTracked = false;
 const handleClose = () => {
 	if (!closeTracked) {
 		closeTracked = true;
-		$kvTrackEvent('portfolio', 'click', 'goal-in-review-close');
+		// A recap closed while still loading was never seen, so it isn't counted as a close.
+		if (!props.loading) {
+			$kvTrackEvent('portfolio', 'click', 'goal-in-review-close');
+		}
 	}
 	emit('close');
 };
@@ -388,6 +435,12 @@ const scrollToScreenTwo = () => {
 watch(() => props.show, isShown => {
 	if (isShown) {
 		closeTracked = false;
+	}
+}, { immediate: true });
+
+// The slides only exist once loaded, so the opening view and the observers wait for them.
+watch(() => props.show && !props.loading, slidesShown => {
+	if (slidesShown) {
 		setupObservers();
 	} else {
 		teardownObservers();
