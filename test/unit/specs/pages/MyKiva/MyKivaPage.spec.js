@@ -599,17 +599,18 @@ describe('MyKivaPage', () => {
 			it.each([
 				['b', true],
 				['a', false],
-			])('sets the parents entrypoint for version %s to %s and tracks it', (version, enabled) => {
+			])('sets the parents entrypoint for version %s to %s', (version, enabled) => {
 				// Start opposite so the assertion proves the write
 				const context = runCreatedWithParentsVersion(version, !enabled);
 
 				expect(context.parentsEntrypointEnabled).toBe(enabled);
-				expect(context.$kvTrackEvent).toHaveBeenCalledWith(
-					'event-tracking',
-					'EXP-MP-3640-Dec2026',
-					version,
-					undefined,
-				);
+			});
+
+			it('leaves exposure tracking to the header', () => {
+				const context = runCreatedWithParentsVersion('b', false);
+
+				const parentsCalls = context.$kvTrackEvent.mock.calls.filter(call => call[1] === 'EXP-MP-3640-Dec2026');
+				expect(parentsCalls).toEqual([]);
 			});
 		});
 

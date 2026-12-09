@@ -90,7 +90,7 @@ import useBadgeData, {
 } from '#src/composables/useBadgeData';
 import { inject, provide } from 'vue';
 import { getContentfulEntries } from '#src/util/contentfulUtils';
-import { PARENTS_ENTRYPOINT_EXP_KEY, PARENTS_ENTRYPOINT_EXP_ACTION } from '#src/util/parentsEntrypointExp';
+import { PARENTS_ENTRYPOINT_EXP_KEY } from '#src/util/parentsEntrypointExp';
 
 const GOALS_ROW_EXP_KEY = 'mykiva_goals_row';
 const FUNDRAISERS_ROW_EXP_KEY = 'mykiva_fundraisers_row';
@@ -524,6 +524,7 @@ export default {
 			'EXP-CIT-5522-Nov2026'
 		);
 
+		// No tracking here: the header reports this exposure on every page, MyKiva included
 		initializeExperiment(
 			this.cookieStore,
 			this.apollo,
@@ -532,8 +533,6 @@ export default {
 			version => {
 				this.parentsEntrypointEnabled = version === 'b';
 			},
-			this.$kvTrackEvent,
-			PARENTS_ENTRYPOINT_EXP_ACTION
 		);
 
 		this.setupGoalDefaultCategoryExpIfShown();
