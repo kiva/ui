@@ -52,6 +52,9 @@
 				<HolidayFundraiserNextStep
 					v-else-if="slide?.isHolidayFundraiser"
 				/>
+				<ParentsNextStep
+					v-else-if="slide?.isParentsEntrypoint"
+				/>
 				<MyKivaCard
 					v-else-if="isCustomCard(slide)"
 					class="kiva-card"
@@ -117,6 +120,7 @@ import { GOAL_DEFAULT_CATEGORY_EXP_STATE } from '#src/util/goalSignupCopyVariant
 import AlmostFundedNextStep from '#src/components/MyKiva/AlmostFundedNextStep';
 import ColombiaReliefNextStep from '#src/components/MyKiva/ColombiaReliefNextStep';
 import HolidayFundraiserNextStep from '#src/components/MyKiva/HolidayFundraiserNextStep';
+import ParentsNextStep from '#src/components/MyKiva/ParentsNextStep';
 import {
 	getSlideTitle,
 	getSlideSubTitle,
@@ -359,6 +363,11 @@ const dynamicOrderedSlides = computed(() => {
 		];
 	}
 
+	const campaignCards = [
+		props.showHolidayFundraiserCard && { isHolidayFundraiser: true },
+		props.parentsEntrypointEnabled && { isParentsEntrypoint: true },
+	].filter(Boolean);
+
 	// Build the priority card slots for post-lending experience
 	const priorityCards = [];
 
@@ -367,9 +376,7 @@ const dynamicOrderedSlides = computed(() => {
 		priorityCards.push({}); // Empty object placeholder for goal card component
 	}
 
-	if (props.showHolidayFundraiserCard) {
-		priorityCards.push({ isHolidayFundraiser: true });
-	}
+	priorityCards.push(...campaignCards);
 
 	// Colombia earthquake recovery fund next step: takes the slot right after the goal card,
 	// but never jumps ahead of the post-lending next steps, which keep their existing order.
@@ -410,9 +417,9 @@ const dynamicOrderedSlides = computed(() => {
 		sortedSlides = [...priorityCards, ...achievementSlides].slice(0, props.slidesNumber);
 	} else if (props.slidesNumber) {
 		sortedSlides = [...priorityCards, ...sortedSlides].slice(0, props.slidesNumber);
-	} else if (props.showHolidayFundraiserCard) {
-		// Rows without a slide limit skip the priority cards above, so the holiday card leads on its own
-		sortedSlides = [{ isHolidayFundraiser: true }, ...sortedSlides];
+	} else {
+		// Rows without a slide limit skip the priority cards, so the campaign cards lead
+		sortedSlides = [...campaignCards, ...sortedSlides];
 	}
 
 	return sortedSlides;

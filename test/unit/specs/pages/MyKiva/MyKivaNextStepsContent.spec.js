@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
 import MyKivaNextStepsContent from '#src/pages/MyKiva/MyKivaNextStepsContent';
 import { POST_LENDING_NEXT_STEPS_COOKIE } from '#src/util/myKivaUtils';
+import { MYKIVA_INPUT_FORM_KEY } from '#src/util/myKiva/myKivaJourneyCardUtils';
 
 const mockPush = vi.fn();
 const routeRef = ref({ query: {} });
@@ -14,9 +15,11 @@ vi.mock('vue-router', () => ({
 	}),
 }));
 
+const mockIsMobile = ref(false);
+
 vi.mock('#src/composables/useBreakpoints', () => ({
 	default: () => ({
-		isMobile: ref(false),
+		isMobile: mockIsMobile,
 	}),
 }));
 
@@ -31,6 +34,10 @@ const JourneyCardCarouselStub = defineComponent({
 	name: 'JourneyCardCarousel',
 	props: {
 		hideGoalCard: {
+			type: Boolean,
+			default: false,
+		},
+		parentsEntrypointEnabled: {
 			type: Boolean,
 			default: false,
 		},
@@ -102,6 +109,7 @@ const createWrapper = ({
 				AlmostFundedNextStep: true,
 				ColombiaReliefNextStep: true,
 				HolidayFundraiserNextStep: true,
+				ParentsNextStep: true,
 				GoalSettingModal: true,
 				MyKivaImpactInsightModal: true,
 				MyKivaSharingModal: true,
@@ -278,6 +286,98 @@ describe('MyKivaNextStepsContent', () => {
 				.map(el => el.element.tagName.toLowerCase());
 
 			expect(keepImpactTiles).not.toContain('holiday-fundraiser-next-step-stub');
+		});
+	});
+
+	describe('Parents entrypoint next step', () => {
+		const buildImpactCards = wrapper => wrapper.findAll('section.badges-section > *')
+			.map(el => el.element.tagName.toLowerCase());
+
+		it('is absent outside the experiment variant', () => {
+			const { wrapper } = createWrapper({ cookieValue: 'true', props: { showHolidayFundraiserCard: true } });
+
+			expect(wrapper.findComponent({ name: 'ParentsNextStep' }).exists()).toBe(false);
+		});
+
+		it('follows the holiday fundraiser card in "Build impact beyond your loan"', () => {
+			const { wrapper } = createWrapper({
+				cookieValue: 'true',
+				props: {
+					heroSlides: [buildNonBadgeSlide('invite-friends')],
+					showHolidayFundraiserCard: true,
+					parentsEntrypointEnabled: true,
+				},
+			});
+
+			expect(buildImpactCards(wrapper).slice(0, 2)).toEqual([
+				'holiday-fundraiser-next-step-stub',
+				'parents-next-step-stub',
+			]);
+		});
+
+		it('leads "Build impact beyond your loan" before lending, when the region card fills the top row', () => {
+			const { wrapper } = createWrapper({
+				props: { heroSlides: [], latestLoan: null, parentsEntrypointEnabled: true },
+			});
+
+			expect(wrapper.findComponent({ name: 'MyKivaRegionExperience' }).exists()).toBe(true);
+			expect(wrapper.text()).toContain('Build impact beyond your loan');
+			expect(buildImpactCards(wrapper)[0]).toBe('parents-next-step-stub');
+		});
+
+		it('shows "Build impact beyond your loan" when it has no other cards', () => {
+			const { wrapper } = createWrapper({
+				cookieValue: 'true',
+				props: {
+					heroSlides: [],
+					latestLoan: null,
+					userInfo: {
+						userPreferences: {
+							preferences: JSON.stringify({ savedForms: [{ formName: MYKIVA_INPUT_FORM_KEY }] }),
+						},
+					},
+					parentsEntrypointEnabled: true,
+				},
+			});
+
+			expect(wrapper.text()).toContain('Build impact beyond your loan');
+			expect(buildImpactCards(wrapper)).toEqual(['parents-next-step-stub']);
+		});
+
+		describe('on mobile', () => {
+			beforeEach(() => {
+				mockIsMobile.value = true;
+			});
+
+			afterEach(() => {
+				mockIsMobile.value = false;
+			});
+
+			it('shows the card only through the "Build impact beyond your loan" carousel', () => {
+				const { wrapper } = createWrapper({
+					cookieValue: 'true',
+					props: { userLentToAllRegions: true, parentsEntrypointEnabled: true },
+				});
+
+				const flagged = wrapper.findAllComponents({ name: 'JourneyCardCarousel' })
+					.filter(carousel => carousel.props('parentsEntrypointEnabled'));
+
+				expect(wrapper.text()).toContain('Build impact beyond your loan');
+				expect(wrapper.findComponent({ name: 'ParentsNextStep' }).exists()).toBe(false);
+				expect(flagged).toHaveLength(1);
+				expect(flagged[0].element.closest('section.badges-section')).not.toBeNull();
+			});
+		});
+
+		it('keeps the card out of the top row, so it never pushes another next step out', () => {
+			const { wrapper } = createWrapper({
+				cookieValue: 'true',
+				props: { userLentToAllRegions: true, parentsEntrypointEnabled: true },
+			});
+
+			const carousels = wrapper.findAllComponents({ name: 'JourneyCardCarousel' });
+			expect(carousels.length).toBeGreaterThan(0);
+			carousels.forEach(carousel => expect(carousel.props('parentsEntrypointEnabled')).toBe(false));
 		});
 	});
 
