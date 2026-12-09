@@ -810,15 +810,17 @@ export default {
 			if (!this.goalInReviewEnable) {
 				return;
 			}
-			const goalInReview = await this.loadGoalInReview({ year });
+			// First open reads fresh to catch feedback sent from another tab; a reopen reads the cache.
+			const reopening = this.hasOpenedRecap(year);
+			const [goalInReview] = await Promise.all([
+				this.loadGoalInReview({ year }),
+				this.loadGoalPreferences(reopening ? 'cache-first' : 'network-only'),
+			]);
 			if (!goalInReview?.isEligible) {
 				return;
 			}
-			// First open reads fresh to catch feedback sent from another tab; a reopen reads the cache.
-			const reopening = this.hasOpenedRecap(goalInReview.year);
-			await this.loadGoalPreferences(reopening ? 'cache-first' : 'network-only');
 			this.goalInReviewFeedbackSubmitted = this.hasSubmittedGoalFeedbackForYear(goalInReview.year);
-			await this.markRecapViewed(goalInReview.year);
+			this.markRecapViewed(goalInReview.year);
 			this.showGoalInReviewModal = true;
 		},
 		async handleGoToDeepLink(sectionId) {

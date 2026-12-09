@@ -342,6 +342,22 @@ describe('MyKivaPageContent', () => {
 			expect(context.showGoalInReviewModal).toBe(true);
 		});
 
+		it('shows the recap while the seen flag is still saving', async () => {
+			const context = makeContext({ markRecapViewed: vi.fn(() => new Promise(() => {})) });
+
+			MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
+
+			await vi.waitFor(() => expect(context.showGoalInReviewModal).toBe(true));
+		});
+
+		it('asks for the feedback flag while the recap is still loading', () => {
+			const context = makeContext({ loadGoalInReview: vi.fn(() => new Promise(() => {})) });
+
+			MyKivaPageContent.methods.openGoalRecapFromCard.call(context, 2026);
+
+			expect(context.loadGoalPreferences).toHaveBeenCalledWith('network-only');
+		});
+
 		it('marks the recap seen, so the auto-open does not follow later', async () => {
 			const context = makeContext();
 

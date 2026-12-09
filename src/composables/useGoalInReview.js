@@ -332,7 +332,8 @@ export default function useGoalInReview({ apollo, goalData } = {}) {
 	}
 
 	/**
-	 * Marks the recap seen for a year, once per instance.
+	 * Marks the recap seen for a year, once per instance. Callers don't wait for it, so the
+	 * recap isn't held up by the save.
 	 *
 	 * @param {number} year Recap year.
 	 * @returns {Promise<void>}
@@ -396,7 +397,7 @@ export default function useGoalInReview({ apollo, goalData } = {}) {
 
 		// Opening is what counts as seen, so dismissing without reading still stops it
 		// coming back on the other page or in a later session.
-		await markRecapViewed(year);
+		markRecapViewed(year);
 		return data;
 	}
 
