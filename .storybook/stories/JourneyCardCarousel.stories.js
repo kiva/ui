@@ -135,3 +135,32 @@ export const AlmostFundedNoGoal = story({
     lender: { name: 'Test User' },
     loans: [],
 });
+
+const noGoalRow = {
+    slides,
+    heroBadgeData: badgesData,
+    heroTieredAchievements: [],
+    slidesNumber: 3,
+    showLendingNextStepsCards: true,
+    showPostLendingNextStepsCards: true,
+    inLendingStats: true,
+    userGoal: null,
+    hideGoalCard: false,
+    goalProgress: 0,
+    goalProgressLoading: false,
+    userInfo: {},
+    lender: { name: 'Test User' },
+    loans: [],
+};
+
+/** No goal yet: the sign up card leads the row and its shorter siblings stretch to it. */
+export const NoGoalSignupCard = story(noGoalRow);
+
+/**
+ * A taller sibling (the holiday fundraiser card) sets the row height; the sign up card's
+ * illustration panel takes the spare height instead of the copy block.
+ */
+export const NoGoalSignupCardTallRow = story({
+    ...noGoalRow,
+    showHolidayFundraiserCard: true,
+});
