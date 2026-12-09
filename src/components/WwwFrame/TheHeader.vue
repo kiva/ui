@@ -16,13 +16,13 @@
 			:trustee-id="trusteeId"
 			:most-recent-borrowed-loan-id="loanId"
 			:user-id="userId"
-			:is-mobile="isMobile"
 			:lender-image-url="profilePic"
 			:is-user-data-loading="isUserDataLoading"
 			:is-basket-data-loading="isBasketLoading"
 			:style="esiCssVarBridge"
 			:countries-not-lent-to-url="COUNTRIES_NOT_LENT_TO_URL"
 			:show-major-gifts-exp="isMajorGiftsHeaderExp"
+			:show-parents-link="isParentsEntrypointExp"
 			show-m-g-upsell-link
 			use-esi-avatar
 			@load-lend-menu-data="loadMenu"
@@ -121,7 +121,6 @@ import { setHotJarUserAttributes, fireNewUserHotJarEvent } from '#src/util/hotJa
 import headerQueryPrivate from '#src/graphql/query/wwwHeaderPrivate.graphql';
 import KivaLogo from '#src/assets/inline-svgs/logos/kiva-logo.svg';
 import CampaignLogoGroup from '#src/components/CorporateCampaign/CampaignLogoGroup';
-import _throttle from 'lodash/throttle';
 import MyKivaButton from '#src/components/WwwFrame/Header/MyKivaButton';
 import experimentVersionFragment from '#src/graphql/fragments/experimentVersion.graphql';
 import {
@@ -130,6 +129,7 @@ import {
 import { queryExperimentAssignment, trackExperimentVersion } from '#src/util/experiment/experimentUtils';
 import logReadQueryError from '#src/util/logReadQueryError';
 import useMyKivaHome from '#src/composables/useMyKivaHome';
+import useBreakpoints from '#src/composables/useBreakpoints';
 import { COUNTRIES_NOT_LENT_TO_URL } from '#src/util/headerUtils';
 import { PARENTS_ENTRYPOINT_EXP_KEY, PARENTS_ENTRYPOINT_EXP_ACTION } from '#src/util/parentsEntrypointExp';
 import PromoCreditBanner from './PromotionalBanner/Banners/PromoCreditBanner';
@@ -137,6 +137,10 @@ import PromoCreditBanner from './PromotionalBanner/Banners/PromoCreditBanner';
 const COMMS_OPT_IN_EXP_KEY = 'opt_in_comms';
 const MAJOR_GIFTS_HEADER_EXP_KEY = 'v2_major_gifts_header';
 const MAJOR_GIFTS_HEADER_EXP_ACTION = 'EXP-CIT-5498-Oct2026';
+const PARENTS_LINK_VIEW_TRIGGERS = {
+	'hover-Lend-menu': 'Lend',
+	'hover-Mobile-menu': 'Mobile',
+};
 
 export default {
 	name: 'TheHeader',
@@ -163,7 +167,6 @@ export default {
 			isBasketLoading: false,
 			isBorrower: false,
 			isMajorGiftsHeaderExp: false,
-			isMobile: false,
 			isParentsEntrypointExp: false,
 			isUserDataLoading: false,
 			lcaLoanCount: 0,
@@ -173,8 +176,12 @@ export default {
 			profilePicId: null,
 			trusteeId: null,
 			userId: null,
-			throttledDetermineIfMobile: null,
 			COUNTRIES_NOT_LENT_TO_URL,
+		};
+	},
+	provide() {
+		return {
+			$kvTrackEvent: this.trackHeaderEvent,
 		};
 	},
 	emits: ['show-basket'],
@@ -212,9 +219,11 @@ export default {
 	},
 	setup() {
 		const { homePagePath } = useMyKivaHome();
+		const { isMobile } = useBreakpoints();
 
 		return {
 			homePagePath,
+			isMobile,
 		};
 	},
 	computed: {
@@ -355,24 +364,22 @@ export default {
 			hasDepositBefore,
 		});
 
-		this.throttledDetermineIfMobile = _throttle(() => {
-			this.determineIfMobile();
-		}, 200);
-
-		this.determineIfMobile();
-		window.addEventListener('resize', this.throttledDetermineIfMobile);
-
 		// Prefetch the basic header's search suggestions on mount.
 		if (this.showBasicHeader) {
 			this.loadSearchData();
 		}
 	},
-	beforeUnmount() {
-		window.removeEventListener('resize', this.throttledDetermineIfMobile);
-	},
 	methods: {
-		determineIfMobile() {
-			this.isMobile = document.documentElement.clientWidth < 735;
+		// Count a parents link view when a header menu showing it opens
+		// TODO: if the parents entrypoint experiment wins, remove this wrapper
+		trackHeaderEvent(category, action, ...rest) {
+			this.$kvTrackEvent(category, action, ...rest);
+			const viewLabel = PARENTS_LINK_VIEW_TRIGGERS[action];
+			// The tabbed mobile Lend menu hides the link
+			const linkHidden = viewLabel === 'Lend' && this.isMobile;
+			if (viewLabel && !linkHidden && this.isParentsEntrypointExp) {
+				this.$kvTrackEvent('TopNav', 'view-Explore-Kiva-with-kids', viewLabel);
+			}
 		},
 		loadMenu() {
 			if (this.$refs.newExpHeader) {

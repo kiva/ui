@@ -2,6 +2,7 @@ import { render, waitFor } from '@testing-library/vue';
 // eslint-disable-next-line import/no-extraneous-dependencies -- devDependency used only in tests
 import { mount, flushPromises } from '@vue/test-utils';
 import TheHeader from '#src/components/WwwFrame/TheHeader';
+import kvTokensPrimitives from '@kiva/kv-tokens';
 import CookieStore from '#src/util/cookieStore';
 import logReadQueryError from '#src/util/logReadQueryError';
 
@@ -25,11 +26,18 @@ const KvWwwHeaderBasicStub = {
 			type: Boolean,
 			default: false,
 		},
+		showParentsLink: {
+			type: Boolean,
+			default: false,
+		},
 	},
+	// Lets cases fire header events through the provided tracker
+	inject: { trackEvent: { from: '$kvTrackEvent' } },
 	template: `<div
 		data-testid="basic-header"
 		:data-use-esi-avatar="useEsiAvatar"
 		:data-show-major-gifts-exp="showMajorGiftsExp"
+		:data-show-parents-link="showParentsLink"
 	></div>`,
 	methods: {
 		loadMenuData() {},
@@ -72,6 +80,7 @@ const renderHeader = (...args) => render(TheHeader, headerOptions(...args));
 const mountHeader = (...args) => mount(TheHeader, headerOptions(...args));
 
 const MAJOR_GIFTS_EXP_KEY = 'v2_major_gifts_header';
+const BREAKPOINT_MD = kvTokensPrimitives.breakpoints.md;
 
 // Passing request cookies keeps the assignment on the instance instead of jsdom's shared
 // document.cookie, so one spec's assignment can't leak into the next.
@@ -272,6 +281,74 @@ describe('TheHeader', () => {
 			await flushPromises();
 			await flushPromises();
 			expect(wrapper.vm.isParentsEntrypointExp).toBe(expected);
+		});
+
+		it.each([
+			['b', 'true'],
+			['a', 'false'],
+		])('should pass the parents link flag to the header for a %s version', async (version, expected) => {
+			const { queryByTestId } = renderHeader({}, {}, { apollo: apolloAssigning(version) });
+
+			await waitFor(() => expect(queryByTestId('basic-header').dataset.showParentsLink).toBe(expected));
+		});
+
+		describe('link view tracking', () => {
+			const originalInnerWidth = window.innerWidth;
+
+			afterEach(() => {
+				window.innerWidth = originalInnerWidth;
+			});
+
+			const fireHeaderEvent = async (version, innerWidth, ...args) => {
+				const $kvTrackEvent = vi.fn();
+				window.innerWidth = innerWidth;
+				const wrapper = mountHeader({}, {}, { apollo: apolloAssigning(version), $kvTrackEvent });
+				await flushPromises();
+				await flushPromises();
+				$kvTrackEvent.mockClear();
+				wrapper.findComponent({ name: 'KvWwwHeaderBasic' }).vm.trackEvent(...args);
+				return $kvTrackEvent;
+			};
+
+			it.each([
+				['hover-Lend-menu', 'Lend', BREAKPOINT_MD],
+				['hover-Mobile-menu', 'Mobile', 400],
+			])('should track a view when %s opens with the link shown at %spx', async (action, label, width) => {
+				const $kvTrackEvent = await fireHeaderEvent('b', width, 'TopNav', action, label);
+
+				expect($kvTrackEvent.mock.calls).toEqual([
+					['TopNav', action, label],
+					['TopNav', 'view-Explore-Kiva-with-kids', label],
+				]);
+			});
+
+			it.each([
+				['version a', 'a', 'hover-Lend-menu', 'Lend', 1024],
+				['an unassigned visitor', null, 'hover-Lend-menu', 'Lend', 1024],
+				['the tabbed mobile Lend menu', 'b', 'hover-Lend-menu', 'Lend', BREAKPOINT_MD - 1],
+			])('should only pass the event through for %s', async (_case, version, action, label, width) => {
+				const $kvTrackEvent = await fireHeaderEvent(version, width, 'TopNav', action, label);
+
+				expect($kvTrackEvent.mock.calls).toEqual([['TopNav', action, label]]);
+			});
+
+			it('should pass every tracking argument through', async () => {
+				const callback = vi.fn();
+				const $kvTrackEvent = await fireHeaderEvent(
+					'b',
+					1024,
+					'TopNav',
+					'click-Lend-Category',
+					'Women',
+					'1',
+					'2',
+					callback,
+				);
+
+				expect($kvTrackEvent.mock.calls).toEqual([
+					['TopNav', 'click-Lend-Category', 'Women', '1', '2', callback],
+				]);
+			});
 		});
 	});
 
