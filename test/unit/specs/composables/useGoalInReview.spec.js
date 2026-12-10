@@ -504,6 +504,20 @@ describe('useGoalInReview', () => {
 			expect(getGoalSummary).toHaveBeenCalled();
 		});
 
+		it('hands over the recap while the seen flag is still saving', async () => {
+			const goalData = goalDataWith({ goal: goalOf('completed') });
+			goalData.setGoalRecapViewedPreference.mockReturnValue(new Promise(() => {}));
+			const { loadAutoOpenRecap } = useGoalInReview({ apollo: makeApollo(), goalData });
+
+			const result = await Promise.race([
+				loadAutoOpenRecap({ enabled: true }),
+				new Promise(resolve => { setTimeout(() => resolve('still waiting'), 200); }),
+			]);
+
+			expect(result).not.toBe('still waiting');
+			expect(result).not.toBeNull();
+		});
+
 		it('stays shut when the goal turns out to have nothing to show', async () => {
 			getGoalSummary.mockResolvedValue({ ...supportAllSummary, count: 0 });
 			const { loadAutoOpenRecap } = useGoalInReview({
