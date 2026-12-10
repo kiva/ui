@@ -6,11 +6,17 @@ export default ({
 	// Named operations that should stay pending while everything else resolves.
 	// Lets a story show e.g. a loaded parent with still-loading child queries.
 	loadingQueries = [],
+	// Results by operation name; other operations get queryResult
+	queryResults = {},
 } = {}) => {
 	// Add to basket button expects basketAddInterstitial
 	const queryData = { ...queryResult.data, data: { ...queryResult.data, basketAddInterstitial: {} } };
 
-	const isQueryLoading = query => loading || loadingQueries.includes(query?.definitions?.[0]?.name?.value);
+	const operationName = query => query?.definitions?.[0]?.name?.value;
+	const isQueryLoading = query => loading || loadingQueries.includes(operationName(query));
+	const resultFor = query => (operationName(query) in queryResults
+		? { data: queryResults[operationName(query)] }
+		: queryData);
 
 	return {
 		provide: {
@@ -31,7 +37,7 @@ export default ({
 						subscribe: (...args) => {
 							const next = typeof args[0] === 'function' ? args[0] : args[0]?.next;
 							if (typeof next === 'function' && !isQueryLoading(query)) {
-								next(queryData);
+								next(resultFor(query));
 							}
 							return { unsubscribe: () => {} };
 						},
@@ -39,7 +45,7 @@ export default ({
 					};
 				},
 				query({ query } = {}) {
-					return isQueryLoading(query) ? new Promise(() => { }) : Promise.resolve(queryData);
+					return isQueryLoading(query) ? new Promise(() => { }) : Promise.resolve(resultFor(query));
 				},
 				readFragment() {
 					return fragmentResult;

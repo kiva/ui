@@ -4,9 +4,9 @@
 		:class="stickyHeader ? 'tw-sticky tw-top-0 tw-z-sticky' : ''"
 	>
 		<KvWwwHeaderBasic
-			v-if="showBasicHeader"
+			v-if="!corporate"
 			class="tw-bg-primary tw-border-b tw-border-tertiary tw-relative"
-			ref="newExpHeader"
+			ref="basicHeader"
 			:logged-in="!isVisitor"
 			:basket-count="basketCount"
 			:login-url="loginUrl"
@@ -35,76 +35,54 @@
 			class="tw-bg-primary tw-border-b tw-border-tertiary tw-relative"
 		>
 			<kv-page-container>
-				<!-- minimal header -->
-				<template v-if="minimal">
-					<div class="tw-flex tw-justify-center">
-						<a
-							class="header__button tw-inline-flex"
-							:href="homePagePath"
-							data-testid="header-home"
-							v-kv-track-event="['TopNav','click-Logo']"
-						>
-							<kiva-logo class="tw-w-6 tw-text-brand" style="transform: translateY(-0.1875rem);" />
-							<span class="tw-sr-only">Kiva Home</span>
-						</a>
-					</div>
-				</template>
-
-				<!-- Corporate header for /cc pages -->
-				<template v-else-if="corporate">
-					<div
-						class="
-							tw-flex tw-gap-2.5 lg:tw-gap-6 tw-items-center align-middle"
+				<div class="tw-flex tw-gap-2.5 lg:tw-gap-6 tw-items-center">
+					<campaign-logo-group
+						class="tw-h-2.5 lg:tw-h-3.5"
+						:corporate-logo-url="corporateLogoUrl"
+						:logo-height="logoHeight"
+						:logo-classes="logoClasses"
+					/>
+					<div class="tw-flex-1"></div>
+					<span
+						@click="$emit('show-basket')"
+						data-testid="header-basket"
+						class="header__button tw-cursor-pointer"
+						v-kv-track-event="['TopNav','click-Basket']"
+						:style="isBasketLoading ? {
+							display: 'var(--ui-data-corporate-basket-count-display, inline-flex)',
+						} : {
+							display: hasBasket ? 'inline-flex' : 'none'
+						}"
 					>
-						<campaign-logo-group
-							class="tw-h-2.5 lg:tw-h-3.5"
-							:corporate-logo-url="corporateLogoUrl"
-							:logo-height="logoHeight"
-							:logo-classes="logoClasses"
-						/>
-						<div class="tw-flex-1"></div>
-						<span
-							@click="$emit('show-basket')"
-							data-testid="header-basket"
-							class="header__button header__basket tw-cursor-pointer"
-							v-kv-track-event="['TopNav','click-Basket']"
-							:style="isBasketLoading ? {
-								display: 'var(--ui-data-corporate-basket-count-display, inline-flex)',
-							} : {
-								display: hasBasket ? 'inline-flex' : 'none'
-							}"
-						>
-							<span class="tw-bg-secondary tw-rounded-xs tw-py-0.5 tw-px-1 tw-mr-1">
-								<div v-if="isBasketLoading" class="tw-w-1 tw-h-3">
-									<kv-loading-placeholder />
-								</div>
-								<template v-else>
-									{{ basketCount - lcaLoanCount }}
-								</template>
-							</span>
-							Basket
+						<span class="tw-bg-secondary tw-rounded-xs tw-py-0.5 tw-px-1 tw-mr-1">
+							<div v-if="isBasketLoading" class="tw-w-1 tw-h-3">
+								<kv-loading-placeholder />
+							</div>
+							<template v-else>
+								{{ basketCount - lcaLoanCount }}
+							</template>
 						</span>
-						<my-kiva-button
-							v-show="!isVisitor"
-							:id="myKivaMenuId"
-							class="header__button header__portfolio"
-							:balance="balance"
-							:is-user-data-loading="isUserDataLoading"
-							:profile-pic="profilePic"
-							:profile-pic-id="profilePicId"
-						/>
-						<kv-button
-							variant="secondary"
-							v-show="isVisitor"
-							class="tw-bg-white tw-whitespace-nowrap"
-							:to="loginUrl"
-							data-testid="header-log-in"
-							v-kv-track-event="['TopNav','click-Sign-in']"
-						>
-							Log in
-						</kv-button>
-					</div>
-				</template>
+						Basket
+					</span>
+					<my-kiva-button
+						v-show="!isVisitor"
+						class="header__button"
+						:balance="balance"
+						:is-user-data-loading="isUserDataLoading"
+						:profile-pic="profilePic"
+						:profile-pic-id="profilePicId"
+					/>
+					<kv-button
+						variant="secondary"
+						v-show="isVisitor"
+						class="tw-bg-white tw-whitespace-nowrap"
+						:to="loginUrl"
+						data-testid="header-log-in"
+						v-kv-track-event="['TopNav','click-Sign-in']"
+					>
+						Log in
+					</kv-button>
+				</div>
 			</kv-page-container>
 		</nav>
 		<promo-credit-banner v-if="!hidePromoCreditBanner" />
@@ -119,7 +97,6 @@ import {
 } from '#src/util/optimizelyUserMetrics';
 import { setHotJarUserAttributes, fireNewUserHotJarEvent } from '#src/util/hotJarUtils';
 import headerQueryPrivate from '#src/graphql/query/wwwHeaderPrivate.graphql';
-import KivaLogo from '#src/assets/inline-svgs/logos/kiva-logo.svg';
 import CampaignLogoGroup from '#src/components/CorporateCampaign/CampaignLogoGroup';
 import MyKivaButton from '#src/components/WwwFrame/Header/MyKivaButton';
 import experimentVersionFragment from '#src/graphql/fragments/experimentVersion.graphql';
@@ -128,7 +105,6 @@ import {
 } from '@kiva/kv-components';
 import { queryExperimentAssignment, trackExperimentVersion } from '#src/util/experiment/experimentUtils';
 import logReadQueryError from '#src/util/logReadQueryError';
-import useMyKivaHome from '#src/composables/useMyKivaHome';
 import useBreakpoints from '#src/composables/useBreakpoints';
 import { COUNTRIES_NOT_LENT_TO_URL } from '#src/util/headerUtils';
 import { PARENTS_ENTRYPOINT_EXP_KEY, PARENTS_ENTRYPOINT_EXP_ACTION } from '#src/util/parentsEntrypointExp';
@@ -146,7 +122,6 @@ export default {
 	name: 'TheHeader',
 	components: {
 		CampaignLogoGroup,
-		KivaLogo,
 		KvLoadingPlaceholder,
 		KvPageContainer,
 		MyKivaButton,
@@ -171,7 +146,6 @@ export default {
 			isUserDataLoading: false,
 			lcaLoanCount: 0,
 			loanId: null,
-			myKivaMenuId: 'my-kiva-header-dropdown',
 			profilePic: '',
 			profilePicId: null,
 			trusteeId: null,
@@ -186,14 +160,6 @@ export default {
 	},
 	emits: ['show-basket'],
 	props: {
-		hideSearchInHeader: {
-			type: Boolean,
-			default: false,
-		},
-		minimal: {
-			type: Boolean,
-			default: false
-		},
 		stickyHeader: {
 			type: Boolean,
 			default: false
@@ -218,11 +184,9 @@ export default {
 		},
 	},
 	setup() {
-		const { homePagePath } = useMyKivaHome();
 		const { isMobile } = useBreakpoints();
 
 		return {
-			homePagePath,
 			isMobile,
 		};
 	},
@@ -242,10 +206,6 @@ export default {
 				'--user-avatar': 'var(--ui-data-user-avatar)',
 			};
 		},
-		// The basic header is the default; the legacy <nav> serves only minimal and corporate.
-		showBasicHeader() {
-			return !this.minimal && !this.corporate;
-		},
 		isVisitor() {
 			return !this.userId && !this.$renderConfig?.cdnNotedLoggedIn;
 		},
@@ -253,10 +213,7 @@ export default {
 			return !!this.trusteeId;
 		},
 		hasBasket() {
-			if (this.corporate) {
-				return this.basketCount - this.lcaLoanCount > 0;
-			}
-			return this.basketCount > 0;
+			return this.basketCount - this.lcaLoanCount > 0;
 		},
 		hidePromoCreditBanner() {
 			// hide this banner on managed lending landing + checkout pages
@@ -348,7 +305,6 @@ export default {
 			this.cookieStore.set(COMMS_OPT_IN_EXP_KEY, version, { path: '/' });
 		}
 
-		// MARS-194 User Metrics for Optimizely A/B experiment
 		const { hasLentBefore, hasDepositBefore } = getTransactorFlagsFromCookies(
 			name => this.cookieStore.get(name),
 		);
@@ -356,7 +312,6 @@ export default {
 		userHasLentBefore(hasLentBefore);
 		userHasDepositBefore(hasDepositBefore);
 
-		// MARS-246 Hotjar user attributes
 		setHotJarUserAttributes({
 			userId: this.userId,
 			hasEverLoggedIn: this.hasEverLoggedIn,
@@ -364,10 +319,8 @@ export default {
 			hasDepositBefore,
 		});
 
-		// Prefetch the basic header's search suggestions on mount.
-		if (this.showBasicHeader) {
-			this.loadSearchData();
-		}
+		// Prefetch so suggestions are ready when the user starts typing
+		this.loadSearchData();
 	},
 	methods: {
 		// Count a parents link view when a header menu showing it opens
@@ -381,18 +334,12 @@ export default {
 				this.$kvTrackEvent('TopNav', 'view-Explore-Kiva-with-kids', viewLabel);
 			}
 		},
+		// The corporate header has no basicHeader ref, so these do nothing there
 		loadMenu() {
-			if (this.$refs.newExpHeader) {
-				this.$refs.newExpHeader.loadMenuData(this.apollo);
-			}
+			this.$refs.basicHeader?.loadMenuData(this.apollo);
 		},
-		// loadSearchData delegates to the new header's exposed loadSearchSuggestions method so the
-		// component fetches its own loan-search-suggestion dataset (mirrors loadMenu → loadMenuData).
-		// onSearchSubmit still performs navigation since the header emits the search payload.
 		loadSearchData() {
-			if (this.$refs.newExpHeader) {
-				this.$refs.newExpHeader.loadSearchSuggestions(this.apollo);
-			}
+			this.$refs.basicHeader?.loadSearchSuggestions(this.apollo);
 		},
 		onSearchSubmit(payload) {
 			// KvWwwHeaderBasic emits a payload whose `url` is the origin + path only, with the
