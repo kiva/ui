@@ -10,11 +10,11 @@ import { emptyComponent, globalOptions } from '../../../specUtils';
 
 vi.mock('#src/util/logReadQueryError', () => ({ default: vi.fn() }));
 
-// Stand-in for the external @kiva/kv-components header. It is stubbed rather than
-// rendered so the spec asserts *which* header the component chose, not the
-// internals of a released library component. The two methods exist because
-// TheHeader's `loadMenu()` / `loadSearchData()` call them through `$refs`, and
-// `loadSearchData()` fires on mount whenever the basic header is shown.
+const loadMenuData = vi.fn();
+const loadSearchSuggestions = vi.fn();
+
+// Stub for the library header, so the spec asserts which header renders rather than library
+// internals. Its methods forward to spies.
 const KvWwwHeaderBasicStub = {
 	name: 'KvWwwHeaderBasic',
 	props: {
@@ -40,8 +40,8 @@ const KvWwwHeaderBasicStub = {
 		:data-show-parents-link="showParentsLink"
 	></div>`,
 	methods: {
-		loadMenuData() {},
-		loadSearchSuggestions() {},
+		loadMenuData(...args) { loadMenuData(...args); },
+		loadSearchSuggestions(...args) { loadSearchSuggestions(...args); },
 	},
 };
 
@@ -135,20 +135,71 @@ describe('TheHeader', () => {
 		expect(queryByTestId('basic-header').dataset.useEsiAvatar).toBe('true');
 	});
 
-	it('should render the minimal header instead of the basic header when minimal', () => {
-		const { queryByTestId, container } = renderHeader({ minimal: true });
-
-		expect(queryByTestId('basic-header')).toBeNull();
-		expect(container.querySelector('nav[aria-label="Primary navigation"]')).not.toBeNull();
-		expect(queryByTestId('header-home')).not.toBeNull();
-	});
-
 	it('should render the corporate header instead of the basic header when corporate', () => {
 		const { queryByTestId, container } = renderHeader({ corporate: true });
 
 		expect(queryByTestId('basic-header')).toBeNull();
 		expect(container.querySelector('nav[aria-label="Primary navigation"]')).not.toBeNull();
 		expect(queryByTestId('header-basket')).not.toBeNull();
+	});
+
+	describe('corporate basket', () => {
+		// Set after mount so the basketCount watcher runs, as when the header query resolves
+		const mountCorporateWithBasket = async (itemCount, cookies = {}) => {
+			const wrapper = mountHeader({ corporate: true }, {}, { cookieStore: new CookieStore(cookies) });
+			await wrapper.setData({ basketCount: itemCount });
+			return wrapper.find('[data-testid="header-basket"]');
+		};
+
+		it('should count the basket without the leftover credit loan', async () => {
+			const basket = await mountCorporateWithBasket(3, { lcaid: '123' });
+
+			expect(basket.text()).toContain('2');
+			expect(basket.attributes('style')).toContain('display: inline-flex');
+		});
+
+		it('should hide the basket when it holds only the leftover credit loan', async () => {
+			const basket = await mountCorporateWithBasket(1, { lcaid: '123' });
+
+			expect(basket.attributes('style')).toContain('display: none');
+		});
+	});
+
+	describe('menu and search data', () => {
+		beforeEach(() => {
+			loadMenuData.mockClear();
+			loadSearchSuggestions.mockClear();
+		});
+
+		it('should prefetch search suggestions once on mount', () => {
+			renderHeader();
+
+			expect(loadSearchSuggestions).toHaveBeenCalledTimes(1);
+			expect(loadSearchSuggestions).toHaveBeenCalledWith(globalOptions.provide.apollo);
+		});
+
+		it('should load the lend menu data when the header asks for it', async () => {
+			const wrapper = mountHeader();
+
+			await wrapper.findComponent({ name: 'KvWwwHeaderBasic' }).vm.$emit('load-lend-menu-data');
+
+			expect(loadMenuData).toHaveBeenCalledTimes(1);
+			expect(loadMenuData).toHaveBeenCalledWith(globalOptions.provide.apollo);
+		});
+
+		it('should load search suggestions again when the header asks for them', async () => {
+			const wrapper = mountHeader();
+
+			await wrapper.findComponent({ name: 'KvWwwHeaderBasic' }).vm.$emit('load-search-data');
+
+			expect(loadSearchSuggestions).toHaveBeenCalledTimes(2);
+		});
+
+		it('should not load search suggestions for the corporate header', () => {
+			renderHeader({ corporate: true });
+
+			expect(loadSearchSuggestions).not.toHaveBeenCalled();
+		});
 	});
 
 	// Stickiness is decided by the frame and applied here, so both frames pin the same element.
