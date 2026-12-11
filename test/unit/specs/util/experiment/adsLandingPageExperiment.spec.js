@@ -5,7 +5,7 @@ describe('adsLandingPageExperiment.js', () => {
 		it('reports the version when the visitor arrives from the experiment link', () => {
 			const trackEvent = vi.fn();
 
-			trackAdsLandingPageExperiment({ utm_source: 'ad', setuiab: 'ads_landing_page.b' }, trackEvent);
+			trackAdsLandingPageExperiment({ utm_source: 'ad', setuiab: 'ads_lp_vs_bp.b' }, trackEvent);
 
 			expect(trackEvent).toHaveBeenCalledTimes(1);
 			expect(trackEvent).toHaveBeenCalledWith('event-tracking', 'EXP-MP-3650-Dec2026', 'b');

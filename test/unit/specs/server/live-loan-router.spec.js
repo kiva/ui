@@ -811,10 +811,10 @@ describe('live-loan-router ads feed route', () => {
 });
 
 describe('live-loan-router experiment url route', () => {
-	const EXPERIMENT_KEY = 'ads_landing_page';
+	const EXPERIMENT_KEY = 'ads_lp_vs_bp';
 	const FILTER_URL = `/live-loan/ab/${EXPERIMENT_KEY}/f/gender_female,random_10/url/1`;
 	// Visitor IDs that the 50/50 setting below puts in each version
-	const VERSION_A_VISITOR = { 'fastly-kv-uiv': 'visitor-3' };
+	const VERSION_A_VISITOR = { 'fastly-kv-uiv': 'visitor-4' };
 	const VERSION_B_VISITOR = { 'fastly-kv-uiv': 'visitor-1' };
 	let cache;
 
@@ -859,7 +859,7 @@ describe('live-loan-router experiment url route', () => {
 		const loggedInOn = visitorId => ({ cookie: `kvu=1.2.3.1001; uiv=${visitorId}` });
 
 		const firstBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-1'));
-		const secondBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-2'));
+		const secondBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-3'));
 
 		expect(firstBrowser.location).toBe(`/lp/home?setuiab=${EXPERIMENT_KEY}.a`);
 		expect(secondBrowser.location).toBe(`/lp/home?setuiab=${EXPERIMENT_KEY}.a`);
