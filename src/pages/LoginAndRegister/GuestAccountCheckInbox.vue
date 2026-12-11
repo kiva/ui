@@ -89,8 +89,6 @@ export default {
 		return {
 			// Read from history state (set by GuestAccountCreation) to keep PII out of the URL.
 			email: '',
-			firstName: '',
-			lastName: '',
 			status: '',
 			sending: false,
 			homePagePath: '/',
@@ -103,12 +101,9 @@ export default {
 	mounted() {
 		const state = window.history.state ?? {};
 		this.email = state[GUEST_CLAIM_STATE_KEY.EMAIL] || '';
-		this.firstName = state[GUEST_CLAIM_STATE_KEY.FIRST_NAME] || '';
-		this.lastName = state[GUEST_CLAIM_STATE_KEY.LAST_NAME] || '';
 
-		// Resending needs the names the claim was started with. A direct visit has none, so there is
-		// nothing to resend and nothing to show.
-		if (!this.firstName || !this.lastName) {
+		// A direct visit didn't start a claim, so there is nothing to resend and nothing to show.
+		if (!state[GUEST_CLAIM_STATE_KEY.STARTED]) {
 			this.$router.replace({ path: this.homePagePath });
 		}
 	},
@@ -125,8 +120,6 @@ export default {
 				const result = await this.apollo.mutate({
 					mutation: startGuestAccountClaim,
 					variables: {
-						firstName: this.firstName,
-						lastName: this.lastName,
 						visitorId: this.cookieStore.get('uiv') || '',
 					},
 				});
