@@ -3,6 +3,7 @@ import express from 'express';
 import liveLoanRouter from '#server/live-loan-router';
 import * as liveLoanFetch from '#server/util/live-loan/live-loan-fetch';
 import * as memJsUtils from '#server/util/memJsUtils';
+import fetchGraphQL from '#server/util/fetchGraphQL';
 import drawLoanCard from '#server/util/live-loan/live-loan-draw';
 import { generateGoogleFeed } from '#server/util/live-loan/ads/google-display/google-feed';
 import sample from 'lodash/sample';
@@ -10,6 +11,7 @@ import sample from 'lodash/sample';
 // Mock out modules to prevent real network/cache calls
 vi.mock('#server/util/live-loan/live-loan-fetch');
 vi.mock('#server/util/memJsUtils');
+vi.mock('#server/util/fetchGraphQL', () => ({ default: vi.fn() }));
 // Mock out the heavy canvas render
 vi.mock('#server/util/live-loan/live-loan-draw', () => ({ default: vi.fn() }));
 vi.mock('#server/util/live-loan/ads/google-display/google-feed');
@@ -40,7 +42,7 @@ function createMockCache() {
 }
 
 // Helper: make a request to the app and capture the redirect
-function makeRequest(app, path) {
+function makeRequest(app, path, headers = {}) {
 	return new Promise((resolve, reject) => {
 		// Use node http to test the express app
 		const server = app.listen(0, () => {
@@ -51,6 +53,7 @@ function makeRequest(app, path) {
 				port,
 				path,
 				method: 'GET',
+				headers,
 			};
 			const httpReq = http.request(options, res => {
 				server.close();
@@ -804,5 +807,74 @@ describe('live-loan-router ads feed route', () => {
 
 		expect(result.statusCode).toBe(503);
 		expect(result.headers['retry-after']).toBe('300');
+	});
+});
+
+describe('live-loan-router experiment url route', () => {
+	const EXPERIMENT_KEY = 'ads_landing_page';
+	const FILTER_URL = `/live-loan/ab/${EXPERIMENT_KEY}/f/gender_female,random_10/url/1`;
+	// Visitor IDs that the 50/50 setting below puts in each version
+	const VERSION_A_VISITOR = { 'fastly-kv-uiv': 'visitor-3' };
+	const VERSION_B_VISITOR = { 'fastly-kv-uiv': 'visitor-1' };
+	let cache;
+
+	const mockExperimentSettings = activeExperiments => {
+		fetchGraphQL.mockResolvedValue({
+			activeExperiments: { value: JSON.stringify(activeExperiments) },
+			uiExperimentSetting: {
+				value: JSON.stringify(JSON.stringify({ distribution: { a: 0.5, b: 0.5 }, population: 1 })),
+			},
+		});
+	};
+
+	beforeEach(() => {
+		vi.resetAllMocks();
+		cache = createMockCache();
+		memJsUtils.getFromCache.mockResolvedValue(null);
+		memJsUtils.setToCache.mockResolvedValue(undefined);
+		liveLoanFetch.default.mockResolvedValue([{ id: 101 }, { id: 102 }]);
+		sample.mockImplementation(items => items[0]);
+		mockExperimentSettings(`other_experiment,${EXPERIMENT_KEY}`);
+	});
+
+	it('sends a version a visitor to the home page with the version and the ad query params', async () => {
+		const result = await makeRequest(createApp(cache), `${FILTER_URL}?utm_source=ad`, VERSION_A_VISITOR);
+
+		expect(result.statusCode).toBe(302);
+		expect(result.location).toBe(`/lp/home?utm_source=ad&setuiab=${EXPERIMENT_KEY}.a`);
+		expect(result.headers['cache-control']).toContain('no-store');
+	});
+
+	it('sends a version b visitor to a filtered loan with the version and the ad query params', async () => {
+		const result = await makeRequest(createApp(cache), `${FILTER_URL}?utm_source=ad`, VERSION_B_VISITOR);
+
+		expect(result.statusCode).toBe(302);
+		expect(result.location).toBe(`/lend/101?utm_source=ad&setuiab=${EXPERIMENT_KEY}.b`);
+		expect(result.headers['cache-control']).toContain('no-store');
+		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female,random_10', 'default', 10);
+	});
+
+	it('gives a logged-in visitor the version of their account on any browser', async () => {
+		// Account 1001 is in version a; both browsers alone would be in version b
+		const loggedInOn = visitorId => ({ cookie: `kvu=1.2.3.1001; uiv=${visitorId}` });
+
+		const firstBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-1'));
+		const secondBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-2'));
+
+		expect(firstBrowser.location).toBe(`/lp/home?setuiab=${EXPERIMENT_KEY}.a`);
+		expect(secondBrowser.location).toBe(`/lp/home?setuiab=${EXPERIMENT_KEY}.a`);
+	});
+
+	it('sends everyone to the home page without a version when the experiment is not active', async () => {
+		mockExperimentSettings('other_experiment');
+
+		const result = await makeRequest(
+			createApp(cache),
+			`${FILTER_URL}?utm_source=ad&setuiab=${EXPERIMENT_KEY}.b`,
+			VERSION_B_VISITOR,
+		);
+
+		expect(result.location).toBe('/lp/home?utm_source=ad');
+		expect(liveLoanFetch.default).not.toHaveBeenCalled();
 	});
 });

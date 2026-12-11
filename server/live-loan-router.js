@@ -7,6 +7,7 @@ import fetchLoansByType, { QUERY_TYPE } from './util/live-loan/live-loan-fetch.j
 import { trace } from './util/mockTrace.js';
 import { resolveBundleSize, DEFAULT_BUNDLE_COUNT, MAX_BUNDLE_COUNT } from './util/live-loan/bundle-size.js';
 import { getRandomPoolSize } from './util/live-loan/random-pool.js';
+import { getExperimentVersionForRequest, setExperimentVersionInQuery } from './util/live-loan/experiment-version.js';
 import {
 	generateGoogleFeed,
 	ADS_FEED_FRESH_KEY,
@@ -15,6 +16,9 @@ import {
 	ADS_FEED_LAST_GOOD_TTL,
 	ADS_FEED_FAILURE_BACKOFF_TTL,
 } from './util/live-loan/ads/google-display/google-feed.js';
+
+const EXPERIMENT_CONTROL_PATH = '/lp/home';
+const EXPERIMENT_FILTERED_LOAN_VERSION = 'b';
 
 async function fetchRecommendedLoans(
 	type,
@@ -95,7 +99,12 @@ async function getRandomLoanForRequest(type, id, cache, queryType, poolSize) {
 	return sample(loanData);
 }
 
-async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
+function getRequestQueryParams(req) {
+	const requestUrl = new URL(`${req.protocol}://${req.get('host')}${req.originalUrl}`);
+	return new URLSearchParams(requestUrl.search);
+}
+
+async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT, experiment = null) {
 	try {
 		const poolSize = type === 'filter' ? getRandomPoolSize(req.params?.id) : null;
 		let loan;
@@ -111,8 +120,10 @@ async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAU
 		// Standard destination is the borrower profile page
 		let redirect = `/lend/${loan.id}`;
 		// If the original request had query params on it, forward those along
-		const requestUrl = new URL(`${req.protocol}://${req.get('host')}${req.originalUrl}`);
-		const queryParams = new URLSearchParams(requestUrl.search);
+		const queryParams = getRequestQueryParams(req);
+		if (experiment) {
+			setExperimentVersionInQuery(queryParams, experiment.key, experiment.version);
+		}
 		if (queryParams) {
 			// Update redirect destination for an Instant Lending add to basket flow
 			if (queryParams.get('atb') === 'true') {
@@ -127,6 +138,29 @@ async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAU
 		error(`Error redirecting to url, ${err}`, { error: err, params: req.params, type });
 		res.redirect(302, '/lend-by-category/');
 	}
+}
+
+async function redirectToExperimentUrl(cache, req, res) {
+	const { experimentKey } = req.params;
+	const queryParams = getRequestQueryParams(req);
+	// A redirect cached by Fastly or the browser would replay one visitor's version for every click
+	res.set('Cache-Control', 'no-store');
+
+	let version;
+	try {
+		version = await getExperimentVersionForRequest(experimentKey, req, queryParams, cache);
+	} catch (err) {
+		error(`Error assigning experiment version, ${err}`, { error: err, experimentKey });
+	}
+
+	if (version === EXPERIMENT_FILTERED_LOAN_VERSION) {
+		await redirectToUrl('filter', cache, req, res, QUERY_TYPE.DEFAULT, { key: experimentKey, version });
+		return;
+	}
+
+	setExperimentVersionInQuery(queryParams, experimentKey, version);
+	const query = queryParams.toString();
+	res.redirect(302, query ? `${EXPERIMENT_CONTROL_PATH}?${query}` : EXPERIMENT_CONTROL_PATH);
 }
 
 async function redirectToBundleUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
@@ -397,6 +431,16 @@ export default function liveLoanRouter(cache) {
 			await redirectToUrl('filter', cache, req, res);
 		});
 	});
+
+	// Ads experiment URL Router (home page vs a filtered loan)
+	router.use(
+		'/ab/:experimentKey([a-zA-Z0-9_-]+)/f/:id([a-zA-Z0-9.%,_-]{0,})/url/:offset(\\d{0,})',
+		async (req, res) => {
+			await trace('live-loan.experiment.redirectToUrl', { resource: req.path }, async () => {
+				await redirectToExperimentUrl(cache, req, res);
+			});
+		}
+	);
 
 	// Filter URL Router (refugees/displaced)
 	router.use('/f/theme_refugees/displaced/url/:offset(\\d{0,})', async (req, res) => {
