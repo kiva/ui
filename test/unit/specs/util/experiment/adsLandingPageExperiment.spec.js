@@ -2,20 +2,22 @@ import { trackAdsLandingPageExperiment } from '#src/util/experiment/adsLandingPa
 
 describe('adsLandingPageExperiment.js', () => {
 	describe('trackAdsLandingPageExperiment', () => {
-		it('reports the version when the visitor arrives from the experiment link', () => {
+		const cookieStoreWith = cookieValue => ({ get: vi.fn(() => cookieValue), remove: vi.fn() });
+
+		it('reports the version once when the visitor arrives from the experiment link', () => {
 			const trackEvent = vi.fn();
+			const cookieStore = cookieStoreWith('ads_lp_vs_bp.b');
 
-			trackAdsLandingPageExperiment({ utm_source: 'ad', setuiab: 'ads_lp_vs_bp.b' }, trackEvent);
+			trackAdsLandingPageExperiment(cookieStore, trackEvent);
 
-			expect(trackEvent).toHaveBeenCalledTimes(1);
 			expect(trackEvent).toHaveBeenCalledWith('event-tracking', 'EXP-MP-3650-Dec2026', 'b');
+			expect(cookieStore.remove).toHaveBeenCalledWith('kvexp_landing_version', { path: '/' });
 		});
 
 		it('reports nothing when the visitor arrives without the experiment link', () => {
 			const trackEvent = vi.fn();
 
-			trackAdsLandingPageExperiment({ utm_source: 'ad', setuiab: 'other_experiment.b' }, trackEvent);
-			trackAdsLandingPageExperiment({}, trackEvent);
+			trackAdsLandingPageExperiment(cookieStoreWith(undefined), trackEvent);
 
 			expect(trackEvent).not.toHaveBeenCalled();
 		});

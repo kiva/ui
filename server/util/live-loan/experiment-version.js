@@ -1,4 +1,5 @@
-import { parseCookie } from 'cookie';
+import { parseCookie, stringifySetCookie } from 'cookie';
+import { ADS_LANDING_PAGE_EXPERIMENT_COOKIE } from '../../../src/util/experiment/adsLandingPageExperiment.js';
 import assignVersionForLoginId from '../../../src/util/experiment/assignVersionForLoginId.js';
 import fetchGraphQL from '../fetchGraphQL.js';
 import { error } from '../log.js';
@@ -74,13 +75,19 @@ export async function getExperimentVersionForRequest(experimentKey, req, queryPa
 	return assignVersionForLoginId(experimentKey, setting, loginId);
 }
 
-// The landing page tracks the version it finds in setuiab
-export function setExperimentVersionInQuery(queryParams, experimentKey, version) {
+// The version travels in a cookie so the forcing parameter never shows in the landing page URL
+export function setLandingExperimentCookie(res, experimentKey, version) {
+	res.append('Set-Cookie', stringifySetCookie(ADS_LANDING_PAGE_EXPERIMENT_COOKIE, `${experimentKey}.${version}`, {
+		path: '/',
+		maxAge: 60,
+		sameSite: 'lax',
+		secure: true,
+	}));
+}
+
+export function removeExperimentVersionFromQuery(queryParams, experimentKey) {
 	const otherAssignments = queryParams.getAll(SETUIAB_QUERY_PARAM)
 		.filter(assignment => !assignment.startsWith(`${experimentKey}.`));
 	queryParams.delete(SETUIAB_QUERY_PARAM);
 	otherAssignments.forEach(assignment => queryParams.append(SETUIAB_QUERY_PARAM, assignment));
-	if (version) {
-		queryParams.append(SETUIAB_QUERY_PARAM, `${experimentKey}.${version}`);
-	}
 }

@@ -218,7 +218,7 @@ export default {
 	},
 	mounted() {
 		this.dataHydrated = true;
-		trackAdsLandingPageExperiment(this.$route?.query, this.$kvTrackEvent);
+		trackAdsLandingPageExperiment(this.cookieStore, this.$kvTrackEvent);
 	}
 };
 </script>

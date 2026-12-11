@@ -816,6 +816,7 @@ describe('live-loan-router experiment url route', () => {
 	// Visitor IDs that the 50/50 setting below puts in each version
 	const VERSION_A_VISITOR = { 'fastly-kv-uiv': 'visitor-4' };
 	const VERSION_B_VISITOR = { 'fastly-kv-uiv': 'visitor-1' };
+	const landingVersionCookie = version => `kvexp_landing_version=${EXPERIMENT_KEY}.${version}`;
 	let cache;
 
 	const mockExperimentSettings = activeExperiments => {
@@ -837,19 +838,21 @@ describe('live-loan-router experiment url route', () => {
 		mockExperimentSettings(`other_experiment,${EXPERIMENT_KEY}`);
 	});
 
-	it('sends a version a visitor to the home page with the version and the ad query params', async () => {
+	it('sends a version a visitor to the home page with the ad query params and a version cookie', async () => {
 		const result = await makeRequest(createApp(cache), `${FILTER_URL}?utm_source=ad`, VERSION_A_VISITOR);
 
 		expect(result.statusCode).toBe(302);
-		expect(result.location).toBe(`/lp/home?utm_source=ad&setuiab=${EXPERIMENT_KEY}.a`);
+		expect(result.location).toBe('/lp/home?utm_source=ad');
+		expect(result.headers['set-cookie']).toEqual([expect.stringContaining(landingVersionCookie('a'))]);
 		expect(result.headers['cache-control']).toContain('no-store');
 	});
 
-	it('sends a version b visitor to a filtered loan with the version and the ad query params', async () => {
+	it('sends a version b visitor to a filtered loan with the ad query params and a version cookie', async () => {
 		const result = await makeRequest(createApp(cache), `${FILTER_URL}?utm_source=ad`, VERSION_B_VISITOR);
 
 		expect(result.statusCode).toBe(302);
-		expect(result.location).toBe(`/lend/101?utm_source=ad&setuiab=${EXPERIMENT_KEY}.b`);
+		expect(result.location).toBe('/lend/101?utm_source=ad');
+		expect(result.headers['set-cookie']).toEqual([expect.stringContaining(landingVersionCookie('b'))]);
 		expect(result.headers['cache-control']).toContain('no-store');
 		expect(liveLoanFetch.default).toHaveBeenCalledWith('filter', 'gender_female,random_10', 'default', 10);
 	});
@@ -861,8 +864,8 @@ describe('live-loan-router experiment url route', () => {
 		const firstBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-1'));
 		const secondBrowser = await makeRequest(createApp(cache), FILTER_URL, loggedInOn('visitor-3'));
 
-		expect(firstBrowser.location).toBe(`/lp/home?setuiab=${EXPERIMENT_KEY}.a`);
-		expect(secondBrowser.location).toBe(`/lp/home?setuiab=${EXPERIMENT_KEY}.a`);
+		expect(firstBrowser.headers['set-cookie']).toEqual([expect.stringContaining(landingVersionCookie('a'))]);
+		expect(secondBrowser.headers['set-cookie']).toEqual([expect.stringContaining(landingVersionCookie('a'))]);
 	});
 
 	it('sends everyone to the home page without a version when the experiment is not active', async () => {
@@ -875,6 +878,7 @@ describe('live-loan-router experiment url route', () => {
 		);
 
 		expect(result.location).toBe('/lp/home?utm_source=ad');
+		expect(result.headers['set-cookie']).toBeUndefined();
 		expect(liveLoanFetch.default).not.toHaveBeenCalled();
 	});
 });

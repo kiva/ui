@@ -7,7 +7,11 @@ import fetchLoansByType, { QUERY_TYPE } from './util/live-loan/live-loan-fetch.j
 import { trace } from './util/mockTrace.js';
 import { resolveBundleSize, DEFAULT_BUNDLE_COUNT, MAX_BUNDLE_COUNT } from './util/live-loan/bundle-size.js';
 import { getRandomPoolSize } from './util/live-loan/random-pool.js';
-import { getExperimentVersionForRequest, setExperimentVersionInQuery } from './util/live-loan/experiment-version.js';
+import {
+	getExperimentVersionForRequest,
+	removeExperimentVersionFromQuery,
+	setLandingExperimentCookie,
+} from './util/live-loan/experiment-version.js';
 import {
 	generateGoogleFeed,
 	ADS_FEED_FRESH_KEY,
@@ -104,7 +108,14 @@ function getRequestQueryParams(req) {
 	return new URLSearchParams(requestUrl.search);
 }
 
-async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT, experiment = null) {
+async function redirectToUrl(
+	type,
+	cache,
+	req,
+	res,
+	queryType = QUERY_TYPE.DEFAULT,
+	queryParams = getRequestQueryParams(req),
+) {
 	try {
 		const poolSize = type === 'filter' ? getRandomPoolSize(req.params?.id) : null;
 		let loan;
@@ -120,10 +131,6 @@ async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAU
 		// Standard destination is the borrower profile page
 		let redirect = `/lend/${loan.id}`;
 		// If the original request had query params on it, forward those along
-		const queryParams = getRequestQueryParams(req);
-		if (experiment) {
-			setExperimentVersionInQuery(queryParams, experiment.key, experiment.version);
-		}
 		if (queryParams) {
 			// Update redirect destination for an Instant Lending add to basket flow
 			if (queryParams.get('atb') === 'true') {
@@ -153,12 +160,16 @@ async function redirectToExperimentUrl(cache, req, res) {
 		error(`Error assigning experiment version, ${err}`, { error: err, experimentKey });
 	}
 
+	removeExperimentVersionFromQuery(queryParams, experimentKey);
+	if (version) {
+		setLandingExperimentCookie(res, experimentKey, version);
+	}
+
 	if (version === EXPERIMENT_FILTERED_LOAN_VERSION) {
-		await redirectToUrl('filter', cache, req, res, QUERY_TYPE.DEFAULT, { key: experimentKey, version });
+		await redirectToUrl('filter', cache, req, res, QUERY_TYPE.DEFAULT, queryParams);
 		return;
 	}
 
-	setExperimentVersionInQuery(queryParams, experimentKey, version);
 	const query = queryParams.toString();
 	res.redirect(302, query ? `${EXPERIMENT_CONTROL_PATH}?${query}` : EXPERIMENT_CONTROL_PATH);
 }
