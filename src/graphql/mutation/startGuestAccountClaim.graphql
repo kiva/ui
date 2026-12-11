@@ -1,5 +1,5 @@
-mutation startGuestAccountClaim($firstName: String!, $lastName: String!, $visitorId: String!) {
+mutation startGuestAccountClaim($visitorId: String!) {
 	general {
-		startGuestAccountClaim(firstName: $firstName, lastName: $lastName, visitorId: $visitorId)
+		startGuestAccountClaim(visitorId: $visitorId)
 	}
 }
