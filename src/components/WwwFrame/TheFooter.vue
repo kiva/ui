@@ -61,9 +61,9 @@
 						Donate
 					</h2>
 					<p class="tw-text-small">
-						Kiva is a 501(c)3 U.S. nonprofit fueled by passionate people.
-						Founded in 2005, and based in San Francisco, with offices in Bangkok, Nairobi,
-						Portland and staff around the globe.
+						Kiva is a 501(c)(3) U.S. nonprofit fueled by passionate people.
+						Since 2005, our global team has connected communities through crowdfunded loans
+						to expand financial access worldwide.
 					</p>
 					<ul class="tw-mb-3 footer-link-list">
 						<li>
@@ -620,9 +620,9 @@
 					<div class="tw-col-span-2 print:tw-w-full print:tw-max-w-full print:tw-flex-1">
 						<div>
 							<p class="tw-text-small">
-								Kiva is a 501(c)3 U.S. nonprofit fueled by passionate people.
-								Founded in 2005, and based in San Francisco, with offices in Bangkok, Nairobi,
-								Portland and staff around the globe.
+								Kiva is a 501(c)(3) U.S. nonprofit fueled by passionate people.
+								Since 2005, our global team has connected communities through crowdfunded loans
+								to expand financial access worldwide.
 							</p>
 							<ul class="print:tw-hidden">
 								<li>
