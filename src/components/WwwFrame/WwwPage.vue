@@ -3,7 +3,6 @@
 		<global-promo-contentful v-show="!isKivaAppReferral" />
 		<the-header
 			v-show="!isKivaAppReferral"
-			:hide-search-in-header="hideSearchInHeader"
 			:sticky-header="stickyHeader"
 		/>
 		<slot name="secondary" v-if="!isKivaAppReferral"></slot>
@@ -44,10 +43,6 @@ export default {
 	},
 	props: {
 		grayBackground: {
-			type: Boolean,
-			default: false,
-		},
-		hideSearchInHeader: {
 			type: Boolean,
 			default: false,
 		},

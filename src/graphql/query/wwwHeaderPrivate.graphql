@@ -3,12 +3,6 @@ query wwwHeaderPrivate($basketId: String) {
 	shop (basketId: $basketId) {
 		id
 		nonTrivialItemCount
-		basket {
-			id
-			totals {
-				itemTotal
-			}
-		}
 	}
 	my {
 		id
@@ -29,17 +23,6 @@ query wwwHeaderPrivate($basketId: String) {
 		}
 		trustee {
 			id
-		}
-		teams (limit: 5) {
-			totalCount
-			values {
-				id
-				team {
-					id
-					name
-					teamPublicId
-				}
-			}
 		}
 	}
 }

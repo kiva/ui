@@ -3,6 +3,11 @@ import cookieStoreStoryMixin from "../mixins/cookie-store-story-mixin";
 import kvAuth0StoryMixin from "../mixins/kv-auth0-story-mixin";
 
 import TheHeader from "#src/components/WwwFrame/TheHeader";
+import {
+	headerMenuQueryResults,
+	favoritesMenuData,
+	savedSearchesMenuData,
+} from "../mock-data/header-menu-data-mock";
 
 const loggedIn = {
 	my: {
@@ -10,7 +15,6 @@ const loggedIn = {
 		userAccount: {
 			id: 1017469,
 			balance: "0.00",
-			promoBalance: "0.00",
 		},
 		lender: {
 			image: {
@@ -19,7 +23,6 @@ const loggedIn = {
 					"https://www.kiva.org/img/s140/726677.webp",
 			},
 		},
-		team: null,
 		isBorrower: false,
 		mostRecentBorrowedLoan: null,
 		trustee: null,
@@ -28,7 +31,7 @@ const loggedIn = {
 
 const itemInCart = {
 	shop: {
-		nonTrivialItemCount: 123,
+		nonTrivialItemCount: 3,
 	},
 };
 
@@ -40,144 +43,14 @@ const loggedInUserItemInCart = {
 const loggedInLargeCart = {
 	...loggedIn,
 	shop: {
-		nonTrivialItemCount: 3,
-		basket: {
-			id: 1,
-			items: {
-				values: [
-					{
-						id: 1,
-						price: '600',
-					},
-					{
-						id: 1,
-						price: '500',
-					},
-					{
-						id: 1,
-						price: '100',
-					},
-				],
-			},
-		}
-	}
-};
-
-const loggedInWithOneTeam = {
-	general: {
-		teamsMenuEnabled: {
-			key: 'teams_in_navbar',
-			value: true,
-		}
+		nonTrivialItemCount: 123,
 	},
-	my: {
-		...loggedIn.my,
-		teams: {
-			totalCount: 1,
-			values: [
-				{
-					id: 1,
-					team: {
-						id: 1,
-						name: 'Team 1',
-						teamPublicId: 'team1',
-					}
-				},
-			],
-		},
-	},
-};
-
-const loggedInWithMultipleTeams = {
-	general: {
-		teamsMenuEnabled: {
-			key: 'teams_in_navbar',
-			value: true,
-		}
-	},
-	my: {
-		...loggedIn.my,
-		teams: {
-			totalCount: 6,
-			values: [
-				{
-					id: 1,
-					team: {
-						id: 1,
-						name: '(A+) Atheists, Agnostics, Skeptics, Freethinkers, Secular Humanists and the Non-Religious',
-						teamPublicId: 'aplus',
-					}
-				},
-				{
-					id: 2,
-					team: {
-						id: 2,
-						name: 'Team 2',
-						teamPublicId: 'team2',
-					}
-				},
-				{
-					id: 3,
-					team: {
-						id: 3,
-						name: 'Team 3',
-						teamPublicId: 'team3',
-					}
-				},
-				{
-					id: 4,
-					team: {
-						id: 4,
-						name: 'Team 4',
-						teamPublicId: 'team4',
-					}
-				},
-				{
-					id: 5,
-					team: {
-						id: 5,
-						name: 'Team 5',
-						teamPublicId: 'team5',
-					}
-				},
-				{
-					id: 6,
-					team: {
-						id: 6,
-						name: 'Team 6',
-						teamPublicId: 'team6',
-					}
-				},
-			],
-		},
-	},
-};
-
-const provideMockedApollo = (mockedResult) => {
-	return {
-		readQuery() {
-			return mockedResult;
-		},
-		readFragment() {
-			return mockedResult;
-		},
-		query() {
-			return Promise.resolve(mockedResult);
-		},
-		watchQuery() {
-			return {
-				subscribe() { },
-			};
-		},
-	};
 };
 
 const imageGlob = import.meta.glob('/src/assets/images/logos/*.*', { eager: true });
 
-const args = {
-	hideSearchInHeader: false,
-	minimal: false,
-	corporate: false,
+const corporateProps = {
+	corporate: true,
 	corporateLogoUrl: Object.keys(imageGlob)[0],
 };
 
@@ -187,169 +60,41 @@ export default {
 	parameters: {
 		layout: "fullscreen",
 	},
-	args,
 };
 
-const Default = (args, { argTypes }) => ({
-	props: Object.keys(argTypes),
+const story = (headerData, { props = {}, privateData } = {}) => () => ({
 	components: {
 		TheHeader,
 	},
-	mixins: [apolloStoryMixin(), cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	setup() { return args; },
+	mixins: [
+		apolloStoryMixin({ queryResult: { data: headerData }, queryResults: headerMenuQueryResults(privateData) }),
+		cookieStoreStoryMixin(),
+		kvAuth0StoryMixin,
+	],
+	setup() { return { props }; },
 	template: `
-		<the-header
-			:minimal="minimal"
-			:hide-search-in-header="hideSearchInHeader"
-		 />
+		<the-header v-bind="props" />
 	`,
 });
 
-export const Visitor = Default.bind(args);
+export const Visitor = story({});
 
-export const VisitorItemInCart = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(itemInCart),
-	},
-	setup() { return args; },
-	template: `
-		<the-header />
-	`,
-});
+export const VisitorItemInCart = story(itemInCart);
 
-export const LoggedIn = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedIn),
-	},
-	setup() { return args; },
-	template: `
-		<the-header />
-	`,
-});
+export const LoggedIn = story(loggedIn);
 
-export const LoggedInItemInCart = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedInUserItemInCart),
-	},
-	setup() { return args; },
-	template: `
-		<the-header />
-	`,
-});
+export const LoggedInItemInCart = story(loggedInUserItemInCart);
 
-export const LoggedInLargeCart = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedInLargeCart),
-	},
-	setup() { return args; },
-	template: `
-		<the-header />
-	`,
-});
+export const LoggedInLargeCart = story(loggedInLargeCart);
 
-export const CorporateVisitorItemInCart = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(itemInCart),
-	},
-	setup() { return args; },
-	template: `
-		<the-header :corporate="true" :corporate-logo-url="corporateLogoUrl" />
-	`,
-});
+export const LoggedInWithFavorites = story(loggedIn, { privateData: favoritesMenuData });
 
-export const CorporateLoggedIn = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedIn),
-	},
-	setup() { return args; },
-	template: `
-		<the-header :corporate="true" :corporate-logo-url="corporateLogoUrl" />
-	`,
-});
+export const LoggedInWithSavedSearches = story(loggedIn, { privateData: savedSearchesMenuData });
 
-export const CorporateLoggedInItemInCart = (_, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedInUserItemInCart),
-	},
-	setup() { return args; },
-	template: `
-		<the-header :corporate="true" :corporate-logo-url="corporateLogoUrl" />
-	`,
-});
+export const CorporateVisitorItemInCart = story(itemInCart, { props: corporateProps });
 
-export const HideSearchInHeader = Default.bind({});
-HideSearchInHeader.args = {
-	...args,
-	hideSearchInHeader: true,
-};
+export const CorporateLoggedIn = story(loggedIn, { props: corporateProps });
 
-export const Minimal = Default.bind({});
-Minimal.args = {
-	...args,
-	minimal: true,
-};
-
-export const LoggedInWithOneTeam = (args, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedInWithOneTeam),
-	},
-	template: `
-		<the-header />
-	`,
-});
-
-export const LoggedInWithMultipleTeams = (args, { argTypes }) => ({
-	props: Object.keys(argTypes),
-	components: {
-		TheHeader,
-	},
-	mixins: [cookieStoreStoryMixin(), kvAuth0StoryMixin],
-	provide: {
-		apollo: provideMockedApollo(loggedInWithMultipleTeams),
-	},
-	template: `
-		<the-header />
-	`,
-});
+export const CorporateLoggedInItemInCart = story(loggedInUserItemInCart, { props: corporateProps });
 
 // TODO: trustee
