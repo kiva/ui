@@ -218,8 +218,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
  * the donut. The design wants a 2-column grid of white pills, sitting beside the
  * donut on desktop. There is no prop/slot to reshape the legend, so we reach into
  * the component's structure with :deep(). Selectors are tied to KvPieChartV2's
- * markup (ring wrapper = first child, legend = second child) — revisit if that
- * component's template changes.
+ * markup (ring wrapper = first child, legend = second child, pills = the
+ * legend's inner div) — revisit if that component's template changes.
  */
  .sectors-chart :deep(.kv-pie-chart-v2) {
 	@apply tw-gap-4;
@@ -233,12 +233,12 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 	@apply tw-mx-auto;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div) {
 	/* Legend: 2-column grid of pills at every breakpoint. */
 	@apply tw-grid tw-grid-cols-2 tw-gap-y-1 tw-gap-x-2 md:!tw-gap-x-3;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *) {
 	/* Pills: white background, label left / value right, filling the grid cell. */
 	@apply !tw-bg-white tw-w-full tw-justify-between;
 
@@ -247,37 +247,37 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 	animation: kv-scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(1)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(1)) {
 	animation-delay: 0.1s;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(2)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(2)) {
 	animation-delay: 0.18s;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(3)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(3)) {
 	animation-delay: 0.26s;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(4)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(4)) {
 	animation-delay: 0.34s;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(5)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(5)) {
 	animation-delay: 0.42s;
 }
 
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(6)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(6)) {
 	animation-delay: 0.5s;
 }
 
 /* 7th pill onward (rare) share one delay rather than trailing off indefinitely. */
-.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *:nth-child(n+7)) {
+.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *:nth-child(n+7)) {
 	animation-delay: 0.58s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > *) {
+	.sectors-chart :deep(.kv-pie-chart-v2 > div:nth-of-type(2) > div > *) {
 		animation: none;
 	}
 }
