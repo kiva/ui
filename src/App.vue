@@ -13,7 +13,6 @@
 import '#src/assets/scss/tailwind/tailwind.css';
 import TheTipMessage from '#src/components/WwwFrame/TheTipMessage';
 import unbounceEventMixin from '#src/plugins/unbounce-event-mixin';
-import { trackAdsLandingPageExperiment } from '#src/util/experiment/adsLandingPageExperiment';
 import { metaGlobReader } from '#src/util/importHelpers';
 
 const faviconsGlob = import.meta.glob('./assets/images/favicons/*.*', { eager: true });
@@ -218,7 +217,6 @@ export default {
 	},
 	mounted() {
 		this.dataHydrated = true;
-		trackAdsLandingPageExperiment(this.cookieStore, this.$kvTrackEvent);
 	}
 };
 </script>

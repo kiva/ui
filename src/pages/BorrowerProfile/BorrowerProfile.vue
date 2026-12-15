@@ -40,6 +40,7 @@ import WwwPage from '#src/components/WwwFrame/WwwPage';
 import MinimalBorrowerProfile, { minimalProfileQuery } from '#src/components/BorrowerProfile/MinimalBorrowerProfile';
 import FullBorrowerProfile, { fullProfileQuery } from '#src/components/BorrowerProfile/FullBorrowerProfile';
 import { shareButtonFragment } from '#src/components/BorrowerProfile/ShareButton';
+import { trackAdsLandingPageExperiment } from '#src/util/experiment/adsLandingPageExperiment';
 import { fireHotJarEvent } from '#src/util/hotJarUtils';
 import { readAccountRailPreference, resolveRailPreference } from '#src/util/loanDetailsRailPreference';
 import { isPublicLoanStatus, showFullView } from '#src/util/loanUtils';
@@ -449,6 +450,8 @@ export default {
 		},
 	},
 	async mounted() {
+		trackAdsLandingPageExperiment(this.cookieStore, this.$kvTrackEvent);
+
 		// Async data fetch for MARS-317
 		const { data } = await this.apollo.query({ query: mountedQuery });
 		this.lender = data?.my?.userAccount ?? {};
