@@ -310,7 +310,7 @@ const nonBadgesSlides = computed(() => filterNonBadgesSlides(props.slides));
 
 const { hideGoalSignup } = useHideGoalSignup(() => props.goalInReviewInProgressStart);
 const { goalNow } = useGoalNow();
-// Jan-Mar is the goal sign up season (its last-year copy months), so this card yields its slot to the achievements.
+// Jan-Mar is goal sign up season, so the Almost Funded card goes after the achievements, if a slot is left.
 const almostFundedLast = computed(
 	() => goalCopy.getGoalSignupCopyVariant(goalNow.value) === GOAL_SIGNUP_COPY_LAST_YEAR
 );

@@ -4,6 +4,7 @@ import { defineComponent, h, ref } from 'vue';
 import JourneyCardCarousel from '#src/components/MyKiva/JourneyCardCarousel';
 import CookieStore from '#src/util/cookieStore';
 import { ID_BASIC_NEEDS, ID_WOMENS_EQUALITY } from '#src/composables/useBadgeData';
+import { globalOptions } from '../../../specUtils';
 
 vi.mock('vue-router', () => ({
 	useRouter: () => ({
@@ -560,8 +561,8 @@ describe('JourneyCardCarousel', () => {
 					...props,
 				},
 				global: {
-					provide: { apollo: {}, cookieStore, $kvTrackEvent: vi.fn() },
-					directives: { kvTrackEvent: () => ({}) },
+					...globalOptions,
+					provide: { ...globalOptions.provide, cookieStore, $kvTrackEvent: vi.fn() },
 					stubs: {
 						MyKivaCard: true,
 						MyKivaSharingModal: true,
