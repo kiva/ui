@@ -1,4 +1,5 @@
 import JourneyCardCarousel from '#src/components/MyKiva/JourneyCardCarousel.vue';
+import { GOAL_DATE_COOKIE } from '#src/util/goalDate';
 import {
     badgeWomensEquality,
 } from '../mock-data/badge-journey-data-mock';
@@ -45,12 +46,13 @@ const mockApollo = {
     mutate: () => Promise.resolve({ data: {} }),
 };
 
-const mockCookieStore = {
-    get: () => null,
+// The goal clock reads this cookie, so a fixed date keeps the stories off the real calendar.
+const cookieStoreAt = goalDate => ({
+    get: key => (key === GOAL_DATE_COOKIE ? goalDate : null),
     set: () => { },
-};
+});
 
-const story = (args = {}) => {
+const story = (args = {}, { goalDate = '2027-06-15' } = {}) => {
     const template = (_args, { argTypes }) => ({
         props: Object.keys(argTypes),
         components: { JourneyCardCarousel },
@@ -58,7 +60,7 @@ const story = (args = {}) => {
         provide: {
             goalData: mockGoalData,
             apollo: mockApollo,
-            cookieStore: mockCookieStore,
+            cookieStore: cookieStoreAt(goalDate),
         },
         template: `
 			<div style="max-width: 1200px;">
@@ -119,6 +121,23 @@ export const AlmostFundedWithGoal = story({
     loans: [],
 });
 
+/** Jan-Mar is goal sign up season: the Almost Funded card goes after the achievements. */
+export const AlmostFundedInGoalSignupSeason = story({
+    slides,
+    heroBadgeData: badgesData,
+    heroTieredAchievements: [],
+    slidesNumber: 3,
+    showLendingNextStepsCards: true,
+    showPostLendingNextStepsCards: true,
+    inLendingStats: true,
+    userGoal: mockUserGoal,
+    goalProgress: 10,
+    goalProgressLoading: false,
+    userInfo: {},
+    lender: { name: 'Test User' },
+    loans: [],
+}, { goalDate: '2027-02-15' });
+
 export const AlmostFundedNoGoal = story({
     slides,
     heroBadgeData: badgesData,
@@ -164,3 +183,6 @@ export const NoGoalSignupCardTallRow = story({
     ...noGoalRow,
     showHolidayFundraiserCard: true,
 });
+
+/** Jan-Mar, no goal yet: the sign up card shows last year's loans and the Almost Funded card goes after the achievements. */
+export const NoGoalSignupCardInGoalSignupSeason = story(noGoalRow, { goalDate: '2027-02-15' });
