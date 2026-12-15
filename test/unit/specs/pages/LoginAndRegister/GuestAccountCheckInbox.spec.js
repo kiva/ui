@@ -2,9 +2,8 @@ import { render, fireEvent, waitFor } from '@testing-library/vue';
 import GuestAccountCheckInbox from '#src/pages/LoginAndRegister/GuestAccountCheckInbox';
 
 const CLAIM_STATE = {
+	guestClaimStarted: true,
 	guestClaimEmail: 'guest@example.org',
-	guestClaimFirstName: 'Ada',
-	guestClaimLastName: 'Lovelace',
 };
 
 // Collapses the template's incidental whitespace so assertions read like the copy
@@ -76,18 +75,14 @@ describe('GuestAccountCheckInbox', () => {
 		expect(queryByTestId('guest-claim-resend-error')).toBeNull();
 	});
 
-	it('resends the claim with the original names and the visitor id, then confirms', async () => {
+	it('resends the claim with the visitor id, then confirms', async () => {
 		const { getByTestId, mutate, kvTrackEvent } = renderPage();
 		await fireEvent.click(getByTestId('guest-claim-resend'));
 		await waitFor(() => {
 			expect(getByTestId('guest-claim-resend-success').textContent).toContain('New email sent');
 		});
 		expect(mutate).toHaveBeenCalledTimes(1);
-		expect(mutate.mock.calls[0][0].variables).toEqual({
-			firstName: 'Ada',
-			lastName: 'Lovelace',
-			visitorId: 'visitor-123',
-		});
+		expect(mutate.mock.calls[0][0].variables).toEqual({ visitorId: 'visitor-123' });
 		expect(kvTrackEvent).toHaveBeenCalledWith('post-checkout', 'click', 'resend-guest-account-claim-email');
 	});
 

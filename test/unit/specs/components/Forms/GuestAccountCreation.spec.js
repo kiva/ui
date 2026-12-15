@@ -24,17 +24,13 @@ const renderForm = ({ result, guestUsername = 'guest@example.org', reject } = {}
 		},
 	});
 
-	const submitWithNames = async () => {
-		await fireEvent.update(utils.container.querySelector('input[name="firstName"]'), 'Ada');
-		await fireEvent.update(utils.container.querySelector('input[name="lastName"]'), 'Lovelace');
-		await fireEvent.submit(utils.container.querySelector('form'));
-	};
+	const submit = () => fireEvent.submit(utils.container.querySelector('form'));
 
 	return {
 		mutate,
 		push,
 		kvTrackEvent,
-		submitWithNames,
+		submit,
 		...utils,
 	};
 };
@@ -52,77 +48,59 @@ describe('GuestAccountCreation', () => {
 		window.location = originalLocation;
 	});
 
-	it('does not call the API until a first and last name are entered', async () => {
-		const { mutate, container } = renderForm({ result: {} });
-		await fireEvent.submit(container.querySelector('form'));
-		expect(mutate).not.toHaveBeenCalled();
+	it('has no name fields', () => {
+		const { container } = renderForm({ result: {} });
+		expect(container.querySelector('input')).toBeNull();
 	});
 
 	it('goes to the check-inbox page when the API says the email was sent', async () => {
-		const { mutate, push, submitWithNames } = renderForm({
+		const { mutate, push, submit } = renderForm({
 			result: { data: { general: { startGuestAccountClaim: 'EMAIL_SENT' } } },
 		});
-		await submitWithNames();
+		await submit();
 		await waitFor(() => {
 			expect(push).toHaveBeenCalledWith({
 				path: '/register/guest-check-inbox',
 				state: {
+					guestClaimStarted: true,
 					guestClaimEmail: 'guest@example.org',
-					guestClaimFirstName: 'Ada',
-					guestClaimLastName: 'Lovelace',
 				},
 			});
 		});
-		expect(mutate.mock.calls[0][0].variables).toEqual({
-			firstName: 'Ada',
-			lastName: 'Lovelace',
-			visitorId: 'visitor-123',
-		});
+		expect(mutate.mock.calls[0][0].variables).toEqual({ visitorId: 'visitor-123' });
 		expect(window.location).toEqual({ href: '' });
 	});
 
-	it('still follows a reset url returned by an API that has not been updated, adding the username', async () => {
-		const { push, submitWithNames } = renderForm({
+	it('never follows a url the API returns, it shows an error instead', async () => {
+		const { push, submit, findByText } = renderForm({
 			result: { data: { general: { startGuestAccountClaim: RESET_URL } } },
 		});
-		await submitWithNames();
-		await waitFor(() => {
-			expect(window.location).toBe(`${RESET_URL}&username=guest%40example.org`);
-		});
+		await submit();
+		expect(await findByText(/There was a problem when trying to create your account/)).toBeTruthy();
 		expect(push).not.toHaveBeenCalled();
-	});
-
-	it('follows a reset url without a username when none is known', async () => {
-		const { submitWithNames } = renderForm({
-			guestUsername: '',
-			result: { data: { general: { startGuestAccountClaim: RESET_URL } } },
-		});
-		await submitWithNames();
-		await waitFor(() => {
-			expect(window.location).toBe(RESET_URL);
-		});
+		expect(window.location).toEqual({ href: '' });
 	});
 
 	it('shows an error when the API returns nothing', async () => {
-		const { push, submitWithNames, findByText } = renderForm({
+		const { push, submit, findByText } = renderForm({
 			result: { data: { general: { startGuestAccountClaim: null } } },
 		});
-		await submitWithNames();
+		await submit();
 		expect(await findByText(/There was a problem when trying to create your account/)).toBeTruthy();
 		expect(push).not.toHaveBeenCalled();
 		expect(window.location).toEqual({ href: '' });
 	});
 
 	it('shows an error when the API returns GraphQL errors', async () => {
-		const { push, submitWithNames, findByText } = renderForm({ result: { errors: [{ message: 'nope' }] } });
-		await submitWithNames();
+		const { push, submit, findByText } = renderForm({ result: { errors: [{ message: 'nope' }] } });
+		await submit();
 		expect(await findByText(/There was a problem when trying to create your account/)).toBeTruthy();
 		expect(push).not.toHaveBeenCalled();
 	});
 
 	it('shows an error when the request rejects', async () => {
-		const { push, submitWithNames, findByText } = renderForm({ reject: new Error('network') });
-		await submitWithNames();
+		const { push, submit, findByText } = renderForm({ reject: new Error('network') });
+		await submit();
 		expect(await findByText(/There was a problem when trying to create your account/)).toBeTruthy();
 		expect(push).not.toHaveBeenCalled();
 	});

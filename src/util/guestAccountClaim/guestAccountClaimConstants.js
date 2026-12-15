@@ -5,13 +5,12 @@ export const GUEST_CLAIM_ROUTE = {
 
 // Keys used to carry the claim request through history.state (kept out of the URL so PII never lands in
 // query strings/logs). The page that sets them and the page that reads them share this one list, since a
-// mismatch would silently drop the request.
+// mismatch would silently drop the request. STARTED marks a visit that came from starting a claim, as opposed
+// to someone opening the page directly.
 export const GUEST_CLAIM_STATE_KEY = {
+	STARTED: 'guestClaimStarted',
 	EMAIL: 'guestClaimEmail',
-	FIRST_NAME: 'guestClaimFirstName',
-	LAST_NAME: 'guestClaimLastName',
 };
 
 // What startGuestAccountClaim returns once Auth0 has been asked to email the guest a password-reset link.
-// Until the API change ships it returns the reset URL itself instead, which the form still follows.
 export const GUEST_CLAIM_EMAIL_SENT = 'EMAIL_SENT';
