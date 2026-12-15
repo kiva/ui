@@ -273,10 +273,10 @@ describe('ImpactBreakdownCard', () => {
 			const { getAllByTestId, getByTestId } = renderCard({ type: 'activity' });
 
 			expect(getAllByTestId('impact-activity-not-lent-item').map(link => link.getAttribute('href'))).toEqual([
-				'/lend?activity=9',
-				'/lend?activity=12',
-				'/lend?activity=4',
-				'/lend?activity=6',
+				'/lend/filter?activity=9',
+				'/lend/filter?activity=12',
+				'/lend/filter?activity=4',
+				'/lend/filter?activity=6',
 			]);
 			expect(getByTestId('impact-activity-more').textContent.trim()).toBe('+ 1 more');
 		});
@@ -286,14 +286,15 @@ describe('ImpactBreakdownCard', () => {
 			const button = getByTestId('impact-activity-lend-new');
 
 			expect(button.textContent.trim()).toBe('Lend to a new activity');
-			expect(button.getAttribute('href')).toBe('/lend?activity=9,12,4,6,8');
+			expect(button.getAttribute('href')).toBe('/lend/filter?activity=9,12,4,6,8');
 		});
 
 		it('links lightbox activities to the lend page', async () => {
 			const { getByTestId, getAllByTestId } = renderCard({ type: 'activity' });
 			await fireEvent.click(getByTestId('impact-activity-more'));
 
-			expect(getAllByTestId('impact-activity-lightbox-item')[4].getAttribute('href')).toBe('/lend?activity=8');
+			const items = getAllByTestId('impact-activity-lightbox-item');
+			expect(items[4].getAttribute('href')).toBe('/lend/filter?activity=8');
 		});
 
 		it('tracks every link and button', async () => {
