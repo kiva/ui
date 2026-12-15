@@ -1,3 +1,15 @@
+## [3.105.0-rc.2](https://github.com/kiva/ui/compare/v3.105.0-rc.1...v3.105.0-rc.2) (2026-12-15)
+
+### 🐛 Bugfixes
+
+* [CIT-5926] add request duration buckets between 1.5s and 10s ([40dcaf4](https://github.com/kiva/ui/commit/40dcaf45504b716ed1d0256f6ee9e76d344d9c09))
+* [MP-3654] remove the white box behind the goal recap sectors legend ([#7472](https://github.com/kiva/ui/issues/7472)) ([5367fae](https://github.com/kiva/ui/commit/5367fae3685b48b0bff0bbb42f46609ce0738577))
+* **MP-3628:** update footer copy to remove office locations ([#7471](https://github.com/kiva/ui/issues/7471)) ([c7cd6b2](https://github.com/kiva/ui/commit/c7cd6b256f266535f3553651a2c739e75ffdc9fd))
+
+### 🪚 Refactors
+
+* **MP-3652:** remove dead header code ([#7468](https://github.com/kiva/ui/issues/7468)) ([4088185](https://github.com/kiva/ui/commit/40881855232d1cfa1298e0aa924e0cfcc4272166))
+
 ## [3.105.0-rc.1](https://github.com/kiva/ui/compare/v3.104.0...v3.105.0-rc.1) (2026-12-14)
 
 ### 🎉 New Features
