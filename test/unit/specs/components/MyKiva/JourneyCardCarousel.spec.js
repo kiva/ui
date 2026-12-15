@@ -584,7 +584,31 @@ describe('JourneyCardCarousel', () => {
 			vi.setSystemTime(new Date(iso));
 		};
 
+		// Vitest keeps process.env as a plain copy, so TZ cannot change mid-run; the calendar fields come from Intl.
+		const inZone = timeZone => {
+			const field = (date, type) => Number(
+				new Intl.DateTimeFormat('en-US', {
+					timeZone, year: 'numeric', month: 'numeric', day: 'numeric',
+				}).formatToParts(date).find(part => part.type === type).value
+			);
+			// Dates made under fake timers do not inherit from the global Date.prototype, so spy on their own chain.
+			let dateProto = Object.getPrototypeOf(new Date());
+			while (!Object.prototype.hasOwnProperty.call(dateProto, 'getMonth')) {
+				dateProto = Object.getPrototypeOf(dateProto);
+			}
+			vi.spyOn(dateProto, 'getFullYear').mockImplementation(function getFullYear() {
+				return field(this, 'year');
+			});
+			vi.spyOn(dateProto, 'getMonth').mockImplementation(function getMonth() {
+				return field(this, 'month') - 1;
+			});
+			vi.spyOn(dateProto, 'getDate').mockImplementation(function getDate() {
+				return field(this, 'day');
+			});
+		};
+
 		afterEach(() => {
+			vi.restoreAllMocks();
 			vi.useRealTimers();
 		});
 
@@ -639,6 +663,24 @@ describe('JourneyCardCarousel', () => {
 				'holiday-fundraiser-next-step-stub',
 				'my-kiva-card-stub',
 				'almost-funded-next-step-stub',
+			]);
+		});
+
+		it('follows the local calendar of each lender at the end of the window', () => {
+			atDate('2027-04-01T00:30:00Z');
+
+			inZone('Europe/Madrid');
+			expect(slotOrder(mountForPriority())).toEqual([
+				'next-year-goal-card-stub',
+				'almost-funded-next-step-stub',
+				'my-kiva-card-stub',
+			]);
+
+			inZone('America/Los_Angeles');
+			expect(slotOrder(mountForPriority())).toEqual([
+				'next-year-goal-card-stub',
+				'my-kiva-card-stub',
+				'my-kiva-card-stub',
 			]);
 		});
 	});
