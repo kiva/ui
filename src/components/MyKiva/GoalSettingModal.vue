@@ -634,6 +634,11 @@ watch(show, async newVal => {
 	[data-test=kv-lightbox] > div:nth-child(3),
 	[data-testid=kv-lightbox] > div:nth-child(3) {
 		@apply tw-px-2 tw-pt-1 tw-pb-2;
+
+		/* The lightbox shrinks this slot wrapper to its content from md up, which stops the footer centering. */
+		& > div {
+			@apply tw-w-full;
+		}
 	}
 
 	#kvLightboxBody {
