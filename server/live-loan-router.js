@@ -22,7 +22,7 @@ import {
 } from './util/live-loan/ads/google-display/google-feed.js';
 
 const EXPERIMENT_CONTROL_PATH = '/lp/home';
-const EXPERIMENT_FILTERED_LOAN_VERSION = 'b';
+const EXPERIMENT_VARIANT_VERSION = 'b';
 
 async function fetchRecommendedLoans(
 	type,
@@ -147,7 +147,12 @@ async function redirectToUrl(
 	}
 }
 
-async function redirectToExperimentUrl(cache, req, res) {
+function redirectToPath(res, path, queryParams, hash = '') {
+	const query = queryParams.toString();
+	res.redirect(302, `${path}${query ? `?${query}` : ''}${hash}`);
+}
+
+async function redirectToExperimentUrl(cache, req, res, redirectVariant) {
 	const { experimentKey } = req.params;
 	const queryParams = getRequestQueryParams(req);
 	// A redirect cached by Fastly or the browser would replay one visitor's version for every click
@@ -165,13 +170,12 @@ async function redirectToExperimentUrl(cache, req, res) {
 		setLandingExperimentCookie(res, experimentKey, version);
 	}
 
-	if (version === EXPERIMENT_FILTERED_LOAN_VERSION) {
-		await redirectToUrl('filter', cache, req, res, QUERY_TYPE.DEFAULT, queryParams);
+	if (version === EXPERIMENT_VARIANT_VERSION) {
+		await redirectVariant(queryParams);
 		return;
 	}
 
-	const query = queryParams.toString();
-	res.redirect(302, query ? `${EXPERIMENT_CONTROL_PATH}?${query}` : EXPERIMENT_CONTROL_PATH);
+	redirectToPath(res, EXPERIMENT_CONTROL_PATH, queryParams);
 }
 
 async function redirectToBundleUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
@@ -448,7 +452,22 @@ export default function liveLoanRouter(cache) {
 		'/ab/:experimentKey([a-zA-Z0-9_-]+)/f/:id([a-zA-Z0-9.%,_-]{0,})/url/:offset(\\d{0,})',
 		async (req, res) => {
 			await trace('live-loan.experiment.redirectToUrl', { resource: req.path }, async () => {
-				await redirectToExperimentUrl(cache, req, res);
+				await redirectToExperimentUrl(cache, req, res, queryParams => (
+					redirectToUrl('filter', cache, req, res, QUERY_TYPE.DEFAULT, queryParams)
+				));
+			});
+		}
+	);
+
+	// Ads experiment URL Router (home page vs a landing page opened on a carousel slide)
+	router.use(
+		'/ab/:experimentKey([a-zA-Z0-9_-]+)/lp/:page([a-zA-Z0-9_-]+)/:section([a-zA-Z0-9._-]+)/:slide(\\d+)',
+		async (req, res) => {
+			await trace('live-loan.experiment.redirectToLandingPage', { resource: req.path }, async () => {
+				const { page, section, slide } = req.params;
+				await redirectToExperimentUrl(cache, req, res, queryParams => (
+					redirectToPath(res, `/lp/${page}`, queryParams, `#${section}/${slide}`)
+				));
 			});
 		}
 	);
