@@ -471,6 +471,9 @@ onBeforeUnmount(teardownObservers);
 	}
 
 	[data-test=kv-lightbox] > div:first-child {
+		/* No scroll shadow: the header here is only the box around the X. There is no shadow-none token. */
+		box-shadow: none !important;
+
 		@apply tw-absolute tw-top-3 tw-right-3 tw-z-1 !tw-p-0 tw-text-secondary;
 	}
 
