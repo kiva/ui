@@ -1,4 +1,5 @@
 export const NEW_USERS_CHECKOUT_EXP_KEY = 'new_users_checkout';
+export const NEW_USERS_CHECKOUT_EXP_EVENT_ACTION = 'EXP-MP-3655-Jan2027';
 
 // Provides a boolean to checkout components: true when the visitor sees the new users checkout version
 export const NEW_USERS_CHECKOUT_EXP_INJECT_KEY = 'isNewUsersCheckoutVariant';

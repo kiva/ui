@@ -392,6 +392,32 @@ describe('CheckoutPage new users checkout experiment', () => {
 		args[4](undefined);
 		expect(context.newUsersCheckoutVersion).toBe(null);
 	});
+
+	it.each([
+		['an eligible visitor on version a', { newUsersCheckoutVersion: 'a' }, 'a'],
+		['an eligible visitor on version b', { newUsersCheckoutVersion: 'b' }, 'b'],
+		['an unassigned visitor', { newUsersCheckoutVersion: 'unassigned' }, null],
+		['a visitor with no version', { newUsersCheckoutVersion: null }, null],
+		['an ineligible visitor', { newUsersCheckoutEligible: false }, null],
+		['an empty basket', { emptyBasket: true }, null],
+	])('reports the exposure version for %s', (label, overrides, expected) => {
+		const context = {
+			newUsersCheckoutEligible: true, newUsersCheckoutVersion: 'b', emptyBasket: false, ...overrides,
+		};
+		expect(CheckoutPage.computed.newUsersCheckoutExposureVersion.call(context)).toBe(expected);
+	});
+
+	it('tracks exposure once when the exposure version becomes known', () => {
+		const context = { $kvTrackEvent: vi.fn(), newUsersCheckoutExposureTracked: false };
+		const { newUsersCheckoutExposureVersion: onChange } = CheckoutPage.watch;
+
+		onChange.call(context, null);
+		onChange.call(context, 'b');
+		onChange.call(context, 'b');
+
+		expect(context.$kvTrackEvent).toHaveBeenCalledTimes(1);
+		expect(context.$kvTrackEvent).toHaveBeenCalledWith('basket', 'EXP-MP-3655-Jan2027', 'b');
+	});
 });
 
 describe('CheckoutPage apollo preFetch', () => {

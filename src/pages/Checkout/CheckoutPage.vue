@@ -395,6 +395,7 @@ import getCheckoutAlmostFundedRecommendationQuery from '#src/graphql/query/check
 import { initializeExperiment } from '#src/util/experiment/experimentUtils';
 import {
 	NEW_USERS_CHECKOUT_EXP_KEY,
+	NEW_USERS_CHECKOUT_EXP_EVENT_ACTION,
 	NEW_USERS_CHECKOUT_EXP_INJECT_KEY,
 	isNewUsersCheckoutEligible,
 } from '#src/util/newUsersCheckoutExp';
@@ -562,6 +563,7 @@ export default {
 			mdiGiftOutline,
 			banditUpsellVersion: undefined,
 			banditUpsellExposureTracked: false,
+			newUsersCheckoutExposureTracked: false,
 			isKivaCreditReplacementExpEnabled: false,
 			enableAdminRewardTipFlag: false,
 			stopHidingTip: false,
@@ -794,6 +796,12 @@ export default {
 		isUpsellShown(shown) {
 			if (shown) this.trackBanditUpsellExposure();
 		},
+		// Fire once per page load, when both eligibility and version are known
+		newUsersCheckoutExposureVersion(version) {
+			if (!version || this.newUsersCheckoutExposureTracked) return;
+			this.newUsersCheckoutExposureTracked = true;
+			this.$kvTrackEvent('basket', NEW_USERS_CHECKOUT_EXP_EVENT_ACTION, version);
+		},
 	},
 	async mounted() {
 		// update current time every second for reactivity
@@ -831,6 +839,13 @@ export default {
 	computed: {
 		isNewUsersCheckoutVariant() {
 			return this.newUsersCheckoutEligible && this.newUsersCheckoutVersion === 'b';
+		},
+		newUsersCheckoutExposureVersion() {
+			const version = this.newUsersCheckoutVersion;
+			if (!this.newUsersCheckoutEligible || this.emptyBasket || (version !== 'a' && version !== 'b')) {
+				return null;
+			}
+			return version;
 		},
 		isUpsellUnder100() {
 			const loanAmount = this.upsellLoan?.loanAmount ?? 0;
@@ -1579,7 +1594,7 @@ export default {
 				});
 		},
 		initializeNewUsersCheckoutExperiment() {
-			// Assignment only; exposure is tracked separately
+			// Assignment only; exposure is tracked for eligible visitors
 			initializeExperiment(
 				this.cookieStore,
 				this.apollo,
