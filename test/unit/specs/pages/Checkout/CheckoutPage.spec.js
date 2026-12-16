@@ -350,6 +350,50 @@ describe('CheckoutPage initializeCustomTipDefaultExperiment', () => {
 	});
 });
 
+describe('CheckoutPage new users checkout experiment', () => {
+	beforeEach(() => {
+		initializeExperiment.mockClear();
+	});
+
+	it.each([
+		[true, 'b', true],
+		[true, 'a', false],
+		[false, 'b', false],
+	])('shows the variant when eligible is %s and version is %s: %s', (eligible, version, expected) => {
+		const context = { newUsersCheckoutEligible: eligible, newUsersCheckoutVersion: version };
+		expect(CheckoutPage.computed.isNewUsersCheckoutVariant.call(context)).toBe(expected);
+	});
+
+	it.each([
+		['a logged in user with no loans', { my: { userAccount: { id: 1 }, loans: { totalCount: 0 } } }, true],
+		['a logged in user with loans', { my: { userAccount: { id: 1 }, loans: { totalCount: 2 } } }, false],
+	])('stores eligibility from the checkout query for %s', (label, data, expected) => {
+		const context = { disableGuestCheckout: vi.fn(), newUsersCheckoutEligible: !expected };
+
+		CheckoutPage.apollo.result.call(context, { data: { ...data, hasEverLoggedIn: true } });
+
+		expect(context.newUsersCheckoutEligible).toBe(expected);
+	});
+
+	it('assigns the experiment without exposure tracking args', () => {
+		const context = {
+			cookieStore: {}, apollo: {}, $route: {}, newUsersCheckoutVersion: null
+		};
+
+		CheckoutPage.methods.initializeNewUsersCheckoutExperiment.call(context);
+
+		expect(initializeExperiment).toHaveBeenCalledTimes(1);
+		const args = initializeExperiment.mock.calls[0];
+		expect(args[3]).toBe('new_users_checkout');
+		expect(args[5]).toBeUndefined();
+
+		args[4]('b');
+		expect(context.newUsersCheckoutVersion).toBe('b');
+		args[4](undefined);
+		expect(context.newUsersCheckoutVersion).toBe(null);
+	});
+});
+
 describe('CheckoutPage apollo preFetch', () => {
 	it('prefetches the custom tip default experiment assignment during SSR', async () => {
 		const client = {
@@ -361,6 +405,19 @@ describe('CheckoutPage apollo preFetch', () => {
 
 		expect(client.query).toHaveBeenCalledWith(
 			expect.objectContaining({ variables: { id: 'custom_tip_default' } })
+		);
+	});
+
+	it('prefetches the new users checkout experiment assignment during SSR', async () => {
+		const client = {
+			mutate: vi.fn().mockResolvedValue({}),
+			query: vi.fn().mockResolvedValue({ data: {} }),
+		};
+
+		await CheckoutPage.apollo.preFetch(CheckoutPage.apollo, client);
+
+		expect(client.query).toHaveBeenCalledWith(
+			expect.objectContaining({ variables: { id: 'new_users_checkout' } })
 		);
 	});
 
@@ -379,6 +436,17 @@ describe('CheckoutPage apollo preFetch', () => {
 });
 
 describe('CheckoutPage provide', () => {
+	it('provides isNewUsersCheckoutVariant as a reactive computed', () => {
+		const context = reactive({ isNewUsersCheckoutVariant: false });
+
+		const provided = CheckoutPage.provide.call(context);
+
+		expect(provided.isNewUsersCheckoutVariant.value).toBe(false);
+
+		context.isNewUsersCheckoutVariant = true;
+		expect(provided.isNewUsersCheckoutVariant.value).toBe(true);
+	});
+
 	it('provides customTipDefaultVersion as a reactive computed', () => {
 		const context = reactive({ customTipDefaultVersion: null });
 

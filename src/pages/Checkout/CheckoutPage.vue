@@ -393,6 +393,11 @@ import { fetchPostCheckoutAchievements } from '#src/util/myKivaUtils';
 import postCheckoutAchievementsQuery from '#src/graphql/query/postCheckoutAchievements.graphql';
 import getCheckoutAlmostFundedRecommendationQuery from '#src/graphql/query/checkout/getCheckoutAlmostFundedRecommendation.graphql'; // eslint-disable-line max-len
 import { initializeExperiment } from '#src/util/experiment/experimentUtils';
+import {
+	NEW_USERS_CHECKOUT_EXP_KEY,
+	NEW_USERS_CHECKOUT_EXP_INJECT_KEY,
+	isNewUsersCheckoutEligible,
+} from '#src/util/newUsersCheckoutExp';
 import { mdiGiftOutline } from '@mdi/js';
 import {
 	clearPromoCreditBannerCookie,
@@ -423,6 +428,7 @@ const PREFETCH_EXPERIMENT_IDS = [
 	KIVA_CREDIT_REPLACEMENT_EXP_KEY,
 	CUSTOM_TIP_DEFAULT_EXP_KEY,
 	CHECKOUT_TIP_COPY_EXP_KEY,
+	NEW_USERS_CHECKOUT_EXP_KEY,
 	BANDIT_UPSELL_EXP_KEY,
 ];
 
@@ -494,6 +500,7 @@ export default {
 			tipFromBalanceVersion: computed(() => this.tipFromBalanceVersion),
 			tipToggleBasketState: computed(() => this.tipToggleBasketState),
 			tipFromBalanceEligible: computed(() => this.showTipFromBalanceVariant),
+			[NEW_USERS_CHECKOUT_EXP_INJECT_KEY]: computed(() => this.isNewUsersCheckoutVariant),
 			compactItemTitles: true,
 		};
 	},
@@ -559,6 +566,8 @@ export default {
 			enableAdminRewardTipFlag: false,
 			stopHidingTip: false,
 			customTipDefaultVersion: null,
+			newUsersCheckoutVersion: null,
+			newUsersCheckoutEligible: false,
 			tipFromBalanceVersion: null,
 			applyKivaCreditToDonation: null,
 			basketId: null,
@@ -622,6 +631,7 @@ export default {
 			this.lifetimeDeposits = numeral(_get(data, 'my.lendingStats.totalAmountDeposited') ?? 0).value();
 			this.hasEverLoggedIn = _get(data, 'hasEverLoggedIn', false);
 			this.lenderTotalLoans = data?.my?.loans?.totalCount ?? 0;
+			this.newUsersCheckoutEligible = isNewUsersCheckoutEligible(data);
 			// basket data
 			this.totals = _get(data, 'shop.basket.totals') || {};
 			this.loans = _filter(_get(data, 'shop.basket.items.values'), { __typename: 'LoanReservation' });
@@ -768,6 +778,7 @@ export default {
 		);
 
 		this.initializeCustomTipDefaultExperiment();
+		this.initializeNewUsersCheckoutExperiment();
 	},
 	watch: {
 		applyKivaCreditToDonation: 'resetTipPreferenceOutsideVariant',
@@ -818,6 +829,9 @@ export default {
 		this.getPromoInformationFromBasket();
 	},
 	computed: {
+		isNewUsersCheckoutVariant() {
+			return this.newUsersCheckoutEligible && this.newUsersCheckoutVersion === 'b';
+		},
 		isUpsellUnder100() {
 			const loanAmount = this.upsellLoan?.loanAmount ?? 0;
 			const fundedAmount = this.upsellLoan?.loanFundraisingInfo?.fundedAmount ?? 0;
@@ -1563,6 +1577,18 @@ export default {
 					this.setUpdatingTotals(false);
 					logReadQueryError(error, 'CheckoutPage ensureTipDonationExists');
 				});
+		},
+		initializeNewUsersCheckoutExperiment() {
+			// Assignment only; exposure is tracked separately
+			initializeExperiment(
+				this.cookieStore,
+				this.apollo,
+				this.$route,
+				NEW_USERS_CHECKOUT_EXP_KEY,
+				version => {
+					this.newUsersCheckoutVersion = version ?? null;
+				},
+			);
 		},
 		initializeCustomTipDefaultExperiment() {
 			// Assignment only; exposure is tracked separately when the tip modal is viewed
