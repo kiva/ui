@@ -19,6 +19,7 @@
 			:should-render-featured-slot="shouldRenderFeaturedSlot"
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="holidayFundraiserCardEnabled"
+			:parents-entrypoint-enabled="parentsEntrypointEnabled"
 		/>
 		<my-kiva-page-content
 			v-else
@@ -43,6 +44,7 @@
 			:should-render-featured-slot="shouldRenderFeaturedSlot"
 			:show-co-recovery-fund-card="showCoRecoveryFundCard"
 			:show-holiday-fundraiser-card="holidayFundraiserCardEnabled"
+			:parents-entrypoint-enabled="parentsEntrypointEnabled"
 		/>
 		<GoalRenewalToast ref="goalRenewalToast" />
 	</www-page>
@@ -74,6 +76,7 @@ import {
 } from '#src/util/goalSignupCopyVariant';
 import { readBoolSetting, readDateSetting } from '#src/util/settingsUtils';
 import useGoalData from '#src/composables/useGoalData';
+import { GOAL_RECAP_DEEP_LINK, preFetchGoalInReview } from '#src/composables/useGoalInReview';
 import { shouldHideGoalSignup } from '#src/util/goalInReview';
 import useGoalNow from '#src/composables/useGoalNow';
 import { getCurrentGoalYear } from '#src/util/goalDate';
@@ -88,6 +91,7 @@ import useBadgeData, {
 } from '#src/composables/useBadgeData';
 import { inject, provide } from 'vue';
 import { getContentfulEntries } from '#src/util/contentfulUtils';
+import { PARENTS_ENTRYPOINT_EXP_KEY } from '#src/util/parentsEntrypointExp';
 
 const GOALS_ROW_EXP_KEY = 'mykiva_goals_row';
 const FUNDRAISERS_ROW_EXP_KEY = 'mykiva_fundraisers_row';
@@ -161,6 +165,7 @@ export default {
 			goalsRowEnabled: false,
 			fundraisersRowEnabled: false,
 			holidayFundraiserCardEnabled: false,
+			parentsEntrypointEnabled: false,
 			shouldRenderFeaturedSlot: true,
 		};
 	},
@@ -231,7 +236,9 @@ export default {
 				// Prefetch user preferences so MyKivaFeaturedSlot can decide
 				// synchronously whether to mount
 				// If Goal is completed-and-viewed, slot stays hidden
-				client.query({ query: useGoalDataQuery }),
+				route?.query?.goTo === GOAL_RECAP_DEEP_LINK
+					? preFetchGoalInReview(client, Number(route.query.recapYear) || goalYear)
+					: client.query({ query: useGoalDataQuery }),
 				client.query({
 					query: userAchievementProgressQuery,
 					variables: {
@@ -270,6 +277,10 @@ export default {
 				client.query({
 					query: experimentAssignmentQuery,
 					variables: { id: HOLIDAY_FUNDRAISER_CARD_EXP_KEY },
+				}),
+				client.query({
+					query: experimentAssignmentQuery,
+					variables: { id: PARENTS_ENTRYPOINT_EXP_KEY },
 				}),
 				client.query({
 					query: experimentAssignmentQuery,
@@ -516,6 +527,17 @@ export default {
 			'EXP-CIT-5522-Nov2026'
 		);
 
+		// No tracking here: the header reports this exposure on every page, MyKiva included
+		initializeExperiment(
+			this.cookieStore,
+			this.apollo,
+			this.$route,
+			PARENTS_ENTRYPOINT_EXP_KEY,
+			version => {
+				this.parentsEntrypointEnabled = version === 'b';
+			},
+		);
+
 		this.setupGoalDefaultCategoryExpIfShown();
 		try {
 			const stats = this.apollo.readQuery({
@@ -566,7 +588,7 @@ export default {
 				this.$refs.goalRenewalToast?.show(
 					'<strong class="tw-block tw-mb-0.5">It\'s time for a new goal!</strong>'
 					+ `Your ${this.lastGoalYear} goal is complete. `
-					+ `Set one for ${this.goalYear} to keep your impact growing.`,
+					+ `Set one for ${this.goalYear} to keep growing your impact.`,
 				);
 			}
 

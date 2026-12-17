@@ -1,10 +1,10 @@
 <template>
 	<div
 		class="tw-rounded tw-bg-secondary tw-relative tw-p-4
-			md:tw-px-1 md:tw-py-3 md:tw-flex md:tw-flex-col md:tw-justify-center"
+			md:tw-pl-2 md:tw-pr-1 md:tw-py-3 md:tw-flex md:tw-flex-col md:tw-justify-center"
 	>
 		<button
-			class="tw-hidden md:tw-block tw-absolute tw-top-1 tw-right-1"
+			class="tw-hidden md:tw-block tw-absolute tw-top-1 tw-right-1 tw-text-secondary"
 			@click="closeUpsellModule(amountLeft)"
 		>
 			<kv-material-icon
@@ -14,6 +14,7 @@
 		</button>
 		<div class="tw-w-full tw-text-right tw-h-3 md:tw-hidden">
 			<button
+				class="tw-text-secondary"
 				@click="closeUpsellModule(amountLeft)"
 			>
 				<kv-material-icon

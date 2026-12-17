@@ -50,6 +50,10 @@ vi.mock('@kiva/kv-components', () => ({
 			</div>
 		`,
 	},
+	KvLoadingPlaceholder: {
+		name: 'KvLoadingPlaceholder',
+		template: '<div></div>',
+	},
 	KvMaterialIcon: {
 		name: 'KvMaterialIcon',
 		props: ['icon'],
@@ -450,6 +454,54 @@ describe('GoalInReviewModal', () => {
 
 		await waitFor(() => {
 			expect(trackEvent).toHaveBeenCalledWith('portfolio', 'view', 'goal-in-review', 'screen-1');
+		});
+	});
+
+	describe('while the recap is loading', () => {
+		const renderLoading = trackEvent => render(GoalInReviewModal, {
+			global: {
+				...globalWithAppConfig,
+				provide: { ...globalOptions.provide, $kvTrackEvent: trackEvent },
+			},
+			props: { show: true, loading: true, data: null },
+		});
+
+		it('shows placeholders, then the slides once the recap has loaded', async () => {
+			const {
+				findByTestId, findByText, queryByTestId, rerender
+			} = renderLoading(vi.fn());
+
+			await findByTestId('goal-in-review-loading');
+			expect(queryByTestId('goal-in-review-headline')).toBeNull();
+
+			await rerender({ loading: false, data: { year: 2026 } });
+
+			await findByText('Your 2026 impact goal recap');
+			expect(queryByTestId('goal-in-review-loading')).toBeNull();
+		});
+
+		it('counts the opening screen only once the slides show', async () => {
+			const trackEvent = vi.fn();
+			const { findByTestId, rerender } = renderLoading(trackEvent);
+
+			await findByTestId('goal-in-review-loading');
+			expect(trackEvent).not.toHaveBeenCalledWith('portfolio', 'view', 'goal-in-review', 'screen-1');
+
+			await rerender({ loading: false, data: { year: 2026 } });
+
+			await waitFor(() => {
+				expect(trackEvent).toHaveBeenCalledWith('portfolio', 'view', 'goal-in-review', 'screen-1');
+			});
+		});
+
+		it('does not count a close before the recap was shown', async () => {
+			const trackEvent = vi.fn();
+			const { findByTestId, getByRole } = renderLoading(trackEvent);
+
+			await findByTestId('goal-in-review-loading');
+			await fireEvent.click(getByRole('button', { name: 'Close' }));
+
+			expect(trackEvent).not.toHaveBeenCalledWith('portfolio', 'click', 'goal-in-review-close');
 		});
 	});
 

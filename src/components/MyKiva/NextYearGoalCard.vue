@@ -10,15 +10,20 @@
 			<kv-loading-placeholder class="!tw-h-6 tw-mb-1" />
 		</div>
 		<template v-else>
-			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-items-center tw-justify-between">
-				<h3 class="tw-text-title tw-text-center" v-html="title"></h3>
-				<div class="tw-text-center">
+			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-gap-2">
+				<div
+					class="next-year-goal-card__panel tw-flex tw-justify-center tw-items-center tw-py-1 tw-rounded-md
+						tw-bg-secondary tw-flex-1"
+				>
+					<GoalIllustration
+						aria-hidden="true"
+						class="next-year-goal-card__illustration tw-w-1/2 tw-h-auto"
+					/>
+				</div>
+				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center">
+					<h3 class="tw-text-title" v-html="title"></h3>
 					<p v-html="subtitle"></p>
 				</div>
-				<img
-					:src="HandsPlant"
-					class="tw-my-2 md:tw-my-4 tw-w-14"
-				>
 				<KvButton
 					class="tw-w-full"
 					v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
@@ -63,7 +68,7 @@ import { useRouter } from 'vue-router';
 import confetti from 'canvas-confetti';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
-import HandsPlant from '#src/assets/images/thanks-page/hands-plant-v3.png';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const props = defineProps({
 	userGoal: {
@@ -212,6 +217,16 @@ onMounted(showCompletedGoalConfetti);
 </script>
 
 <style lang="postcss" scoped>
+/* The globe's top edge stays at the panel's vertical middle whatever the panel height (136.5px = half the globe). */
+.next-year-goal-card__panel {
+	background-image:
+		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
+		url('/src/assets/images/goals/goal-signup-texture.webp');
+	background-repeat: no-repeat, repeat;
+	background-position: center calc(50% + 136.5px), 0 0;
+	background-size: 273px auto, 400px auto;
+}
+
 .card-container {
 	min-height: 300px;
 

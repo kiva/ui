@@ -558,6 +558,11 @@ watch(show, async newVal => {
 		}
 	}
 
+	[data-test=kv-lightbox] > div:first-child > button,
+	[data-testid=kv-lightbox] > div:first-child > button {
+		@apply tw-relative tw-z-1;
+	}
+
 	#kvLightboxBody {
 		@apply lg:!tw-px-4 lg:!tw-pt-0 lg:!tw-pb-2;
 
@@ -580,6 +585,10 @@ watch(show, async newVal => {
 			margin-top: 0;
 			margin-bottom: 0.25rem;
 		}
+	}
+
+	.goal-selector__title + .goal-selector__options {
+		@apply tw-mt-3 lg:tw-mt-4.5;
 	}
 
 	.goal-selector__options > div {

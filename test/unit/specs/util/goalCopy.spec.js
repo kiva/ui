@@ -162,6 +162,11 @@ describe('goalCopy', () => {
 			expect(stripHtml(goalCopy.titleLastYearForCategory(1, 'support-all', 'Choose as I go')))
 				.toBe('Last year, you helped 1 person shape their future');
 		});
+
+		it('uses singular copy for 1 loan to Women', () => {
+			expect(stripHtml(goalCopy.titleLastYearForCategory(1, 'womens-equality', 'Women')))
+				.toBe('Last year, you helped 1 woman shape her future');
+		});
 	});
 
 	describe('titleGoalSignupLastYear', () => {
@@ -297,11 +302,11 @@ describe('goalCopy', () => {
 
 	describe('year-dependent strings', () => {
 		it('buttonSetGoal names the year it is given', () => {
-			expect(goalCopy.buttonSetGoal(GOAL_YEAR)).toBe(`Set ${GOAL_YEAR} goal`);
+			expect(goalCopy.buttonSetGoal(GOAL_YEAR)).toBe(`Set my ${GOAL_YEAR} goal`);
 		});
 
 		it('buttonUpdateGoal names the year it is given', () => {
-			expect(goalCopy.buttonUpdateGoal(GOAL_YEAR)).toBe(`Update ${GOAL_YEAR} goal`);
+			expect(goalCopy.buttonUpdateGoal(GOAL_YEAR)).toBe(`Update my ${GOAL_YEAR} goal`);
 		});
 
 		it('ringTitleSupportAllCard names the year it is given', () => {

@@ -1,84 +1,127 @@
 <template>
-	<www-page main-class="tw-bg-secondary tw-pb-3">
+	<www-page main-class="tw-bg-secondary tw-pb-5">
 		<template #secondary>
 			<the-my-kiva-secondary-menu />
 		</template>
 		<kv-page-container>
 			<kv-grid class="tw-grid-cols-12 tw--mx-2.5 md:tw-mx-0">
 				<the-portfolio-tertiary-menu class="tw-pt-2 tw-col-span-3 tw-hidden md:tw-block" />
-				<div class="tw-col-span-12 md:tw-col-span-9 tw-pt-1.5 md:tw-pt-3">
-					<div class="tw-rounded-none md:tw-rounded-t tw-py-3 md:tw-pb-0 tw-px-2 md:tw-px-3 md:tw-bg-primary">
-						<div class="md:tw-flex md:tw-items-baseline md:tw-justify-between">
-							<h1>
-								My loans
-							</h1>
-							<div
-								v-if="!showFirstLoanCta"
-								class="tw-hidden md:tw-flex tw-justify-end tw-text-tertiary tw-text-small tw-min-h-2.5"
-							>
-								<span v-if="lastUpdated">*Updated as of {{ lastUpdated }}</span>
-								<kv-loading-placeholder
-									v-else-if="!statsLoaded"
-									class="tw-self-center"
-									style="width: 11rem; height: 0.875rem;"
-								/>
-							</div>
-						</div>
+				<div class="tw-col-span-12 md:tw-col-span-9 tw-min-w-0 tw-pt-1.5 md:tw-pt-3">
+					<div
+						v-if="showFirstLoanCta"
+						class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3"
+					>
+						<h1 class="tw-mb-3 lg:tw-mb-1">
+							My loans
+						</h1>
+						<loans-first-loan-cta />
 					</div>
-					<div class="tw-rounded-none md:tw-rounded-b tw-py-3 lg:tw-pt-1 tw-px-2 md:tw-px-3 tw-bg-primary">
-						<loans-first-loan-cta v-if="showFirstLoanCta" />
-						<template v-else>
-							<div
-								class="md:tw-hidden tw-flex tw-justify-end tw-text-tertiary tw-text-small tw-min-h-2.5
-									tw-mb-0.5"
+					<kv-tabs v-else class="loans-tabs" @tab-changed="handleTabChanged">
+						<template #tabNav>
+							<kv-tab
+								for-panel="loan-stats"
+								:selected="initialTab === 'stats'"
+								class="tw-ml-2 md:tw-ml-0"
+								v-kv-track-event="['portfolio', 'click', 'loan-stats-tab']"
 							>
-								<span v-if="lastUpdated">*Updated as of {{ lastUpdated }}</span>
-								<kv-loading-placeholder
-									v-else-if="!statsLoaded"
-									class="tw-self-center"
-									style="width: 11rem; height: 0.875rem;"
-								/>
-							</div>
-							<loan-stats-table @updated-as-of="handleUpdatedAsOf" />
+								Loan stats
+							</kv-tab>
+							<kv-tab
+								for-panel="loan-list"
+								:selected="initialTab === 'list'"
+								v-kv-track-event="['portfolio', 'click', 'loan-list-tab']"
+							>
+								Loan list
+							</kv-tab>
 						</template>
-					</div>
-				</div>
-				<div
-					v-if="!showFirstLoanCta"
-					class="tw-col-span-12 md:tw-col-span-9 md:tw-col-start-4 tw-min-w-0 tw-rounded-none
-						md:tw-rounded tw-py-3 tw-px-2 md:tw-px-3 md:tw-bg-primary"
-				>
-					<loan-filter-bar
-						:countries="filterOptions.countries"
-						:filters="loanState.filters"
-						:keyword-search="loanState.keywordSearch"
-						:partners="filterOptions.partners"
-						:total-loans="totalLoans"
-						@filters-changed="handleFiltersChanged"
-					/>
-					<div>
-						<loan-list
-							ref="loanList"
-							:loans="loans"
-							:loading="loading"
-							:has-error="loadError"
-							:lending-teams="lendingTeams"
-							:reassigning-loan-ids="reassigningLoanIds"
-							:reassign-nonce="reassignNonce"
-							@reassign-team="handleReassignTeam"
-						/>
-					</div>
-					<kv-pagination
-						v-if="showPagination"
-						class="tw-mt-3"
-						:class="{ 'tw-pointer-events-none tw-opacity-low': loading }"
-						:limit="loanState.limit"
-						:offset="loanState.offset"
-						:aria-disabled="loading ? 'true' : undefined"
-						:scroll-to-top="false"
-						:total="totalLoans"
-						@page-changed="handlePageChange"
-					/>
+						<template #tabPanels>
+							<div
+								v-if="!isMounted"
+								data-testid="loans-tab-placeholder"
+								class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3"
+							>
+								<kv-loading-placeholder style="width: 9rem; height: 2rem;" />
+								<kv-loading-placeholder
+									v-for="row in 4"
+									:key="row"
+									class="tw-mt-2"
+									style="height: 1.25rem;"
+								/>
+							</div>
+							<kv-tab-panel id="loan-stats">
+								<div class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3">
+									<div
+										class="tw-mb-3 lg:tw-mb-1 md:tw-flex md:tw-items-baseline md:tw-justify-between"
+									>
+										<h1>
+											My loans
+										</h1>
+										<div
+											class="tw-hidden md:tw-flex tw-justify-end tw-text-tertiary tw-text-small
+												tw-min-h-2.5"
+										>
+											<span v-if="lastUpdated">*Updated as of {{ lastUpdated }}</span>
+											<kv-loading-placeholder
+												v-else-if="!statsLoaded"
+												class="tw-self-center"
+												style="width: 11rem; height: 0.875rem;"
+											/>
+										</div>
+									</div>
+									<div
+										class="md:tw-hidden tw-flex tw-justify-end tw-text-tertiary tw-text-small
+											tw-min-h-2.5 tw-mb-0.5"
+									>
+										<span v-if="lastUpdated">*Updated as of {{ lastUpdated }}</span>
+										<kv-loading-placeholder
+											v-else-if="!statsLoaded"
+											class="tw-self-center"
+											style="width: 11rem; height: 0.875rem;"
+										/>
+									</div>
+									<loan-stats-table @updated-as-of="handleUpdatedAsOf" />
+								</div>
+							</kv-tab-panel>
+							<kv-tab-panel id="loan-list">
+								<div class="tw-rounded-none md:tw-rounded tw-bg-primary tw-py-3 tw-px-2 md:tw-px-3">
+									<h1 class="tw-mb-3 lg:tw-mb-1">
+										My loans
+									</h1>
+									<loan-filter-bar
+										:countries="filterOptions.countries"
+										:filters="loanState.filters"
+										:keyword-search="loanState.keywordSearch"
+										:partners="filterOptions.partners"
+										:total-loans="totalLoans"
+										@filters-changed="handleFiltersChanged"
+									/>
+									<div>
+										<loan-list
+											ref="loanList"
+											:loans="loans"
+											:loading="loading"
+											:has-error="loadError"
+											:lending-teams="lendingTeams"
+											:reassigning-loan-ids="reassigningLoanIds"
+											:reassign-nonce="reassignNonce"
+											@reassign-team="handleReassignTeam"
+										/>
+									</div>
+									<kv-pagination
+										v-if="showPagination"
+										class="tw-mt-3"
+										:class="{ 'tw-pointer-events-none tw-opacity-low': loading }"
+										:limit="loanState.limit"
+										:offset="loanState.offset"
+										:aria-disabled="loading ? 'true' : undefined"
+										:scroll-to-top="false"
+										:total="totalLoans"
+										@page-changed="handlePageChange"
+									/>
+								</div>
+							</kv-tab-panel>
+						</template>
+					</kv-tabs>
 				</div>
 			</kv-grid>
 		</kv-page-container>
@@ -90,7 +133,7 @@ import WwwPage from '#src/components/WwwFrame/WwwPage';
 import TheMyKivaSecondaryMenu from '#src/components/WwwFrame/Menus/TheMyKivaSecondaryMenu';
 import ThePortfolioTertiaryMenu from '#src/components/WwwFrame/Menus/ThePortfolioTertiaryMenu';
 import {
-	KvPageContainer, KvGrid, KvPagination, KvLoadingPlaceholder
+	KvPageContainer, KvGrid, KvPagination, KvLoadingPlaceholder, KvTabs, KvTab, KvTabPanel
 } from '@kiva/kv-components';
 
 import logFormatter from '#src/util/logFormatter';
@@ -102,6 +145,8 @@ import myLoansQuery from '#src/graphql/query/portfolio/myLoans.graphql';
 import reassignLoanTeamMutation from '#src/graphql/mutation/reassignLoanTeam.graphql';
 
 const PAGE_LIMIT = 20;
+const LOANS_TABS = ['stats', 'list'];
+const DEFAULT_TAB = 'stats';
 
 const sortByName = values => [...(values || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
@@ -121,6 +166,9 @@ export default {
 		KvPageContainer,
 		KvPagination,
 		KvLoadingPlaceholder,
+		KvTabs,
+		KvTab,
+		KvTabPanel,
 		LoanStatsTable,
 		LoanFilterBar,
 		LoanList,
@@ -128,6 +176,8 @@ export default {
 	},
 	data() {
 		return {
+			initialTab: LOANS_TABS.includes(this.$route.query.tab) ? this.$route.query.tab : DEFAULT_TAB,
+			isMounted: false,
 			lastUpdated: '',
 			// Set once the stats table has reported its updated-as-of (with or without a value), so
 			// the "Updated as of" line shows a loading placeholder only while stats are in flight
@@ -183,9 +233,20 @@ export default {
 		},
 	},
 	mounted() {
+		this.isMounted = true;
 		this.fetchLoans();
 	},
 	methods: {
+		handleTabChanged(index) {
+			// KvTabs emits for the selected tab during its own mount, which runs before this page's mounted()
+			if (!this.isMounted) {
+				return;
+			}
+			const url = new URL(window.location.href);
+			url.searchParams.set('tab', LOANS_TABS[index]);
+			const path = `${url.pathname}${url.search}${url.hash}`;
+			window.history.replaceState({ ...window.history.state, current: path }, '', path);
+		},
 		buildLoanQueryVariables() {
 			const variables = {
 				offset: this.loanState.offset,
@@ -360,3 +421,9 @@ export default {
 	}
 };
 </script>
+
+<style lang="postcss" scoped>
+.loans-tabs :deep([role=tablist]) {
+	@apply tw-mb-2;
+}
+</style>

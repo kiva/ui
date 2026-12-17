@@ -51,6 +51,7 @@
 				:goal-in-review-in-progress-start="goalInReviewInProgressStart"
 				:show-co-recovery-fund-card="showCoRecoveryFundCard"
 				:show-holiday-fundraiser-card="showHolidayFundraiserCard"
+				:parents-entrypoint-enabled="parentsEntrypointEnabled"
 				:basket-items="basketItems"
 				:is-adding="isAdding"
 				@add-to-basket="addGoalRecommendedLoanToBasket"
@@ -210,6 +211,7 @@
 		:show="showGoalInReviewModal"
 		:data="goalInReviewData"
 		:feedback-submitted="goalInReviewFeedbackSubmitted"
+		:loading="goalInReviewLoading"
 		@close="closeGoalInReviewModal"
 		@goal-recap-back-to-kiva="closeGoalInReviewModal"
 		@feedback-submitted="handleGoalInReviewFeedbackSubmitted"
@@ -391,6 +393,10 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		parentsEntrypointEnabled: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	setup() {
 		const apollo = inject('apollo');
@@ -456,6 +462,8 @@ export default {
 			updatesOffset: 3,
 			tooltipVisible: false,
 			showGoalInReviewModal: false,
+			goalInReviewLoading: false,
+			goalRecapRequestId: 0,
 			goalInReviewFeedbackSubmitted: false,
 			mdiInformationOutline,
 		};
@@ -805,15 +813,31 @@ export default {
 			if (!this.goalInReviewEnable) {
 				return;
 			}
-			const goalInReview = await this.loadGoalInReview({ year });
-			if (!goalInReview?.isEligible) {
+			// First open reads fresh to catch feedback sent from another tab; a reopen reads the cache.
+			const reopening = this.hasOpenedRecap(year);
+			this.goalRecapRequestId += 1;
+			const requestId = this.goalRecapRequestId;
+			if (!reopening) {
+				this.goalInReviewLoading = true;
+				this.showGoalInReviewModal = true;
+			}
+			// A load that throws is handled like a recap with nothing to show.
+			const [goalInReview] = await Promise.all([
+				this.loadGoalInReview({ year }),
+				this.loadGoalPreferences(reopening ? 'cache-first' : 'network-only'),
+			]).catch(() => []);
+			// The lender closed the recap, or asked for another year, while this one loaded.
+			if (requestId !== this.goalRecapRequestId || (!reopening && !this.showGoalInReviewModal)) {
 				return;
 			}
-			// First open reads fresh to catch feedback sent from another tab; a reopen reads the cache.
-			const reopening = this.hasOpenedRecap(goalInReview.year);
-			await this.loadGoalPreferences(reopening ? 'cache-first' : 'network-only');
+			if (!goalInReview?.isEligible) {
+				this.closeGoalInReviewModal();
+				this.$showTipMsg('We couldn\'t load your goal recap. Please try again.', 'error');
+				return;
+			}
 			this.goalInReviewFeedbackSubmitted = this.hasSubmittedGoalFeedbackForYear(goalInReview.year);
-			await this.markRecapViewed(goalInReview.year);
+			this.markRecapViewed(goalInReview.year);
+			this.goalInReviewLoading = false;
 			this.showGoalInReviewModal = true;
 		},
 		async handleGoToDeepLink(sectionId) {
@@ -822,12 +846,17 @@ export default {
 					return;
 				}
 				const recapYear = Number(this.$route?.query?.recapYear) || null;
-				const goalInReview = await this.loadGoalInReview(recapYear ? { year: recapYear } : {});
+				// MyKivaPage prefetches the recap for this link.
+				const recapOptions = recapYear ? { year: recapYear } : {};
+				let goalInReview = await this.loadGoalInReview({ ...recapOptions, fetchPolicy: 'cache-first' });
+				if (!goalInReview?.isEligible) {
+					// The server can render this page without the lender's data.
+					await this.loadGoalPreferences('network-only');
+					goalInReview = await this.loadGoalInReview(recapOptions);
+				}
 				if (goalInReview?.isEligible) {
 					// Snapshot the "already submitted" flag at open time so the survey gate is
-					// evaluated per modal load, not reactively mid-session. network-only so the
-					// gate reflects a submission from another tab/device, not a stale cache.
-					await this.loadGoalPreferences('network-only');
+					// evaluated per modal load, not reactively mid-session.
 					this.goalInReviewFeedbackSubmitted = this.hasSubmittedGoalFeedbackForYear(goalInReview.year);
 					this.showGoalInReviewModal = true;
 				}
@@ -840,6 +869,7 @@ export default {
 		},
 		closeGoalInReviewModal() {
 			this.showGoalInReviewModal = false;
+			this.goalInReviewLoading = false;
 		},
 		async handleGoalInReviewFeedbackSubmitted() {
 			await this.setGoalFeedbackSubmittedPreference(this.goalInReviewData?.year);

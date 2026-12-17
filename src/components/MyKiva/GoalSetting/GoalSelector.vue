@@ -23,10 +23,10 @@
 		/>
 		<!-- Goal Selection Form (shown before goal is set) -->
 		<template v-else>
-			<img
-				:src="HandsPlant"
-				class="goal-selector__image lg:tw-mb-1 tw-w-10 lg:tw-w-12.5"
-			>
+			<GoalIllustration
+				aria-hidden="true"
+				class="goal-selector__image lg:tw-mb-1 tw-w-14 lg:tw-w-16 tw-h-auto"
+			/>
 			<KvLoadingPlaceholder
 				v-if="isLoadingData || loadingPrevSupportAllCount"
 				class="!tw-w-full !tw-h-10 !tw-rounded tw-mb-1 lg:tw-mb-0"
@@ -205,7 +205,6 @@ import {
 } from '@kiva/kv-components';
 
 import { ID_WOMENS_EQUALITY, ID_SUPPORT_ALL } from '#src/composables/useBadgeData';
-import HandsPlant from '#src/assets/images/thanks-page/hands-plant-v3.png';
 import LoanNumberSelector from '#src/components/MyKiva/GoalSetting/LoanNumberSelector';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import GoalCustomAmountInput from '#src/components/MyKiva/GoalSetting/GoalCustomAmountInput';
@@ -219,6 +218,7 @@ import {
 	GOAL_DEFAULT_CATEGORY_EXP_KEY,
 	GOAL_DEFAULT_CATEGORY_EXP_STATE,
 } from '#src/util/goalSignupCopyVariant';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 const CUSTOM_LOAN_NUMBER_INDEX = 3;
 
@@ -429,13 +429,14 @@ const defaultCategoryId = computed(() => (
 	goalDefaultCategoryExp.chooseAsIGoDefault ? ID_SUPPORT_ALL : ID_WOMENS_EQUALITY
 ));
 
+const isDefaultCategory = computed(() => props.selectedCategoryId === defaultCategoryId.value);
+
 const loadingLoanCounts = computed(() => loadingCurrentYear.value || loadingPrevSupportAllCount.value);
 
+// Off the default category, the title already asks the question
 const showLoanQuestionPrompt = computed(() => {
 	if (props.useDirectQuestionTitle) return false;
-	return goalSignupCopyVariant.value === GOAL_SIGNUP_COPY_NO_GOAL_YET
-		|| loansLastYear.value > 0
-		|| props.selectedCategoryId === defaultCategoryId.value;
+	return goalSignupCopyVariant.value === GOAL_SIGNUP_COPY_NO_GOAL_YET || isDefaultCategory.value;
 });
 
 const loanQuestionPrompt = computed(() => {
@@ -508,14 +509,9 @@ const titleText = computed(() => {
 		return goalCopy.titleNoGoalYetSelectorEntrypoint({ compactIntro: props.compactNoGoalYetTitle });
 	}
 
-	// Default title if no lending history and category is user's default category
-	if (
-		props.selectedCategoryId === defaultCategoryId.value
-		&& loansLastYear.value === 0
-	) {
-		return props.selectedCategoryId === ID_SUPPORT_ALL
-			? goalCopy.titleNoHistoryPeopleDefault()
-			: goalCopy.titleNoHistoryWomensDefault();
+	// Last year's impact only frames the suggested category
+	if (!isDefaultCategory.value) {
+		return goalCopy.titleLoanQuestionForCategory(props.selectedCategoryId, props.selectedCategoryName);
 	}
 
 	if (loansLastYear.value > 0) {
@@ -523,7 +519,9 @@ const titleText = computed(() => {
 		return goalCopy.titleLastYearForCategory(loansLastYear.value, props.selectedCategoryId, props.selectedCategoryName);
 	}
 
-	return goalCopy.titleLoanQuestionForCategory(props.selectedCategoryId, props.selectedCategoryName);
+	return props.selectedCategoryId === ID_SUPPORT_ALL
+		? goalCopy.titleNoHistoryPeopleDefault()
+		: goalCopy.titleNoHistoryWomensDefault();
 });
 
 const subtitleText = computed(() => {
@@ -809,10 +807,6 @@ watch(() => props.selectedCategoryId, async () => {
 
 .goal-selector--compact {
 	@apply lg:tw-gap-0.5;
-}
-
-.goal-selector--compact .goal-selector__image {
-	width: 4.5rem;
 }
 
 .goal-selector--compact .goal-selector__title {

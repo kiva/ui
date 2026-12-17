@@ -383,6 +383,26 @@ describe('MyKivaPage', () => {
 			expect(achievementCalls[1].variables).toMatchObject({ loanPurchasesLimit: 20 });
 		});
 
+		it('prefetches the recap of the goal when the link opens the goal recap', async () => {
+			const goal = {
+				goalName: 'goal-climate-action',
+				category: 'climate-action',
+				dateStarted: `${CURRENT_YEAR}-02-01T00:00:00.000Z`,
+				status: 'in-progress',
+			};
+			const preferences = JSON.stringify({ goals: [goal] });
+			const client = {
+				query: vi.fn().mockResolvedValue({ data: { my: { userPreferences: { preferences } } } })
+			};
+
+			await MyKivaPage.apollo.preFetch({}, client, { route: { query: { goTo: 'goal-recap' } } });
+
+			const recapCall = client.query.mock.calls
+				.map(call => call[0])
+				.find(call => call?.variables?.achievementId);
+			expect(recapCall.variables).toEqual({ achievementId: 'climate-action', year: CURRENT_YEAR });
+		});
+
 		it('prefetches the support-all yearly loan count so goal cards can server-render', async () => {
 			const client = {
 				query: vi.fn().mockResolvedValue({ data: {} })
@@ -461,6 +481,18 @@ describe('MyKivaPage', () => {
 				.filter(Boolean);
 
 			expect(experimentIds).toContain('holiday_fundraiser_card');
+		});
+
+		it('prefetches the parents entrypoint experiment assignment', async () => {
+			const client = { query: vi.fn().mockResolvedValue({ data: {} }) };
+
+			await MyKivaPage.apollo.preFetch({}, client, { route: { query: {} } });
+
+			const experimentIds = client.query.mock.calls
+				.map(call => call[0]?.variables?.id)
+				.filter(Boolean);
+
+			expect(experimentIds).toContain('parents_entrypoint');
 		});
 
 		// Regression: this was route-gated to /mykiva/next-steps, but both routes resolve to
@@ -547,13 +579,61 @@ describe('MyKivaPage', () => {
 			await MyKivaPage.mounted.call(context);
 
 			expect(context.$refs.goalRenewalToast.show).toHaveBeenCalledWith(
-				expect.stringContaining('Your 2030 goal is complete. Set one for 2031 to keep your impact growing.'),
+				expect.stringContaining('Your 2030 goal is complete. Set one for 2031 to keep growing your impact.'),
 			);
 			expect(context.loadGoalData).toHaveBeenCalledWith(expect.objectContaining({ year: 2031 }));
 		});
 	});
 
 	describe('created', () => {
+		describe('parents entrypoint experiment', () => {
+			const runCreatedWithParentsVersion = (version, initialEnabled) => {
+				const context = {
+					fetchMyKivaData: vi.fn(),
+					readTieredAchievementsFromCache: vi.fn().mockReturnValue([]),
+					applyMyKivaFreshProgress: vi.fn(),
+					hydrateGoalDataFromCache: vi.fn(),
+					setupGoalDefaultCategoryExpIfShown: vi.fn(),
+					readContentfulSlides: vi.fn().mockReturnValue([]),
+					readContentfulBadgeData: vi.fn().mockReturnValue([]),
+					parentsEntrypointEnabled: initialEnabled,
+					apollo: {
+						readFragment: vi.fn(({ id }) => (id === 'Experiment:parents_entrypoint'
+							? { id: 'parents_entrypoint', version }
+							: undefined)),
+						readQuery: vi.fn().mockReturnValue(null),
+					},
+					cookieStore: {
+						get: vi.fn().mockReturnValue(undefined),
+					},
+					$route: { query: {} },
+					$kvTrackEvent: vi.fn(),
+					goalDefaultCategoryExp: createGoalDefaultCategoryExp(),
+					...goalNowState(),
+				};
+
+				MyKivaPage.created.call(context);
+				return context;
+			};
+
+			it.each([
+				['b', true],
+				['a', false],
+			])('sets the parents entrypoint for version %s to %s', (version, enabled) => {
+				// Start opposite so the assertion proves the write
+				const context = runCreatedWithParentsVersion(version, !enabled);
+
+				expect(context.parentsEntrypointEnabled).toBe(enabled);
+			});
+
+			it('leaves exposure tracking to the header', () => {
+				const context = runCreatedWithParentsVersion('b', false);
+
+				const parentsCalls = context.$kvTrackEvent.mock.calls.filter(call => call[1] === 'EXP-MP-3640-Dec2026');
+				expect(parentsCalls).toEqual([]);
+			});
+		});
+
 		it('loads tiered achievements from cache and applies fresh progress during created', () => {
 			const heroTieredAchievements = [{ id: 'womens-equality', totalProgressToAchievement: 2 }];
 			const currentYearTieredAchievements = [{ id: 'climate-action', totalProgressToAchievement: 1 }];

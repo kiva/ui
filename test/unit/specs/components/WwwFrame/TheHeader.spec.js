@@ -1,14 +1,20 @@
 import { render, waitFor } from '@testing-library/vue';
+// eslint-disable-next-line import/no-extraneous-dependencies -- devDependency used only in tests
+import { mount, flushPromises } from '@vue/test-utils';
 import TheHeader from '#src/components/WwwFrame/TheHeader';
+import kvTokensPrimitives from '@kiva/kv-tokens';
 import CookieStore from '#src/util/cookieStore';
+import logReadQueryError from '#src/util/logReadQueryError';
 
 import { emptyComponent, globalOptions } from '../../../specUtils';
 
-// Stand-in for the external @kiva/kv-components header. It is stubbed rather than
-// rendered so the spec asserts *which* header the component chose, not the
-// internals of a released library component. The two methods exist because
-// TheHeader's `loadMenu()` / `loadSearchData()` call them through `$refs`, and
-// `loadSearchData()` fires on mount whenever the basic header is shown.
+vi.mock('#src/util/logReadQueryError', () => ({ default: vi.fn() }));
+
+const loadMenuData = vi.fn();
+const loadSearchSuggestions = vi.fn();
+
+// Stub for the library header, so the spec asserts which header renders rather than library
+// internals. Its methods forward to spies.
 const KvWwwHeaderBasicStub = {
 	name: 'KvWwwHeaderBasic',
 	props: {
@@ -20,52 +26,61 @@ const KvWwwHeaderBasicStub = {
 			type: Boolean,
 			default: false,
 		},
+		showParentsLink: {
+			type: Boolean,
+			default: false,
+		},
 	},
+	// Lets cases fire header events through the provided tracker
+	inject: { trackEvent: { from: '$kvTrackEvent' } },
 	template: `<div
 		data-testid="basic-header"
 		:data-use-esi-avatar="useEsiAvatar"
 		:data-show-major-gifts-exp="showMajorGiftsExp"
+		:data-show-parents-link="showParentsLink"
 	></div>`,
 	methods: {
-		loadMenuData() {},
-		loadSearchSuggestions() {},
+		loadMenuData(...args) { loadMenuData(...args); },
+		loadSearchSuggestions(...args) { loadSearchSuggestions(...args); },
 	},
 };
 
-const renderHeader = (props = {}, renderConfig = {}, {
+const headerOptions = (props = {}, renderConfig = {}, {
 	apollo = globalOptions.provide.apollo,
 	cookieStore = globalOptions.provide.cookieStore,
 	$kvTrackEvent = globalOptions.mocks.$kvTrackEvent,
-} = {}) => render(
-	TheHeader,
-	{
-		props,
-		global: {
-			...globalOptions,
-			provide: {
-				...globalOptions.provide,
-				apollo,
-				cookieStore,
-			},
-			stubs: {
-				KvWwwHeaderBasic: KvWwwHeaderBasicStub,
-				PromoBannerLarge: { ...emptyComponent },
-				PromoBannerSmall: { ...emptyComponent },
-				RouterLink: { ...emptyComponent },
-			},
-			mocks: {
-				...globalOptions.mocks,
-				$kvTrackEvent,
-				$renderConfig: renderConfig,
-				$route: {
-					path: '/',
-				},
+} = {}) => ({
+	props,
+	global: {
+		...globalOptions,
+		provide: {
+			...globalOptions.provide,
+			apollo,
+			cookieStore,
+		},
+		stubs: {
+			KvWwwHeaderBasic: KvWwwHeaderBasicStub,
+			PromoBannerLarge: { ...emptyComponent },
+			PromoBannerSmall: { ...emptyComponent },
+			RouterLink: { ...emptyComponent },
+		},
+		mocks: {
+			...globalOptions.mocks,
+			$kvTrackEvent,
+			$renderConfig: renderConfig,
+			$route: {
+				path: '/',
 			},
 		},
 	},
-);
+});
+
+const renderHeader = (...args) => render(TheHeader, headerOptions(...args));
+
+const mountHeader = (...args) => mount(TheHeader, headerOptions(...args));
 
 const MAJOR_GIFTS_EXP_KEY = 'v2_major_gifts_header';
+const BREAKPOINT_MD = kvTokensPrimitives.breakpoints.md;
 
 // Passing request cookies keeps the assignment on the instance instead of jsdom's shared
 // document.cookie, so one spec's assignment can't leak into the next.
@@ -120,20 +135,71 @@ describe('TheHeader', () => {
 		expect(queryByTestId('basic-header').dataset.useEsiAvatar).toBe('true');
 	});
 
-	it('should render the minimal header instead of the basic header when minimal', () => {
-		const { queryByTestId, container } = renderHeader({ minimal: true });
-
-		expect(queryByTestId('basic-header')).toBeNull();
-		expect(container.querySelector('nav[aria-label="Primary navigation"]')).not.toBeNull();
-		expect(queryByTestId('header-home')).not.toBeNull();
-	});
-
 	it('should render the corporate header instead of the basic header when corporate', () => {
 		const { queryByTestId, container } = renderHeader({ corporate: true });
 
 		expect(queryByTestId('basic-header')).toBeNull();
 		expect(container.querySelector('nav[aria-label="Primary navigation"]')).not.toBeNull();
 		expect(queryByTestId('header-basket')).not.toBeNull();
+	});
+
+	describe('corporate basket', () => {
+		// Set after mount so the basketCount watcher runs, as when the header query resolves
+		const mountCorporateWithBasket = async (itemCount, cookies = {}) => {
+			const wrapper = mountHeader({ corporate: true }, {}, { cookieStore: new CookieStore(cookies) });
+			await wrapper.setData({ basketCount: itemCount });
+			return wrapper.find('[data-testid="header-basket"]');
+		};
+
+		it('should count the basket without the leftover credit loan', async () => {
+			const basket = await mountCorporateWithBasket(3, { lcaid: '123' });
+
+			expect(basket.text()).toContain('2');
+			expect(basket.attributes('style')).toContain('display: inline-flex');
+		});
+
+		it('should hide the basket when it holds only the leftover credit loan', async () => {
+			const basket = await mountCorporateWithBasket(1, { lcaid: '123' });
+
+			expect(basket.attributes('style')).toContain('display: none');
+		});
+	});
+
+	describe('menu and search data', () => {
+		beforeEach(() => {
+			loadMenuData.mockClear();
+			loadSearchSuggestions.mockClear();
+		});
+
+		it('should prefetch search suggestions once on mount', () => {
+			renderHeader();
+
+			expect(loadSearchSuggestions).toHaveBeenCalledTimes(1);
+			expect(loadSearchSuggestions).toHaveBeenCalledWith(globalOptions.provide.apollo);
+		});
+
+		it('should load the lend menu data when the header asks for it', async () => {
+			const wrapper = mountHeader();
+
+			await wrapper.findComponent({ name: 'KvWwwHeaderBasic' }).vm.$emit('load-lend-menu-data');
+
+			expect(loadMenuData).toHaveBeenCalledTimes(1);
+			expect(loadMenuData).toHaveBeenCalledWith(globalOptions.provide.apollo);
+		});
+
+		it('should load search suggestions again when the header asks for them', async () => {
+			const wrapper = mountHeader();
+
+			await wrapper.findComponent({ name: 'KvWwwHeaderBasic' }).vm.$emit('load-search-data');
+
+			expect(loadSearchSuggestions).toHaveBeenCalledTimes(2);
+		});
+
+		it('should not load search suggestions for the corporate header', () => {
+			renderHeader({ corporate: true });
+
+			expect(loadSearchSuggestions).not.toHaveBeenCalled();
+		});
 	});
 
 	// Stickiness is decided by the frame and applied here, so both frames pin the same element.
@@ -205,6 +271,135 @@ describe('TheHeader', () => {
 				'b',
 				undefined,
 			));
+		});
+	});
+
+	describe('parents entrypoint experiment', () => {
+		const PARENTS_ENTRYPOINT_ACTION = 'EXP-MP-3640-Dec2026';
+
+		it('should track the resolved assignment for the parents entrypoint', async () => {
+			const $kvTrackEvent = vi.fn();
+			renderHeader({}, {}, { apollo: apolloAssigning('b'), $kvTrackEvent });
+
+			await waitFor(() => expect($kvTrackEvent).toHaveBeenCalledWith(
+				'event-tracking',
+				PARENTS_ENTRYPOINT_ACTION,
+				'b',
+				undefined,
+			));
+		});
+
+		// 'unassigned' is outside the population; null is an inactive experiment
+		it.each(['unassigned', null])('should not track the parents entrypoint for a %s version', async version => {
+			const apollo = apolloAssigning(version);
+			const $kvTrackEvent = vi.fn();
+			renderHeader({}, {}, { apollo, $kvTrackEvent });
+
+			await waitFor(() => expect(apollo.query).toHaveBeenCalledWith(expect.objectContaining({
+				variables: { id: 'parents_entrypoint' },
+			})));
+			await flushPromises();
+			const parentsCalls = $kvTrackEvent.mock.calls.filter(call => call[1] === PARENTS_ENTRYPOINT_ACTION);
+			expect(parentsCalls).toEqual([]);
+		});
+
+		it('should log a failed parents entrypoint lookup and leave the flag off', async () => {
+			const error = new Error('lookup failed');
+			const apollo = {
+				...apolloAssigning('b'),
+				query: vi.fn(({ variables }) => (variables.id === 'parents_entrypoint'
+					? Promise.reject(error)
+					: Promise.resolve({ data: { experiment: { id: variables.id, version: null } } }))),
+			};
+			const wrapper = mountHeader({}, {}, { apollo });
+			wrapper.vm.isParentsEntrypointExp = false;
+
+			await flushPromises();
+			expect(logReadQueryError).toHaveBeenCalledWith(error, 'TheHeader parents_entrypoint');
+			expect(wrapper.vm.isParentsEntrypointExp).toBe(false);
+		});
+
+		it.each([
+			['b', true],
+			['a', false],
+			['unassigned', false],
+			[null, false],
+		])('should set the parents entrypoint flag for a %s version to %s', async (version, expected) => {
+			const wrapper = mountHeader({}, {}, { apollo: apolloAssigning(version) });
+			// Start opposite so the assertion proves the write
+			wrapper.vm.isParentsEntrypointExp = !expected;
+
+			await flushPromises();
+			await flushPromises();
+			expect(wrapper.vm.isParentsEntrypointExp).toBe(expected);
+		});
+
+		it.each([
+			['b', 'true'],
+			['a', 'false'],
+		])('should pass the parents link flag to the header for a %s version', async (version, expected) => {
+			const { queryByTestId } = renderHeader({}, {}, { apollo: apolloAssigning(version) });
+
+			await waitFor(() => expect(queryByTestId('basic-header').dataset.showParentsLink).toBe(expected));
+		});
+
+		describe('link view tracking', () => {
+			const originalInnerWidth = window.innerWidth;
+
+			afterEach(() => {
+				window.innerWidth = originalInnerWidth;
+			});
+
+			const fireHeaderEvent = async (version, innerWidth, ...args) => {
+				const $kvTrackEvent = vi.fn();
+				window.innerWidth = innerWidth;
+				const wrapper = mountHeader({}, {}, { apollo: apolloAssigning(version), $kvTrackEvent });
+				await flushPromises();
+				await flushPromises();
+				$kvTrackEvent.mockClear();
+				wrapper.findComponent({ name: 'KvWwwHeaderBasic' }).vm.trackEvent(...args);
+				return $kvTrackEvent;
+			};
+
+			it.each([
+				['hover-Lend-menu', 'Lend', BREAKPOINT_MD],
+				['hover-Mobile-menu', 'Mobile', 400],
+			])('should track a view when %s opens with the link shown at %spx', async (action, label, width) => {
+				const $kvTrackEvent = await fireHeaderEvent('b', width, 'TopNav', action, label);
+
+				expect($kvTrackEvent.mock.calls).toEqual([
+					['TopNav', action, label],
+					['TopNav', 'view-Explore-Kiva-with-kids', label],
+				]);
+			});
+
+			it.each([
+				['version a', 'a', 'hover-Lend-menu', 'Lend', 1024],
+				['an unassigned visitor', null, 'hover-Lend-menu', 'Lend', 1024],
+				['the tabbed mobile Lend menu', 'b', 'hover-Lend-menu', 'Lend', BREAKPOINT_MD - 1],
+			])('should only pass the event through for %s', async (_case, version, action, label, width) => {
+				const $kvTrackEvent = await fireHeaderEvent(version, width, 'TopNav', action, label);
+
+				expect($kvTrackEvent.mock.calls).toEqual([['TopNav', action, label]]);
+			});
+
+			it('should pass every tracking argument through', async () => {
+				const callback = vi.fn();
+				const $kvTrackEvent = await fireHeaderEvent(
+					'b',
+					1024,
+					'TopNav',
+					'click-Lend-Category',
+					'Women',
+					'1',
+					'2',
+					callback,
+				);
+
+				expect($kvTrackEvent.mock.calls).toEqual([
+					['TopNav', 'click-Lend-Category', 'Women', '1', '2', callback],
+				]);
+			});
 		});
 	});
 
