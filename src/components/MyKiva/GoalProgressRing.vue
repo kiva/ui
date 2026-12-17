@@ -2,14 +2,14 @@
 	<div class="tw-h-full tw-flex tw-flex-col tw-justify-between" :class="containerClass">
 		<div v-if="isFeaturedVariant" class="featured-label-row tw-flex tw-items-baseline tw-justify-between tw-gap-1">
 			<p class="tw-text-label tw-text-primary tw-text-left" data-testid="goal-card-label">
-				{{ goalLabel }}
+				{{ activeGoalLabel }}
 			</p>
 			<KvTextLink
 				v-if="!goalCompleted"
 				class="tw-shrink-0"
 				:icon="mdiChevronRight"
 				data-testid="goal-card-edit"
-				@click="handleFeaturedEditClick"
+				@click="handleActiveGoalEditClick"
 			>
 				Edit
 			</KvTextLink>
@@ -91,19 +91,19 @@
 		<div v-if="isFeaturedVariant" class="featured-text tw-flex tw-flex-col tw-gap-1.5">
 			<div>
 				<h3 class="tw-text-title tw-text-primary" data-testid="goal-card-title">
-					{{ featuredTitle }}
+					{{ activeGoalTitle }}
 				</h3>
 				<p class="tw-text-base tw-text-primary" data-testid="goal-card-subtitle">
-					{{ featuredDescription }}
+					{{ activeGoalDescription }}
 				</p>
 			</div>
 			<KvButton
 				class="tw-w-full focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 					focus-visible:tw-outline-eco-green-3"
 				data-testid="goal-card-cta"
-				@click="handleFeaturedCtaClick"
+				@click="handleActiveGoalCtaClick"
 			>
-				{{ featuredCtaLabel }}
+				{{ activeGoalCta }}
 			</KvButton>
 		</div>
 
@@ -300,13 +300,13 @@ const isModalVariant = computed(() => props.variant === 'modal');
 const isFeaturedVariant = computed(() => props.variant === 'featured');
 
 const {
-	label: goalLabel,
+	activeGoalLabel,
 	goalCompleted,
-	title: featuredTitle,
-	description: featuredDescription,
-	ctaLabel: featuredCtaLabel,
-	handleCtaClick: handleFeaturedCtaClick,
-	handleEditClick: handleFeaturedEditClick,
+	activeGoalTitle,
+	activeGoalDescription,
+	activeGoalCta,
+	handleActiveGoalCtaClick,
+	handleActiveGoalEditClick,
 } = useActiveGoalCard({
 	goalProgress: () => props.goalProgress,
 	goalTarget: () => props.goalLoans,

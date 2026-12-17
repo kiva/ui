@@ -56,7 +56,7 @@
 							name="annual-goal-flag"
 						/>
 						<p class="tw-text-label tw-text-secondary">
-							{{ label }}
+							{{ activeGoalLabel }}
 						</p>
 					</div>
 					<KvUtilityMenu
@@ -91,7 +91,7 @@
 						<KvProgressCircle
 							class="featured-goal-card__progress-ring tw-z-docked"
 							:stroke-width="20"
-							:value="clampedPercentage"
+							:value="clampedGoalProgressPercentage"
 							:max="goalTarget"
 							:rotate="180"
 							color="brand"
@@ -101,7 +101,7 @@
 								class="featured-goal-card__progress-value tw-flex tw-items-baseline tw-justify-center"
 								:class="progressValueWrapClass"
 							>
-								<span class="featured-goal-card__visible-progress">{{ visibleProgress }}</span>
+								<span class="featured-goal-card__visible-progress">{{ visibleGoalProgress }}</span>
 								<span class="tw-text-secondary tw-text-base">
 									/{{ goalTarget }}
 								</span>
@@ -122,14 +122,14 @@
 									name="annual-goal-flag"
 								/>
 								<p class="tw-text-label tw-text-secondary">
-									{{ label }}
+									{{ activeGoalLabel }}
 								</p>
 							</div>
 							<h3 class="tw-text-title">
-								{{ title }}
+								{{ activeGoalTitle }}
 							</h3>
 							<p class="tw-text-small md:tw-text-base">
-								{{ description }}
+								{{ activeGoalDescription }}
 							</p>
 						</div>
 
@@ -138,9 +138,9 @@
 								focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 								focus-visible:tw-outline-eco-green-3"
 							variant="primary"
-							@click="handleCtaClick"
+							@click="handleActiveGoalCtaClick"
 						>
-							{{ ctaLabel }}
+							{{ activeGoalCta }}
 						</KvButton>
 					</div>
 				</div>
@@ -237,15 +237,15 @@ const noGoalSubtitle = computed(() => goalCopy.subtitleNoGoalYetEntrypoint(goalN
 
 const {
 	goalYear,
-	label,
-	visibleProgress,
-	clampedPercentage,
+	activeGoalLabel,
+	visibleGoalProgress,
+	clampedGoalProgressPercentage,
 	goalCompleted,
-	title,
-	description,
-	ctaLabel,
-	handleCtaClick,
-	handleEditClick,
+	activeGoalTitle,
+	activeGoalDescription,
+	activeGoalCta,
+	handleActiveGoalCtaClick,
+	handleActiveGoalEditClick,
 } = useActiveGoalCard({
 	goalProgress: () => props.goalProgress,
 	goalTarget: () => props.goalTarget,
@@ -259,7 +259,7 @@ const {
 });
 
 const hasManyDigits = computed(() => (
-	visibleProgress.value > 999 || props.goalTarget > 999
+	visibleGoalProgress.value > 999 || props.goalTarget > 999
 ));
 
 const progressValueWrapClass = computed(() => (
@@ -268,7 +268,7 @@ const progressValueWrapClass = computed(() => (
 
 const onSelect = action => {
 	if (action.value === 'edit-goal') {
-		handleEditClick();
+		handleActiveGoalEditClick();
 	}
 };
 
@@ -279,7 +279,7 @@ const fireCompletionConfettiIfReady = () => {
 		hasFiredCompletionConfetti.value
 		|| props.loading
 		|| props.suppressCompletionConfetti
-		|| clampedPercentage.value !== COMPLETED_GOAL_THRESHOLD
+		|| clampedGoalProgressPercentage.value !== COMPLETED_GOAL_THRESHOLD
 	) {
 		return;
 	}
@@ -288,7 +288,7 @@ const fireCompletionConfettiIfReady = () => {
 };
 
 watch(
-	() => [props.loading, props.suppressCompletionConfetti, clampedPercentage.value],
+	() => [props.loading, props.suppressCompletionConfetti, clampedGoalProgressPercentage.value],
 	fireCompletionConfettiIfReady
 );
 

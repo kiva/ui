@@ -17,29 +17,30 @@ export default function useActiveGoalCard({
 	const $kvTrackEvent = inject('$kvTrackEvent', () => {});
 	const { goalYear } = useGoalNow();
 
-	const label = computed(() => `Your ${goalYear.value} goal to support ${toValue(categoryName)}`);
+	const activeGoalLabel = computed(() => `Your ${goalYear.value} goal to support ${toValue(categoryName)}`);
 
-	const visibleProgress = computed(() => Math.min(toValue(goalProgress), toValue(goalTarget)));
+	const visibleGoalProgress = computed(() => Math.min(toValue(goalProgress), toValue(goalTarget)));
 
-	const clampedPercentage = computed(() => Math.min(
+	const clampedGoalProgressPercentage = computed(() => Math.min(
 		Math.max(toValue(goalProgressPercentage), 0),
 		COMPLETED_GOAL_THRESHOLD,
 	));
 
 	const goalCompleted = computed(() => (
-		visibleProgress.value >= toValue(goalTarget) && toValue(goalTarget) > 0
+		visibleGoalProgress.value >= toValue(goalTarget) && toValue(goalTarget) > 0
 	));
 
-	const title = computed(() => {
-		if (clampedPercentage.value === 0) return 'Start with your first loan';
-		if (clampedPercentage.value < HALF_GOAL_THRESHOLD) return 'You\'ve started something powerful.';
-		if (clampedPercentage.value === HALF_GOAL_THRESHOLD) return 'You\'re half way there!';
-		if (clampedPercentage.value < COMPLETED_GOAL_THRESHOLD) return 'You\'re close to the impact you imagined';
+	const activeGoalTitle = computed(() => {
+		const pct = clampedGoalProgressPercentage.value;
+		if (pct === 0) return 'Start with your first loan';
+		if (pct < HALF_GOAL_THRESHOLD) return 'You\'ve started something powerful.';
+		if (pct === HALF_GOAL_THRESHOLD) return 'You\'re half way there!';
+		if (pct < COMPLETED_GOAL_THRESHOLD) return 'You\'re close to the impact you imagined';
 		return `You did it, ${toValue(userName)}! You made it happen`;
 	});
 
-	const description = computed(() => {
-		const pct = clampedPercentage.value;
+	const activeGoalDescription = computed(() => {
+		const pct = clampedGoalProgressPercentage.value;
 		if (pct === 0) return 'Turn your intention into consistent impact.';
 		if (pct < HALF_GOAL_THRESHOLD) return 'Let\'s keep it growing together.';
 		if (pct === HALF_GOAL_THRESHOLD) {
@@ -51,13 +52,13 @@ export default function useActiveGoalCard({
 		return `Achieving your goal means you've changed ${toValue(goalTarget)} lives this year.`;
 	});
 
-	const ctaLabel = computed(() => {
+	const activeGoalCta = computed(() => {
 		if (toValue(showRecapCta)) return RECAP_CTA_LABEL;
 		if (goalCompleted.value) return 'View your achievements';
 		return 'Work toward your goal';
 	});
 
-	const handleCtaClick = () => {
+	const handleActiveGoalCtaClick = () => {
 		if (toValue(showRecapCta)) {
 			onRecapClick();
 			return;
@@ -72,21 +73,21 @@ export default function useActiveGoalCard({
 		onCtaClick();
 	};
 
-	const handleEditClick = () => {
+	const handleActiveGoalEditClick = () => {
 		$kvTrackEvent?.('portfolio', 'click', 'edit-goal');
 		onEditClick();
 	};
 
 	return {
 		goalYear,
-		label,
-		visibleProgress,
-		clampedPercentage,
+		activeGoalLabel,
+		visibleGoalProgress,
+		clampedGoalProgressPercentage,
 		goalCompleted,
-		title,
-		description,
-		ctaLabel,
-		handleCtaClick,
-		handleEditClick,
+		activeGoalTitle,
+		activeGoalDescription,
+		activeGoalCta,
+		handleActiveGoalCtaClick,
+		handleActiveGoalEditClick,
 	};
 }
