@@ -90,9 +90,9 @@
 
 		<div v-if="isFeaturedVariant" class="featured-text tw-flex tw-flex-col tw-gap-1.5">
 			<div>
-				<p class="tw-text-title tw-text-primary" data-testid="goal-card-title">
+				<h3 class="tw-text-title tw-text-primary" data-testid="goal-card-title">
 					{{ title }}
-				</p>
+				</h3>
 				<p class="tw-text-base tw-text-primary" data-testid="goal-card-subtitle">
 					{{ description }}
 				</p>

@@ -319,8 +319,9 @@ describe('GoalProgressRing featured variant', () => {
 		[9, 80, 'You\'re close to the impact you imagined', 'Continue creating opportunity for others. Finish strong!'],
 		[11, 100, 'You did it, Sam! You made it happen', 'Achieving your goal means you\'ve changed 11 lives this year.'],
 	])('shows each band\'s title and subtitle at %i loans, %i%%', (goalProgress, goalProgressPercentage, title, subtitle) => {
-		const { getByTestId } = renderFeatured({ goalProgress, goalProgressPercentage });
+		const { getByTestId, getByRole } = renderFeatured({ goalProgress, goalProgressPercentage });
 		expect(getByTestId('goal-card-title').textContent).toBe(title);
+		expect(getByRole('heading', { level: 3, name: title })).toBe(getByTestId('goal-card-title'));
 		expect(getByTestId('goal-card-subtitle').textContent).toBe(subtitle);
 	});
 	/* eslint-enable max-len */

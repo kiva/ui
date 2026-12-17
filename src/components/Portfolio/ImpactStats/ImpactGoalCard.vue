@@ -32,7 +32,7 @@
 					My impact goal
 				</p>
 				<div class="impact-goal-card__text tw-flex tw-flex-col tw-gap-1.5 tw-text-center">
-					<p class="tw-text-title" data-testid="goal-card-title" v-html="noGoalTitle"></p>
+					<h3 class="tw-text-title" data-testid="goal-card-title" v-html="noGoalTitle"></h3>
 					<p class="tw-text-base" data-testid="goal-card-subtitle" v-html="noGoalSubtitle"></p>
 				</div>
 				<img

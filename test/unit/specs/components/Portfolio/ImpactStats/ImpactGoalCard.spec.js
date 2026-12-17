@@ -127,10 +127,14 @@ describe('ImpactGoalCard', () => {
 	});
 
 	it('shows the no-goal card with the date\'s copy', () => {
-		const { getByTestId, queryByTestId, container } = renderCard();
+		const {
+			getByTestId, getByRole, queryByTestId, container,
+		} = renderCard();
 
 		expect(textOf(getByTestId, 'goal-card-pill')).toBe('My impact goal');
 		expect(textOf(getByTestId, 'goal-card-title')).toBe('You haven\'t set your goal yet!');
+		expect(getByRole('heading', { level: 3, name: 'You haven\'t set your goal yet!' }))
+			.toBe(getByTestId('goal-card-title'));
 		expect(textOf(getByTestId, 'goal-card-subtitle'))
 			.toBe('Make helping others a habit. We\'ll help you make it happen.');
 		expect(textOf(getByTestId, 'goal-card-cta')).toBe('Set my 2026 goal');
