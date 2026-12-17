@@ -460,9 +460,9 @@ const showEditGoalButton = computed(() => {
 }
 
 .featured {
-	/* The circle's svg hangs 4px below its box, so each padding is the gap to the title plus 4px */
+	/* Spaced with margin because the ring's padding also centres its numbers */
 	.featured-ring {
-		padding-bottom: theme('spacing.2');
+		margin-bottom: calc(theme('spacing[0.5]') * -1);
 	}
 
 	@screen md {
@@ -479,7 +479,7 @@ const showEditGoalButton = computed(() => {
 
 		.featured-ring {
 			grid-column: 2;
-			padding-bottom: theme('spacing[2.5]');
+			margin-bottom: 0;
 		}
 
 		.featured-text {
@@ -495,7 +495,7 @@ const showEditGoalButton = computed(() => {
 		column-gap: 0;
 
 		.featured-ring {
-			padding-bottom: theme('spacing[3.5]');
+			margin-bottom: theme('spacing.1');
 		}
 
 		.featured-text {
