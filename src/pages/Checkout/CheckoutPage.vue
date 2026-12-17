@@ -23,7 +23,7 @@
 					<h1 class="tw-mb-3">
 						Your basket
 					</h1>
-					<hr class="tw-border-tertiary tw-my-3">
+					<hr v-if="!isNewUsersCheckoutVariant" class="tw-border-tertiary tw-my-3">
 
 					<div
 						v-if="showPromoCreditPill"
@@ -87,6 +87,17 @@
 								/>
 							</div>
 						</div>
+						<template #summary>
+							<new-users-support-summary
+								:totals="totals"
+								:credits="redemption_credits"
+								:show-kiva-card-form="showKivaCardForm"
+								:apply-kiva-credit-to-donation="applyKivaCreditToDonation"
+								:kiva-credit-label="isKivaCreditText"
+								@refreshtotals="refreshTotals"
+								@updating-totals="setUpdatingTotals"
+							/>
+						</template>
 					</component>
 					<template v-if="!isNewUsersCheckoutVariant">
 						<div v-if="showKivaCardForm">
@@ -379,6 +390,7 @@ import EmptyBasketCarousel from '#src/components/Checkout/EmptyBasketCarousel';
 import VerifyRemovePromoCredit from '#src/components/Checkout/VerifyRemovePromoCredit';
 import UpsellModule from '#src/components/Checkout/UpsellModule';
 import NewUsersCheckoutLayout from '#src/components/Checkout/NewUsersCheckoutLayout';
+import NewUsersSupportSummary from '#src/components/Checkout/NewUsersSupportSummary';
 import updateLoanReservation from '#src/graphql/mutation/updateLoanReservation.graphql';
 import * as Sentry from '@sentry/vue';
 import _forEach from 'lodash/forEach';
@@ -480,6 +492,7 @@ export default {
 	components: {
 		WwwPage,
 		NewUsersCheckoutLayout,
+		NewUsersSupportSummary,
 		KivaCreditPayment,
 		KvButton,
 		KvTextLink,

@@ -16,8 +16,8 @@
 				class="tw-flex tw-flex-col tw-gap-3
 					tw-bg-gray-50 tw-border-y tw-border-gray-100 tw-mt-4 -tw-mx-2.5 tw-px-2.5 tw-py-4
 					md:tw-mt-3 md:tw-mx-auto md:tw-w-3/4 md:tw-border md:tw-rounded md:tw-px-2 md:tw-py-3
-					lg:tw-mt-0 lg:tw-w-auto lg:tw-bg-gray-100 lg:tw-border-0 lg:tw-rounded-b-none
-					lg:tw-px-3 lg:tw-pt-4 lg:tw-pb-3"
+					lg:tw-mt-0 lg:tw-w-auto lg:tw-px-3 lg:tw-pt-4"
+				:class="$slots.footer ? 'lg:tw-border-b-0 lg:tw-rounded-b-none lg:tw-pb-3' : 'lg:tw-pb-4'"
 				data-testid="new-users-checkout-summary"
 			>
 				<h2 class="tw-text-title">
@@ -26,13 +26,23 @@
 				<slot name="summary"></slot>
 			</section>
 
+			<p
+				class="tw-flex tw-items-center tw-justify-center tw-gap-0.5 tw-mt-2 tw-text-label tw-text-gray-400"
+				data-testid="new-users-checkout-secured-by"
+			>
+				<kv-material-icon class="tw-w-2 tw-h-2" :icon="mdiLockOutline" />
+				Secured by
+				<paypal-wordmark aria-label="PayPal" role="img" />
+			</p>
+
 			<div
 				class="new-users-checkout-footer tw-sticky tw-bottom-0 tw-z-sticky tw-bg-primary
 					tw-mt-3 -tw-mx-2.5 tw-px-2.5 tw-pt-2 tw-pb-3
 					md:-tw-mx-4 md:tw-px-4
 					lg:tw-static lg:tw-mt-0 lg:tw-mx-0 lg:tw-px-3 lg:tw-pt-0 lg:tw-pb-4
-					lg:tw-bg-gray-100 lg:tw-rounded-b
+					lg:tw-bg-gray-50 lg:tw-border lg:tw-border-t-0 lg:tw-border-gray-100 lg:tw-rounded-b
 					print:tw-hidden"
+				:class="{ 'lg:tw-hidden': !$slots.footer }"
 				data-testid="new-users-checkout-footer"
 			>
 				<div class="tw-flex tw-flex-col tw-gap-2 md:tw-w-3/4 md:tw-mx-auto lg:tw-w-auto">
@@ -51,6 +61,9 @@
 </template>
 
 <script setup>
+import { mdiLockOutline } from '@mdi/js';
+import { KvMaterialIcon } from '@kiva/kv-components';
+import PaypalWordmark from '#src/assets/icons/inline/paypal-wordmark.svg';
 import useNewUsersCheckout from '#src/composables/useNewUsersCheckout';
 
 const props = defineProps({
