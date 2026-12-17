@@ -197,7 +197,7 @@
 		"postcss": "^8.5.18",
 		"rimraf": "^3.0.2",
 		"sass": "^1.101.7",
-		"semver": "^7.8.5",
+		"semver": "^7.8.6",
 		"storybook": "^8.6.18",
 		"stylelint": "^16.19.1",
 		"stylelint-config-standard": "^38.0.0",
