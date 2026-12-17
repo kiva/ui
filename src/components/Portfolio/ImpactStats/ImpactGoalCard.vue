@@ -131,14 +131,14 @@ const openGoalRecap = () => {
 
 <style lang="postcss" scoped>
 .impact-goal-card__loading {
-	height: 21rem;
+	height: 22.5rem;
 
 	@screen md {
 		height: 15rem;
 	}
 
 	@screen lg {
-		height: 21rem;
+		height: 22.5rem;
 	}
 }
 
@@ -148,6 +148,14 @@ const openGoalRecap = () => {
 }
 
 .impact-goal-card__no-goal {
+	.impact-goal-card__text {
+		margin-top: theme('spacing[1.5]');
+	}
+
+	.impact-goal-card__art {
+		margin-bottom: theme('spacing[1.5]');
+	}
+
 	@screen md {
 		display: grid;
 		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
@@ -163,10 +171,12 @@ const openGoalRecap = () => {
 
 		.impact-goal-card__art {
 			grid-area: art;
+			margin-bottom: 0;
 		}
 
 		.impact-goal-card__text {
 			grid-area: text;
+			margin-top: 0;
 			text-align: left;
 		}
 
@@ -178,7 +188,12 @@ const openGoalRecap = () => {
 	@screen lg {
 		display: flex;
 
+		.impact-goal-card__art {
+			margin-bottom: theme('spacing[1.5]');
+		}
+
 		.impact-goal-card__text {
+			margin-top: theme('spacing[1.5]');
 			text-align: center;
 		}
 	}

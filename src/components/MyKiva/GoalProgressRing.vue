@@ -90,7 +90,7 @@
 
 		<div v-if="isFeaturedVariant" class="featured-text tw-flex tw-flex-col tw-gap-1.5">
 			<div>
-				<p class="tw-text-h3 tw-font-medium tw-text-primary" data-testid="goal-card-title">
+				<p class="tw-text-title tw-text-primary" data-testid="goal-card-title">
 					{{ title }}
 				</p>
 				<p class="tw-text-base tw-text-primary" data-testid="goal-card-subtitle">
@@ -460,6 +460,11 @@ const showEditGoalButton = computed(() => {
 }
 
 .featured {
+	/* The circle's svg hangs 4px below its box, so each padding is the gap to the title plus 4px */
+	.featured-ring {
+		padding-bottom: theme('spacing.2');
+	}
+
 	@screen md {
 		display: grid;
 		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
@@ -474,6 +479,7 @@ const showEditGoalButton = computed(() => {
 
 		.featured-ring {
 			grid-column: 2;
+			padding-bottom: theme('spacing[2.5]');
 		}
 
 		.featured-text {
@@ -487,6 +493,10 @@ const showEditGoalButton = computed(() => {
 		place-content: normal space-between;
 		align-items: stretch;
 		column-gap: 0;
+
+		.featured-ring {
+			padding-bottom: theme('spacing[3.5]');
+		}
 
 		.featured-text {
 			text-align: center;
