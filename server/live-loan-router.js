@@ -21,7 +21,11 @@ import {
 	ADS_FEED_FAILURE_BACKOFF_TTL,
 } from './util/live-loan/ads/google-display/google-feed.js';
 
-const EXPERIMENT_CONTROL_PATH = '/lp/home';
+// Letters, numbers, - and _ only, so a path built from a link can never leave the site
+const PATH_PART = '[a-zA-Z0-9_-]+';
+const SITE_PATH = new RegExp(`^${PATH_PART}(/${PATH_PART})*$`);
+const EXPERIMENT_DEFAULT_CONTROL_PATH = 'lp/home';
+const EXPERIMENT_CONTROL_QUERY_PARAM = 'control';
 const EXPERIMENT_VARIANT_VERSION = 'b';
 
 async function fetchRecommendedLoans(
@@ -152,6 +156,14 @@ function redirectToPath(res, path, queryParams, hash = '') {
 	res.redirect(302, `${path}${query ? `?${query}` : ''}${hash}`);
 }
 
+// Reads the control page from ?control= and removes it, so the page the visitor lands on never receives it
+function takeExperimentControlPath(queryParams) {
+	const controlPath = queryParams.get(EXPERIMENT_CONTROL_QUERY_PARAM)?.replace(/^\//, '');
+	queryParams.delete(EXPERIMENT_CONTROL_QUERY_PARAM);
+	return `/${SITE_PATH.test(controlPath ?? '') ? controlPath : EXPERIMENT_DEFAULT_CONTROL_PATH}`;
+}
+
+// redirectVariant sends a version b visitor to their page; everyone else goes to the control page
 async function redirectToExperimentUrl(cache, req, res, redirectVariant) {
 	const { experimentKey } = req.params;
 	const queryParams = getRequestQueryParams(req);
@@ -166,6 +178,7 @@ async function redirectToExperimentUrl(cache, req, res, redirectVariant) {
 	}
 
 	removeExperimentVersionFromQuery(queryParams, experimentKey);
+	const controlPath = takeExperimentControlPath(queryParams);
 	if (version) {
 		setLandingExperimentCookie(res, experimentKey, version);
 	}
@@ -175,7 +188,7 @@ async function redirectToExperimentUrl(cache, req, res, redirectVariant) {
 		return;
 	}
 
-	redirectToPath(res, EXPERIMENT_CONTROL_PATH, queryParams);
+	redirectToPath(res, controlPath, queryParams);
 }
 
 async function redirectToBundleUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
@@ -447,7 +460,12 @@ export default function liveLoanRouter(cache) {
 		});
 	});
 
-	// Ads experiment URL Router (home page vs a filtered loan)
+	// Ads experiment URL Router (landing page vs a filtered loan)
+	// Link: /live-loan/ab/<experiment key>/f/<loan filters>/url/<offset>
+	// Example: /live-loan/ab/ads_lp_vs_bp/f/gender_female/url/1
+	//   version a -> /lp/home
+	//   version b -> /lend/<id of a loan that matches the filters>
+	//   with ?control=lp/join-kiva, version a -> /lp/join-kiva
 	router.use(
 		'/ab/:experimentKey([a-zA-Z0-9_-]+)/f/:id([a-zA-Z0-9.%,_-]{0,})/url/:offset(\\d{0,})',
 		async (req, res) => {
@@ -459,9 +477,14 @@ export default function liveLoanRouter(cache) {
 		}
 	);
 
-	// Ads experiment URL Router (home page vs a landing page opened on a carousel slide)
+	// Ads experiment URL Router (landing page vs another landing page opened on a carousel slide)
+	// Link: /live-loan/ab/<experiment key>/lp/<landing page>/<carousel section>/<slide number>
+	// Example: /live-loan/ab/ads_homepage_vs_join_kiva/lp/join-kiva/kiva-home-1.0/3
+	//   version a -> /lp/home
+	//   version b -> /lp/join-kiva#kiva-home-1.0/3
+	//   with ?control=parents or ?control=/parents, version a -> /parents
 	router.use(
-		'/ab/:experimentKey([a-zA-Z0-9_-]+)/lp/:page([a-zA-Z0-9_-]+)/:section([a-zA-Z0-9._-]+)/:slide(\\d+)',
+		`/ab/:experimentKey([a-zA-Z0-9_-]+)/lp/:page(${PATH_PART})/:section([a-zA-Z0-9._-]+)/:slide(\\d+)`,
 		async (req, res) => {
 			await trace('live-loan.experiment.redirectToLandingPage', { resource: req.path }, async () => {
 				const { page, section, slide } = req.params;

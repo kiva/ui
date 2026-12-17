@@ -870,6 +870,7 @@ describe('live-loan-router experiment url route', () => {
 
 	describe('landing page link', () => {
 		const LANDING_PAGE_URL = `/live-loan/ab/${EXPERIMENT_KEY}/lp/join-kiva/kiva-home-1.0/3?utm_source=ad`;
+		const PARENTS_CONTROL_URL = `${LANDING_PAGE_URL}&control=parents`;
 
 		it('sends a version b visitor to the landing page opened on the slide from the link', async () => {
 			const result = await makeRequest(createApp(cache), LANDING_PAGE_URL, VERSION_B_VISITOR);
@@ -884,6 +885,48 @@ describe('live-loan-router experiment url route', () => {
 
 			expect(result.location).toBe('/lp/home?utm_source=ad');
 			expect(result.headers['set-cookie']).toEqual([expect.stringContaining(landingVersionCookie('a'))]);
+		});
+
+		it('sends a version a visitor to the control page named in the link', async () => {
+			const result = await makeRequest(createApp(cache), PARENTS_CONTROL_URL, VERSION_A_VISITOR);
+
+			expect(result.location).toBe('/parents?utm_source=ad');
+		});
+
+		it('accepts a control page written with a leading slash', async () => {
+			const result = await makeRequest(
+				createApp(cache),
+				`${LANDING_PAGE_URL}&control=/parents`,
+				VERSION_A_VISITOR,
+			);
+
+			expect(result.location).toBe('/parents?utm_source=ad');
+		});
+
+		it('accepts a control page that sits under another path', async () => {
+			const result = await makeRequest(
+				createApp(cache),
+				`${LANDING_PAGE_URL}&control=lp/join-kiva`,
+				VERSION_A_VISITOR,
+			);
+
+			expect(result.location).toBe('/lp/join-kiva?utm_source=ad');
+		});
+
+		it('does not pass the control page on to a version b visitor', async () => {
+			const result = await makeRequest(createApp(cache), PARENTS_CONTROL_URL, VERSION_B_VISITOR);
+
+			expect(result.location).toBe('/lp/join-kiva?utm_source=ad#kiva-home-1.0/3');
+		});
+
+		it('keeps the home page as control when the link names a page outside the site', async () => {
+			const result = await makeRequest(
+				createApp(cache),
+				`${LANDING_PAGE_URL}&control=%2F%2Fevil.example`,
+				VERSION_A_VISITOR,
+			);
+
+			expect(result.location).toBe('/lp/home?utm_source=ad');
 		});
 	});
 
