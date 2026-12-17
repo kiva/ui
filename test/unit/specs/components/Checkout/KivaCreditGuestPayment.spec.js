@@ -37,6 +37,12 @@ describe('KivaCreditGuestPayment while totals update', () => {
 		expect(wrapper.get('#kiva-credit-submit').attributes('disabled')).toBeDefined();
 	});
 
+	it('is disabled until the basket total has loaded', () => {
+		const wrapper = mountButton({ props: { basketTotal: undefined } });
+
+		expect(wrapper.get('#kiva-credit-submit').attributes('disabled')).toBeDefined();
+	});
+
 	it('validates the basket on submit', async () => {
 		const mutate = vi.fn().mockResolvedValue({ data: { shop: { validatePreCheckout: [] } } });
 		const wrapper = mountButton({ apollo: { mutate } });

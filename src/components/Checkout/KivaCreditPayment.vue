@@ -3,7 +3,7 @@
 		type="submit"
 		id="kiva-credit-submit"
 		class="tw-mb-2"
-		:state="updatingTotals ? 'disabled' : ''"
+		:state="updatingTotals || !basketTotal ? 'disabled' : ''"
 		v-kv-track-event="['payment.continueBtn']"
 		:title="titleText"
 		@click.prevent="validateCreditBasket"
@@ -44,10 +44,10 @@ export default {
 			type: Boolean,
 			default: false,
 		},
-		// Basket total on screen; the amount due stays zero when credit covers a changed basket
+		// Basket total on screen, compared at pay time; payment waits until it has loaded
 		basketTotal: {
 			type: [String, Number],
-			required: true,
+			default: null,
 		},
 	},
 	computed: {
