@@ -2,6 +2,7 @@ import { GOAL_STATUS } from '#src/composables/useGoalData';
 import { ID_WOMENS_EQUALITY } from '#src/composables/useBadgeData';
 
 export const IMPACT_GOAL_DATE = '2026-06-01';
+export const IMPACT_GOAL_NEW_YEAR_DATE = '2027-02-01';
 
 const year = 2026;
 

@@ -20,7 +20,7 @@
 				@edit-button-click="goToGoalSetting"
 				@view-goal-recap="openGoalRecap"
 			/>
-			<div v-else class="impact-goal-card__no-goal tw-flex tw-flex-col tw-gap-3 tw-p-2">
+			<div v-else class="impact-goal-card__no-goal tw-flex tw-flex-col tw-gap-2 tw-p-2">
 				<p
 					class="impact-goal-card__pill tw-flex tw-items-center tw-gap-0.5 tw-w-fit tw-h-4 tw-px-1.5 tw-ml-0.5
 						tw-rounded-md tw-bg-eco-green-1 tw-text-label"
@@ -31,26 +31,27 @@
 					</span>
 					My impact goal
 				</p>
-				<div class="impact-goal-card__text tw-flex tw-flex-col tw-gap-1.5 tw-text-center">
-					<h3 class="tw-text-title" data-testid="goal-card-title" v-html="noGoalTitle"></h3>
-					<p class="tw-text-base" data-testid="goal-card-subtitle" v-html="noGoalSubtitle"></p>
+				<div
+					class="impact-goal-card__art tw-flex tw-items-center tw-justify-center
+						tw-rounded-md tw-bg-secondary"
+					data-testid="goal-card-art"
+				>
+					<GoalIllustration class="impact-goal-card__illustration" aria-hidden="true" />
 				</div>
-				<img
-					class="impact-goal-card__art tw-self-center"
-					:src="goalSeedlingUrl"
-					alt=""
-					aria-hidden="true"
-					width="101"
-					height="70"
-				>
-				<KvButton
-					class="impact-goal-card__cta tw-w-full"
-					data-testid="goal-card-cta"
-					v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
-					@click="goToGoalSetting"
-				>
-					{{ setGoalLabel }}
-				</KvButton>
+				<div class="impact-goal-card__body tw-flex tw-flex-col tw-gap-2">
+					<div class="impact-goal-card__text tw-flex tw-flex-col tw-gap-1 tw-text-center">
+						<h3 class="tw-text-title" data-testid="goal-card-title" v-html="noGoalTitle"></h3>
+						<p class="tw-text-base" data-testid="goal-card-subtitle" v-html="noGoalSubtitle"></p>
+					</div>
+					<KvButton
+						class="tw-w-full"
+						data-testid="goal-card-cta"
+						v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
+						@click="goToGoalSetting"
+					>
+						{{ setGoalLabel }}
+					</KvButton>
+				</div>
 			</div>
 		</ImpactSectionCard>
 	</div>
@@ -68,8 +69,8 @@ import { GOAL_RECAP_DEEP_LINK } from '#src/composables/useGoalInReview';
 import useGoalNow from '#src/composables/useGoalNow';
 import useImpactGoal from '#src/composables/useImpactGoal';
 import useImpactStats from '#src/composables/useImpactStats';
-import goalCopy from '#src/util/goalCopy';
-import goalSeedlingUrl from '#src/assets/images/portfolio/impact-stats/goal-seedling.svg?url';
+import goalCopy, { GOAL_SIGNUP_COPY_NO_GOAL_YET } from '#src/util/goalCopy';
+import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
 defineOptions({ name: 'ImpactGoalCard' });
 
@@ -116,7 +117,11 @@ const noGoalTitle = computed(() => goalCopy.titleGoalSignupLastYear(prevYearLoan
 	chooseAsIGoDefault: chooseAsIGoDefault.value,
 	date: goalNow.value,
 }));
-const noGoalSubtitle = computed(() => goalCopy.subtitleNoGoalYetEntrypoint(goalNow.value));
+const noGoalSubtitle = computed(() => (
+	goalCopy.getGoalSignupCopyVariant(goalNow.value) === GOAL_SIGNUP_COPY_NO_GOAL_YET
+		? goalCopy.CARD_HABIT_PROMPT_EXPERIMENT
+		: goalCopy.TITLE_HOW_MANY_LOANS_GENERIC
+));
 const setGoalLabel = computed(() => goalCopy.buttonSetGoal(currentGoalYear.value));
 
 const goToGoalSetting = () => {
@@ -147,22 +152,29 @@ const openGoalRecap = () => {
 	height: 0.9375rem;
 }
 
+.impact-goal-card__art {
+	height: 10.3125rem;
+	background-image:
+		url('/src/assets/images/goals/goal-signup-shapes-mobile.svg'),
+		url('/src/assets/images/goals/goal-signup-texture.webp');
+	background-repeat: no-repeat, repeat;
+	background-position: center 4.25rem, 0 0;
+	background-size: 22.625rem auto, 25rem auto;
+}
+
+.impact-goal-card__illustration {
+	width: auto;
+	height: 9.5rem;
+}
+
 .impact-goal-card__no-goal {
-	.impact-goal-card__text {
-		margin-top: theme('spacing[1.5]');
-	}
-
-	.impact-goal-card__art {
-		margin-bottom: theme('spacing[1.5]');
-	}
-
 	@screen md {
 		display: grid;
-		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
+		grid-template-columns: 1fr 19rem minmax(0, 24rem) 1fr;
 		grid-template-areas:
 			"pill pill pill pill"
-			". art text ."
-			". art cta .";
+			". art body .";
+		align-items: center;
 		column-gap: theme('spacing.4');
 
 		.impact-goal-card__pill {
@@ -171,29 +183,22 @@ const openGoalRecap = () => {
 
 		.impact-goal-card__art {
 			grid-area: art;
-			margin-bottom: 0;
+		}
+
+		.impact-goal-card__body {
+			grid-area: body;
 		}
 
 		.impact-goal-card__text {
-			grid-area: text;
-			margin-top: 0;
 			text-align: left;
-		}
-
-		.impact-goal-card__cta {
-			grid-area: cta;
 		}
 	}
 
 	@screen lg {
 		display: flex;
-
-		.impact-goal-card__art {
-			margin-bottom: theme('spacing[1.5]');
-		}
+		align-items: stretch;
 
 		.impact-goal-card__text {
-			margin-top: theme('spacing[1.5]');
 			text-align: center;
 		}
 	}

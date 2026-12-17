@@ -7,6 +7,7 @@ import apolloStoryMixin from '../../../mixins/apollo-story-mixin';
 import cookieStoreStoryMixin from '../../../mixins/cookie-store-story-mixin';
 import {
 	IMPACT_GOAL_DATE,
+	IMPACT_GOAL_NEW_YEAR_DATE,
 	impactGoal,
 	impactGoalExperiment,
 	impactGoalQueryResults,
@@ -17,12 +18,16 @@ export default {
 	parameters: { viewport: { defaultViewport: 'largeBreakpoint' } },
 };
 
-const story = ({ queryResults = impactGoalQueryResults(), loading = false } = {}) => {
+const story = ({
+	queryResults = impactGoalQueryResults(),
+	loading = false,
+	goalDate = IMPACT_GOAL_DATE,
+} = {}) => {
 	const template = () => ({
 		components: { ImpactGoalCard, KvPageContainer },
 		mixins: [
 			apolloStoryMixin({ queryResults, fragmentResult: impactGoalExperiment, loading }),
-			cookieStoreStoryMixin({ cookies: { [GOAL_DATE_COOKIE]: IMPACT_GOAL_DATE } }),
+			cookieStoreStoryMixin({ cookies: { [GOAL_DATE_COOKIE]: goalDate } }),
 		],
 		template: `<kv-page-container>
 			<div class="tw-grid tw-grid-cols-12 tw-gap-3 lg:tw-gap-x-4">
@@ -38,6 +43,13 @@ const story = ({ queryResults = impactGoalQueryResults(), loading = false } = {}
 const completedGoal = impactGoal(ID_WOMENS_EQUALITY, GOAL_STATUS.COMPLETED);
 
 export const NoGoal = story();
+
+export const NoGoalNewYear = story({
+	queryResults: impactGoalQueryResults({ progress: 2 }),
+	goalDate: IMPACT_GOAL_NEW_YEAR_DATE,
+});
+
+export const NoGoalNewYearNoHistory = story({ goalDate: IMPACT_GOAL_NEW_YEAR_DATE });
 
 export const ZeroProgress = story({
 	queryResults: impactGoalQueryResults({ goal: impactGoal(ID_CLIMATE_ACTION) }),
