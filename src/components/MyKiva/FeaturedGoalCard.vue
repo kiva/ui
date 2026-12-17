@@ -56,7 +56,7 @@
 							name="annual-goal-flag"
 						/>
 						<p class="tw-text-label tw-text-secondary">
-							Your {{ goalYear }} goal to support {{ categoryName }}
+							{{ label }}
 						</p>
 					</div>
 					<KvUtilityMenu
@@ -122,14 +122,14 @@
 									name="annual-goal-flag"
 								/>
 								<p class="tw-text-label tw-text-secondary">
-									Your {{ goalYear }} goal to support {{ categoryName }}
+									{{ label }}
 								</p>
 							</div>
 							<h3 class="tw-text-title">
-								{{ activeGoalTitle }}
+								{{ title }}
 							</h3>
 							<p class="tw-text-small md:tw-text-base">
-								{{ activeGoalDescription }}
+								{{ description }}
 							</p>
 						</div>
 
@@ -138,9 +138,9 @@
 								focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 								focus-visible:tw-outline-eco-green-3"
 							variant="primary"
-							@click="handleActiveGoalCtaClick"
+							@click="handleCtaClick"
 						>
-							{{ activeGoalCta }}
+							{{ ctaLabel }}
 						</KvButton>
 					</div>
 				</div>
@@ -151,7 +151,7 @@
 
 <script setup>
 import {
-	computed, inject, onMounted, ref, watch,
+	computed, onMounted, ref, watch,
 } from 'vue';
 import {
 	KvButton, KvLoadingPlaceholder, KvProgressCircle, KvUtilityMenu,
@@ -159,11 +159,9 @@ import {
 import KvIcon from '#src/components/Kv/KvIcon';
 import goalCopy from '#src/util/goalCopy';
 import useGoalNow from '#src/composables/useGoalNow';
-import { RECAP_CTA_LABEL } from '#src/util/goalInReview';
+import useActiveGoalCard from '#src/composables/useActiveGoalCard';
+import { COMPLETED_GOAL_THRESHOLD } from '#src/composables/useGoalData';
 import { showConfetti } from '#src/util/animation/confettiUtils';
-
-const HALF_GOAL_THRESHOLD = 50;
-const COMPLETED_GOAL_THRESHOLD = 100;
 
 const STATE_NO_GOAL = 'no-goal';
 const STATE_ACTIVE_GOAL = 'active-goal';
@@ -229,7 +227,7 @@ const resolvedState = computed(() => (
 ));
 
 // Read from the route, so the server render and the browser agree on the ?goalDate override.
-const { goalNow, goalYear } = useGoalNow();
+const { goalNow } = useGoalNow();
 
 const noGoalTitle = computed(() => goalCopy.titleGoalSignupLastYear(props.prevYearLoans, {
 	chooseAsIGoDefault: props.chooseAsIGoDefault,
@@ -237,16 +235,28 @@ const noGoalTitle = computed(() => goalCopy.titleGoalSignupLastYear(props.prevYe
 }));
 const noGoalSubtitle = computed(() => goalCopy.subtitleNoGoalYetEntrypoint(goalNow.value));
 
-const visibleProgress = computed(() => Math.min(props.goalProgress, props.goalTarget));
-
-const clampedPercentage = computed(() => Math.min(
-	Math.max(props.goalProgressPercentage, 0),
-	COMPLETED_GOAL_THRESHOLD,
-));
-
-const goalCompleted = computed(() => (
-	visibleProgress.value >= props.goalTarget && props.goalTarget > 0
-));
+const {
+	goalYear,
+	label,
+	visibleProgress,
+	clampedPercentage,
+	goalCompleted,
+	title,
+	description,
+	ctaLabel,
+	handleCtaClick,
+	handleEditClick,
+} = useActiveGoalCard({
+	goalProgress: () => props.goalProgress,
+	goalTarget: () => props.goalTarget,
+	goalProgressPercentage: () => props.goalProgressPercentage,
+	categoryName: () => props.categoryName,
+	userName: () => props.userName,
+	showRecapCta: () => props.showRecapCta,
+	onCtaClick: () => emit('cta-click'),
+	onEditClick: () => emit('edit-click'),
+	onRecapClick: () => emit('view-goal-recap'),
+});
 
 const hasManyDigits = computed(() => (
 	visibleProgress.value > 999 || props.goalTarget > 999
@@ -256,54 +266,9 @@ const progressValueWrapClass = computed(() => (
 	hasManyDigits.value ? 'tw-flex-col tw-items-center' : null
 ));
 
-const activeGoalTitle = computed(() => {
-	if (clampedPercentage.value === 0) return 'Start with your first loan';
-	if (clampedPercentage.value < HALF_GOAL_THRESHOLD) return 'You\'ve started something powerful.';
-	if (clampedPercentage.value === HALF_GOAL_THRESHOLD) return 'You\'re half way there!';
-	if (clampedPercentage.value < COMPLETED_GOAL_THRESHOLD) return 'You\'re close to the impact you imagined';
-	return `You did it, ${props.userName}! You made it happen`;
-});
-
-const activeGoalDescription = computed(() => {
-	const pct = clampedPercentage.value;
-	if (pct === 0) return 'Turn your intention into consistent impact.';
-	if (pct < HALF_GOAL_THRESHOLD) return 'Let\'s keep it growing together.';
-	if (pct === HALF_GOAL_THRESHOLD) {
-		return 'You\'ve made real progress and real impact. Keep it going.';
-	}
-	if (pct < COMPLETED_GOAL_THRESHOLD) {
-		return 'Continue creating opportunity for others. Finish strong!';
-	}
-	return `Achieving your goal means you've changed ${props.goalTarget} lives this year.`;
-});
-
-const activeGoalCta = computed(() => {
-	if (props.showRecapCta) return RECAP_CTA_LABEL;
-	if (goalCompleted.value) return 'View your achievements';
-	return 'Work toward your goal';
-});
-
-const $kvTrackEvent = inject('$kvTrackEvent');
-
-const handleActiveGoalCtaClick = () => {
-	if (props.showRecapCta) {
-		emit('view-goal-recap');
-		return;
-	}
-	// Fire a distinct label when the user reaches the completed celebration so
-	// analytics can separate "still working on it" from "viewing achievements."
-	$kvTrackEvent?.(
-		'portfolio',
-		'click',
-		goalCompleted.value ? 'goal-complete-view-achievements' : 'continue-towards-goal',
-	);
-	emit('cta-click');
-};
-
 const onSelect = action => {
 	if (action.value === 'edit-goal') {
-		$kvTrackEvent?.('portfolio', 'click', 'edit-goal');
-		emit('edit-click');
+		handleEditClick();
 	}
 };
 
