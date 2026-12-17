@@ -6,10 +6,12 @@ import {
 import { globalOptions, mockRouterObject } from '#src/../test/unit/specUtils';
 import * as impactGoalModule from '#src/composables/useImpactGoal';
 import { ID_SUPPORT_ALL, ID_WOMENS_EQUALITY } from '#src/composables/useBadgeData';
+import logFormatter from '#src/util/logFormatter';
 import logReadQueryError from '#src/util/logReadQueryError';
 import mockIntersectionObserver from '#src/../test/unit/helpers/mockIntersectionObserver';
 import UsesImpactGoal from '#src/../test/unit/fixtures/composables/UsesImpactGoal';
 
+vi.mock('#src/util/logFormatter');
 vi.mock('#src/util/logReadQueryError');
 
 const flushPromises = () => new Promise(resolve => { setTimeout(resolve); });
@@ -238,6 +240,7 @@ describe('useImpactGoal', () => {
 
 		expect(fixture.error()).toBe('true');
 		expect(fixture.loading()).toBe('false');
+		expect(logFormatter).toHaveBeenCalledWith(expect.stringContaining('hydrateFromCache'), 'error');
 	});
 
 	it('exposes last year\'s achievements', async () => {

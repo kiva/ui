@@ -9,7 +9,7 @@
 				class="tw-shrink-0"
 				:icon="mdiChevronRight"
 				data-testid="goal-card-edit"
-				@click="handleEditClick"
+				@click="handleFeaturedEditClick"
 			>
 				Edit
 			</KvTextLink>
@@ -91,20 +91,19 @@
 		<div v-if="isFeaturedVariant" class="featured-text tw-flex tw-flex-col tw-gap-1.5">
 			<div>
 				<h3 class="tw-text-title tw-text-primary" data-testid="goal-card-title">
-					{{ title }}
+					{{ featuredTitle }}
 				</h3>
 				<p class="tw-text-base tw-text-primary" data-testid="goal-card-subtitle">
-					{{ description }}
+					{{ featuredDescription }}
 				</p>
 			</div>
 			<KvButton
 				class="tw-w-full focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 					focus-visible:tw-outline-eco-green-3"
-				:key="`goal-cta-${showRecapCta}`"
 				data-testid="goal-card-cta"
-				@click="handleCtaClick"
+				@click="handleFeaturedCtaClick"
 			>
-				{{ ctaLabel }}
+				{{ featuredCtaLabel }}
 			</KvButton>
 		</div>
 
@@ -205,7 +204,7 @@ const props = defineProps({
 	 * Variant determines the text content and styling
 	 * - 'card': Used in NextYearGoalCard (main page)
 	 * - 'modal': Used in GoalSelector (success state after setting goal)
-	 * - 'featured': Read-only goal card on the impact page
+	 * - 'featured': Used in ImpactGoalCard
 	 */
 	variant: {
 		type: String,
@@ -303,11 +302,11 @@ const isFeaturedVariant = computed(() => props.variant === 'featured');
 const {
 	label: goalLabel,
 	goalCompleted,
-	title,
-	description,
-	ctaLabel,
-	handleCtaClick,
-	handleEditClick,
+	title: featuredTitle,
+	description: featuredDescription,
+	ctaLabel: featuredCtaLabel,
+	handleCtaClick: handleFeaturedCtaClick,
+	handleEditClick: handleFeaturedEditClick,
 } = useActiveGoalCard({
 	goalProgress: () => props.goalProgress,
 	goalTarget: () => props.goalLoans,
@@ -333,7 +332,6 @@ onMounted(() => {
 
 const showDaysLeft = computed(() => (
 	!isModalVariant.value
-	&& !isFeaturedVariant.value
 	&& props.goalProgressPercentage !== COMPLETED_GOAL_THRESHOLD
 	&& Number.isInteger(daysLeft.value)
 	&& daysLeft.value > 0

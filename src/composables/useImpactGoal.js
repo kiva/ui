@@ -11,6 +11,7 @@ import loanStatsByYearQuery from '#src/graphql/query/loanStatsByYear.graphql';
 import uiConfigSettingQuery from '#src/graphql/query/uiConfigSetting.graphql';
 import experimentAssignmentQuery from '#src/graphql/query/experimentAssignment.graphql';
 import impactGoalTransactionsQuery from '#src/graphql/query/portfolio/impactGoalTransactions.graphql';
+import logFormatter from '#src/util/logFormatter';
 import logReadQueryError from '#src/util/logReadQueryError';
 import { getRecentTransactionLoans } from '#src/util/myKivaUtils';
 import { readBoolSetting } from '#src/util/settingsUtils';
@@ -76,20 +77,22 @@ export default function useImpactGoal() {
 
 	const settled = computed(() => Object.values(queries).every(query => !query.loading.value));
 	const failed = computed(() => Object.values(queries).some(query => !!query.error.value));
-	// hydrateFromCache's result, null until it runs
-	const hydrated = ref(null);
+	const hydrateResult = ref(null);
 
 	watch(settled, () => {
 		if (failed.value) return;
 
 		const transactions = queries.impactGoalTransactions.result.value?.my?.transactions?.values ?? [];
-		hydrated.value = goalData.hydrateFromCache({
+		hydrateResult.value = goalData.hydrateFromCache({
 			tieredAchievements: queries.userAchievementProgress.result.value
 				?.userAchievementProgress?.tieredLendingAchievements ?? [],
 			freshProgressLoans: getRecentTransactionLoans(transactions),
 			transactions,
 			year,
 		});
+		if (hydrateResult.value === false) {
+			logFormatter('useImpactGoal: hydrateFromCache could not read the goal from the cache', 'error');
+		}
 
 		setupGoalDefaultCategoryExp(cookieStore, apollo, route, goalDefaultCategoryExp);
 		goalDefaultCategoryExp.peopleLoansLastYear = queries.lastYearLoanStatsByYear.result.value
@@ -104,8 +107,8 @@ export default function useImpactGoal() {
 		'general.uiConfigSetting.value',
 	) ?? false);
 
-	const loading = computed(() => !failed.value && hydrated.value === null);
-	const error = computed(() => failed.value || hydrated.value === false);
+	const loading = computed(() => !failed.value && hydrateResult.value === null);
+	const error = computed(() => failed.value || hydrateResult.value === false);
 
 	return {
 		goalData,

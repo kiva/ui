@@ -12,10 +12,8 @@ import { useGoalRecapEntryPoint } from '#src/composables/useGoalInReview';
 const ACHIEVEMENTS_ANCHOR = '#mykiva-achievements';
 const MYKIVA_PATH = '/mykiva';
 
-// Goal state is hydrated from the Apollo cache during server render, so `loading`
-// is already false while SSR runs and the watchers below fire on the server too. Reads
-// that decide what renders must run in both passes or the two disagree; the writes they
-// guard — persisting a preference, sending analytics — are browser-only.
+// Goal state is hydrated from the Apollo cache during server render, so `loading` is already
+// false on the server and the watchers below fire there too.
 const isBrowser = typeof window !== 'undefined';
 
 export default function useGoalCardState({
@@ -108,7 +106,7 @@ export function useGoalCardImpression(state, isRendered) {
 
 	// Mirror the carousel goal-tile's view / show tracking events (see
 	// JourneyCardCarousel) so analytics from the control surface carry
-	// over to the featured slot. Fires once, as soon as the slot has
+	// over to the card. Fires once, as soon as the card has
 	// loaded data and is actually rendering. Immediate because a cache
 	// hydration resolves `loading` before this watcher is created,
 	// leaving no loading->loaded transition to ride on.
