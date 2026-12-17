@@ -268,3 +268,107 @@ describe('GoalProgressRing card title year', () => {
 		expect(container.textContent).toContain(goalCopy.ringTitleSupportAllCard(new Date().getFullYear()));
 	});
 });
+
+describe('GoalProgressRing featured variant', () => {
+	const trackEvent = vi.fn();
+	const featuredProps = {
+		variant: 'featured',
+		categoryId: ID_WOMENS_EQUALITY,
+		categoryName: 'women',
+		goalLoans: 11,
+		userName: 'Sam',
+		goalProgress: 2,
+		goalProgressPercentage: 18,
+	};
+	const renderFeatured = props => render(GoalProgressRing, {
+		global: {
+			...globalOptions,
+			provide: { ...globalOptions.provide, $kvTrackEvent: trackEvent },
+		},
+		props: { ...featuredProps, ...props },
+	});
+
+	beforeEach(() => {
+		trackEvent.mockClear();
+	});
+
+	it('shows the goal label and an Edit link', () => {
+		const { getByTestId } = renderFeatured();
+		expect(getByTestId('goal-card-label').textContent)
+			.toBe(`Your ${new Date().getFullYear()} goal to support women`);
+		expect(getByTestId('goal-card-edit').textContent.trim()).toBe('Edit');
+	});
+
+	it('emits edit-button-click and tracks edit-goal from the Edit link', async () => {
+		const { getByTestId, emitted } = renderFeatured();
+		await getByTestId('goal-card-edit').click();
+		expect(emitted()['edit-button-click']).toBeTruthy();
+		expect(trackEvent).toHaveBeenCalledWith('portfolio', 'click', 'edit-goal');
+	});
+
+	it('hides Edit once the goal is complete', () => {
+		const { queryByTestId } = renderFeatured({ goalProgress: 11, goalProgressPercentage: 100 });
+		expect(queryByTestId('goal-card-edit')).toBeNull();
+	});
+
+	/* eslint-disable max-len */
+	it.each([
+		[0, 0, 'Start with your first loan', 'Turn your intention into consistent impact.'],
+		[2, 18, 'You\'ve started something powerful.', 'Let\'s keep it growing together.'],
+		[6, 50, 'You\'re half way there!', 'You\'ve made real progress and real impact. Keep it going.'],
+		[9, 80, 'You\'re close to the impact you imagined', 'Continue creating opportunity for others. Finish strong!'],
+		[11, 100, 'You did it, Sam! You made it happen', 'Achieving your goal means you\'ve changed 11 lives this year.'],
+	])('shows each band\'s title and subtitle at %i loans, %i%%', (goalProgress, goalProgressPercentage, title, subtitle) => {
+		const { getByTestId } = renderFeatured({ goalProgress, goalProgressPercentage });
+		expect(getByTestId('goal-card-title').textContent).toBe(title);
+		expect(getByTestId('goal-card-subtitle').textContent).toBe(subtitle);
+	});
+	/* eslint-enable max-len */
+
+	it('labels and tracks the button by progress', async () => {
+		const first = renderFeatured();
+		await first.getByTestId('goal-card-cta').click();
+		expect(first.getByTestId('goal-card-cta').textContent.trim()).toBe('Work toward your goal');
+		expect(trackEvent).toHaveBeenCalledTimes(1);
+		expect(trackEvent).toHaveBeenCalledWith('portfolio', 'click', 'continue-towards-goal');
+		expect(first.emitted()['button-click']).toHaveLength(1);
+		first.unmount();
+
+		trackEvent.mockClear();
+		const done = renderFeatured({ goalProgress: 11, goalProgressPercentage: 100 });
+		expect(done.getByTestId('goal-card-cta').textContent.trim()).toBe('View your achievements');
+		await done.getByTestId('goal-card-cta').click();
+		expect(trackEvent).toHaveBeenCalledWith('portfolio', 'click', 'goal-complete-view-achievements');
+	});
+
+	it('emits view-goal-recap from the recap button', async () => {
+		const { getByTestId, emitted } = renderFeatured({
+			goalProgress: 11,
+			goalProgressPercentage: 100,
+			showRecapCta: true,
+		});
+		expect(getByTestId('goal-card-cta').textContent.trim()).toBe(RECAP_CTA_LABEL);
+		await getByTestId('goal-card-cta').click();
+		expect(emitted()['view-goal-recap']).toHaveLength(1);
+		expect(emitted()['button-click']).toBeUndefined();
+		expect(trackEvent).not.toHaveBeenCalled();
+	});
+
+	it('shows progress over target and stacks many digits', () => {
+		const { getByTestId, unmount } = renderFeatured();
+		expect(getByTestId('goal-card-progress').textContent.trim()).toBe('2');
+		expect(getByTestId('goal-card-target').textContent.trim()).toBe('/11');
+		unmount();
+
+		const many = renderFeatured({ goalLoans: 2000, goalProgress: 1250, goalProgressPercentage: 62 });
+		expect(many.getByTestId('goal-card-progress').parentElement.classList.contains('tw-flex-col')).toBe(true);
+	});
+
+	it('shows no days-left line', async () => {
+		currentRoute.value.query = { goalDate: '2026-11-15' };
+		const { queryByTestId } = renderFeatured({ goalDateStarted: '2026-02-01T12:00:00.000Z' });
+		await nextTick();
+		currentRoute.value.query = {};
+		expect(queryByTestId('goal-days-left')).toBeNull();
+	});
+});

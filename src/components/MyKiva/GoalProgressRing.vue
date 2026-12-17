@@ -1,6 +1,20 @@
 <template>
 	<div class="tw-h-full tw-flex tw-flex-col tw-justify-between" :class="containerClass">
-		<div :class="titleContainerClass">
+		<div v-if="isFeaturedVariant" class="featured-label-row tw-flex tw-items-center tw-justify-between tw-gap-1">
+			<p class="tw-text-label tw-text-primary tw-text-left" data-testid="goal-card-label">
+				{{ goalLabel }}
+			</p>
+			<KvTextLink
+				v-if="!goalCompleted"
+				class="tw-shrink-0"
+				:icon="mdiChevronRight"
+				data-testid="goal-card-edit"
+				@click="handleEditClick"
+			>
+				Edit
+			</KvTextLink>
+		</div>
+		<div v-else :class="titleContainerClass">
 			<h2 v-if="isModalVariant" class="tw-text-headline tw-font-medium" :class="titleClass">
 				{{ titleText }}
 			</h2>
@@ -45,7 +59,7 @@
 			></p>
 		</div>
 
-		<div class="tw-relative tw-z-docked tw-mx-auto tw-py-2.5">
+		<div class="tw-relative tw-z-docked tw-mx-auto tw-py-2.5" :class="{ 'featured-ring': isFeaturedVariant }">
 			<KvProgressCircle
 				class="tw-z-2 tw-py-0.5"
 				:stroke-width="22"
@@ -61,10 +75,10 @@
 						? 'tw-flex-col tw-pt-2'
 						: 'tw-flex-row tw-items-baseline'"
 				>
-					<component :is="progressValueHeadingTag">
+					<component :is="progressValueHeadingTag" data-testid="goal-card-progress">
 						{{ visibleGoalLoans }}
 					</component>
-					<component :is="goalTargetHeadingTag" class="tw-text-secondary">
+					<component :is="goalTargetHeadingTag" class="tw-text-secondary" data-testid="goal-card-target">
 						/{{ goalLoans }}
 					</component>
 				</div>
@@ -74,14 +88,35 @@
 			</div>
 		</div>
 
+		<div v-if="isFeaturedVariant" class="featured-text tw-flex tw-flex-col tw-gap-1.5">
+			<div>
+				<p class="tw-text-h3 tw-font-medium tw-text-primary" data-testid="goal-card-title">
+					{{ title }}
+				</p>
+				<p class="tw-text-base tw-text-primary" data-testid="goal-card-subtitle">
+					{{ description }}
+				</p>
+			</div>
+			<KvButton
+				class="tw-w-full focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
+					focus-visible:tw-outline-eco-green-3"
+				:key="`goal-cta-${showRecapCta}`"
+				data-testid="goal-card-cta"
+				@click="handleCtaClick"
+			>
+				{{ ctaLabel }}
+			</KvButton>
+		</div>
+
 		<p
-			v-if="!isModalVariant"
+			v-if="!isModalVariant && !isFeaturedVariant"
 			v-html="descriptionText"
 			class="tw-text-base tw-py-1"
 		>
 		</p>
 
 		<KvButton
+			v-if="!isFeaturedVariant"
 			class="tw-w-full goal-button
 				focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 				focus-visible:tw-outline-eco-green-3"
@@ -92,7 +127,7 @@
 			{{ buttonText }}
 		</KvButton>
 		<KvButton
-			v-if="showEditGoalButton"
+			v-if="showEditGoalButton && !isFeaturedVariant"
 			variant="ghost"
 			class="goal-button edit-goal-button tw-w-full"
 			@click="handleEditGoalFromSettings"
@@ -108,10 +143,16 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { mdiPencilOutline, mdiTimerSand } from '@mdi/js';
+import { mdiChevronRight, mdiPencilOutline, mdiTimerSand } from '@mdi/js';
 import { useRouter } from 'vue-router';
 
-import { KvButton, KvProgressCircle, KvMaterialIcon } from '@kiva/kv-components';
+import {
+	KvButton,
+	KvProgressCircle,
+	KvMaterialIcon,
+	KvTextLink,
+} from '@kiva/kv-components';
+import useActiveGoalCard from '#src/composables/useActiveGoalCard';
 import { COMPLETED_GOAL_THRESHOLD, HALF_GOAL_THRESHOLD, getGoalYearDaysLeft } from '#src/composables/useGoalData';
 import useGoalNow from '#src/composables/useGoalNow';
 import goalCopy from '#src/util/goalCopy';
@@ -164,11 +205,12 @@ const props = defineProps({
 	 * Variant determines the text content and styling
 	 * - 'card': Used in NextYearGoalCard (main page)
 	 * - 'modal': Used in GoalSelector (success state after setting goal)
+	 * - 'featured': Read-only goal card on the impact page
 	 */
 	variant: {
 		type: String,
 		default: 'card',
-		validator: value => ['card', 'modal'].includes(value),
+		validator: value => ['card', 'modal', 'featured'].includes(value),
 	},
 	/**
 	 * URL to navigate to after button click
@@ -213,9 +255,16 @@ const props = defineProps({
 		type: String,
 		default: null,
 	},
+	/**
+	 * Featured variant: the user's name for the completed-goal title
+	 */
+	userName: {
+		type: String,
+		default: '',
+	},
 });
 
-const emit = defineEmits(['button-click', 'edit-button-click', 'edit-goal-from-settings']);
+const emit = defineEmits(['button-click', 'edit-button-click', 'edit-goal-from-settings', 'view-goal-recap']);
 const router = useRouter();
 
 const getDigitCount = value => String(value ?? 0).length;
@@ -249,6 +298,27 @@ const progressCircleDesc = computed(() => {
 // --- Variant-specific computed properties ---
 
 const isModalVariant = computed(() => props.variant === 'modal');
+const isFeaturedVariant = computed(() => props.variant === 'featured');
+
+const {
+	label: goalLabel,
+	goalCompleted,
+	title,
+	description,
+	ctaLabel,
+	handleCtaClick,
+	handleEditClick,
+} = useActiveGoalCard({
+	goalProgress: () => props.goalProgress,
+	goalTarget: () => props.goalLoans,
+	goalProgressPercentage: () => props.goalProgressPercentage,
+	categoryName: () => props.categoryName,
+	userName: () => props.userName,
+	showRecapCta: () => props.showRecapCta,
+	onCtaClick: () => emit('button-click'),
+	onEditClick: () => emit('edit-button-click'),
+	onRecapClick: () => emit('view-goal-recap'),
+});
 
 // Days left in the goal year, resolved once in the browser. A single read after mount is
 // enough: the card renders this ring only while a goal exists (so mounting coincides with the
@@ -263,6 +333,7 @@ onMounted(() => {
 
 const showDaysLeft = computed(() => (
 	!isModalVariant.value
+	&& !isFeaturedVariant.value
 	&& props.goalProgressPercentage !== COMPLETED_GOAL_THRESHOLD
 	&& Number.isInteger(daysLeft.value)
 	&& daysLeft.value > 0
@@ -271,6 +342,7 @@ const showDaysLeft = computed(() => (
 const daysLeftText = computed(() => goalCopy.daysLeftInGoalYear(daysLeft.value));
 
 const containerClass = computed(() => {
+	if (isFeaturedVariant.value) return 'tw-text-center featured';
 	return isModalVariant.value ? 'tw-text-center goal-modal-container' : 'tw-text-center';
 });
 
@@ -383,6 +455,41 @@ const showEditGoalButton = computed(() => {
 
 		@screen md {
 			width: 78%;
+		}
+	}
+}
+
+.featured {
+	@screen md {
+		display: grid;
+		grid-template-columns: auto minmax(0, 24rem);
+		grid-template-areas:
+			'label label'
+			'ring text';
+		justify-content: center;
+		align-items: center;
+		column-gap: theme('spacing.4');
+
+		.featured-label-row {
+			grid-area: label;
+		}
+
+		.featured-ring {
+			grid-area: ring;
+		}
+
+		.featured-text {
+			grid-area: text;
+			text-align: left;
+		}
+	}
+
+	@screen lg {
+		display: flex;
+		justify-content: space-between;
+
+		.featured-text {
+			text-align: center;
 		}
 	}
 }
