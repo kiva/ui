@@ -1,6 +1,6 @@
 <template>
 	<div class="tw-h-full tw-flex tw-flex-col tw-justify-between" :class="containerClass">
-		<div v-if="isFeaturedVariant" class="featured-label-row tw-flex tw-items-center tw-justify-between tw-gap-1">
+		<div v-if="isFeaturedVariant" class="featured-label-row tw-flex tw-items-baseline tw-justify-between tw-gap-1">
 			<p class="tw-text-label tw-text-primary tw-text-left" data-testid="goal-card-label">
 				{{ goalLabel }}
 			</p>
