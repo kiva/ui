@@ -462,31 +462,31 @@ const showEditGoalButton = computed(() => {
 .featured {
 	@screen md {
 		display: grid;
-		grid-template-columns: auto minmax(0, 24rem);
-		grid-template-areas:
-			'label label'
-			'ring text';
-		justify-content: center;
+		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
+		grid-template-rows: auto auto;
+		align-content: start;
 		align-items: center;
 		column-gap: theme('spacing.4');
 
 		.featured-label-row {
-			grid-area: label;
+			grid-column: 1 / -1;
 		}
 
 		.featured-ring {
-			grid-area: ring;
+			grid-column: 2;
 		}
 
 		.featured-text {
-			grid-area: text;
+			grid-column: 3;
 			text-align: left;
 		}
 	}
 
 	@screen lg {
 		display: flex;
-		justify-content: space-between;
+		place-content: normal space-between;
+		align-items: stretch;
+		column-gap: 0;
 
 		.featured-text {
 			text-align: center;
