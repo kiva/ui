@@ -137,6 +137,11 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		// Basket total on screen; the amount due stays zero when credit covers a changed basket
+		basketTotal: {
+			type: [String, Number],
+			required: true,
+		},
 	},
 	data() {
 		return {
@@ -163,7 +168,7 @@ export default {
 				.then(validationStatus => {
 					if (validationStatus === true) {
 						// succesful validation
-						this.checkoutCreditBasket();
+						this.checkoutIfTotalCurrent();
 					} else {
 						// validation failed
 						this.$emit('updating-totals', false);
@@ -174,6 +179,16 @@ export default {
 					this.$emit('updating-totals', false);
 					console.error(errorResponse);
 				});
+		},
+		checkoutIfTotalCurrent() {
+			return this.confirmBasketTotal(this.basketTotal).then(isCurrent => {
+				if (isCurrent) {
+					this.checkoutCreditBasket();
+					return;
+				}
+				this.$emit('updating-totals', false);
+				this.$emit('refreshtotals');
+			});
 		},
 		checkoutCreditBasket() {
 			this.checkoutBasket(this.promoGuestCheckoutEnabled)

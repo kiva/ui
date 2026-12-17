@@ -1,5 +1,7 @@
 import _get from 'lodash/get';
+import numeral from 'numeral';
 import * as Sentry from '@sentry/vue';
+import shopBasketUpdate from '#src/graphql/query/checkout/shopBasketUpdate.graphql';
 import shopValidateGuestBasket from '#src/graphql/mutation/shopValidateGuestPreCheckout.graphql';
 import validateLenderEmailForPromo from '#src/graphql/mutation/checkout/validateLenderEmailForPromo.graphql';
 import shopCheckout from '#src/graphql/mutation/shopCheckout.graphql';
@@ -31,6 +33,42 @@ export default {
 				Sentry.captureException(errorResponse);
 				throw errorResponse;
 			});
+		},
+
+		/**
+		 * Compare the basket total on screen with the server's right before a credit checkout
+		 * - Credit can cover a changed basket, so the amount due alone would not show the change
+		 *
+		 * @param {String|Number} renderedTotal
+		 * @returns {Promise<Boolean>} false after telling the lender why
+		 */
+		confirmBasketTotal(renderedTotal) {
+			checkInjections(this, injections);
+
+			// Formatted before the refetch: its cache write can update the caller's prop
+			const expectedTotal = numeral(renderedTotal).format('0.00');
+			return this.apollo.query({
+				query: shopBasketUpdate,
+				fetchPolicy: 'network-only',
+			})
+				.then(({ data }) => data?.shop?.basket?.totals?.itemTotal ?? null)
+				.catch(errorResponse => {
+					logFormatter(errorResponse, 'error');
+					Sentry.captureException(errorResponse);
+					return null;
+				})
+				.then(currentTotal => {
+					if (currentTotal !== null && numeral(currentTotal).format('0.00') === expectedTotal) {
+						return true;
+					}
+					this.$showTipMsg(
+						currentTotal === null
+							? 'We couldn\'t confirm your order total. Please try again.'
+							: 'Your order total changed. Please review it and try again.',
+						'error'
+					);
+					return false;
+				});
 		},
 
 		/**

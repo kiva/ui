@@ -102,6 +102,7 @@
 
 			<kiva-credit-payment
 				:updating-totals="updatingTotals"
+				:basket-total="totals.itemTotal"
 				v-if="showKivaCreditButton
 					&& !promoGuestCheckoutEnabled
 					&& isLoggedIn"
@@ -114,6 +115,7 @@
 			/>
 			<kiva-credit-guest-payment
 				:updating-totals="updatingTotals"
+				:basket-total="totals.itemTotal"
 				v-if="showKivaCreditButton
 					&& promoGuestCheckoutEnabled
 					&& continueAsGuest"
