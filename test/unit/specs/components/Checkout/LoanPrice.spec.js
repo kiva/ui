@@ -1,7 +1,6 @@
 /* eslint-disable import/no-extraneous-dependencies -- @vue/test-utils devDependency */
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises } from '@vue/test-utils';
 import LoanPrice from '#src/components/Checkout/LoanPrice';
-import { globalOptions } from '../../../specUtils';
 
 // Exercised at the method level, matching the sibling RemoveBasketItem spec: the point is the
 // error branch, not the rendered price selector.
@@ -49,22 +48,5 @@ describe('LoanPrice.vue resizing an item while a checkout is running', () => {
 		await flushPromises();
 
 		expect(context.$showTipMsg).toHaveBeenCalledWith('something else went wrong', 'error');
-	});
-});
-
-describe('LoanPrice.vue when the basket changes elsewhere', () => {
-	it('shows the new price when the basket price changes', async () => {
-		const wrapper = mount(LoanPrice, {
-			props: {
-				price: '25.00', loanAmount: '1000.00', fundedAmount: '0.00', reservedAmount: '25.00', loanId: 123,
-			},
-			global: { ...globalOptions, stubs: { RemoveBasketItem: true } },
-		});
-		expect(wrapper.get('select').element.value).toBe('25');
-
-		await wrapper.setProps({ price: '50.00', reservedAmount: '50.00' });
-
-		expect(wrapper.get('select').element.value).toBe('50');
-		expect(wrapper.vm.cachedSelection).toBe('50');
 	});
 });

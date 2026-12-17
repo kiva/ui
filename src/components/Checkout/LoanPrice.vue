@@ -104,13 +104,6 @@ export default {
 			overallSelectLimit: 500, // cap on highest loan share amount in select box
 		};
 	},
-	watch: {
-		// The basket can change outside this selector, such as in another tab
-		price(newPrice) {
-			this.selectedOption = numeral(newPrice).format('0,0');
-			this.cachedSelection = this.selectedOption;
-		},
-	},
 	computed: {
 		prices() {
 			if (this.type === 'loan') {
