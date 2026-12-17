@@ -4,6 +4,7 @@ import { defineComponent, h, ref } from 'vue';
 import JourneyCardCarousel from '#src/components/MyKiva/JourneyCardCarousel';
 import CookieStore from '#src/util/cookieStore';
 import { ID_BASIC_NEEDS, ID_WOMENS_EQUALITY } from '#src/composables/useBadgeData';
+import { globalOptions } from '../../../specUtils';
 
 vi.mock('vue-router', () => ({
 	useRouter: () => ({
@@ -54,6 +55,36 @@ vi.mock('@kiva/kv-components', async importOriginal => {
 		}),
 	};
 });
+
+const buildSlide = achievementKey => ({
+	fields: {
+		richText: {
+			content: [{
+				data: {
+					target: {
+						sys: { contentType: { sys: { id: 'uiSetting' } } },
+						fields: { dataObject: { achievementKey } },
+					},
+				},
+			}],
+		},
+	},
+});
+const buildBadge = (id, totalProgressToAchievement, target) => ({
+	id,
+	contentfulData: [{ id, level: 1, imageUrl: '/badge.svg' }],
+	achievementData: {
+		id,
+		totalProgressToAchievement,
+		tiers: [{
+			level: 1, target, completedDate: null, learnMoreURL: '',
+		}],
+	},
+	hasStarted: true,
+	level: 1,
+});
+const slotOrder = wrapper => wrapper.findAll('.kv-carousel-stub > *')
+	.map(el => el.element.tagName.toLowerCase());
 
 describe('JourneyCardCarousel', () => {
 	it('renders next-step achievement progress from parent-provided heroBadgeData', () => {
@@ -297,9 +328,6 @@ describe('JourneyCardCarousel', () => {
 			},
 		});
 
-		const slotOrder = wrapper => wrapper.findAll('.kv-carousel-stub > *')
-			.map(el => el.element.tagName.toLowerCase());
-
 		it('does not render when showCoRecoveryFundCard is false', () => {
 			const wrapper = mountForCoRecoveryFund({ showCoRecoveryFundCard: false });
 			expect(wrapper.findComponent({ name: 'ColombiaReliefNextStep' }).exists()).toBe(false);
@@ -372,9 +400,6 @@ describe('JourneyCardCarousel', () => {
 			},
 		});
 
-		const slotOrder = wrapper => wrapper.findAll('.kv-carousel-stub > *')
-			.map(el => el.element.tagName.toLowerCase());
-
 		it('does not render when showHolidayFundraiserCard is false', () => {
 			const wrapper = mountForHolidayFundraiser({ showHolidayFundraiserCard: false });
 			expect(wrapper.findComponent({ name: 'HolidayFundraiserNextStep' }).exists()).toBe(false);
@@ -445,9 +470,6 @@ describe('JourneyCardCarousel', () => {
 				},
 			},
 		});
-
-		const slotOrder = wrapper => wrapper.findAll('.kv-carousel-stub > *')
-			.map(el => el.element.tagName.toLowerCase());
 
 		it('does not render when parentsEntrypointEnabled is false', () => {
 			const wrapper = mountForParents({
@@ -520,6 +542,146 @@ describe('JourneyCardCarousel', () => {
 			});
 
 			expect(slotOrder(wrapper)[0]).toBe('parents-next-step-stub');
+		});
+	});
+
+	describe('Almost Funded next step priority', () => {
+		const mountForPriority = ({ badges = 2, cookieStore = new CookieStore({}), ...props } = {}) => {
+			const keys = [ID_WOMENS_EQUALITY, ID_BASIC_NEEDS].slice(0, badges);
+			return mount(JourneyCardCarousel, {
+				props: {
+					inLendingStats: true,
+					showLendingNextStepsCards: true,
+					slidesNumber: 3,
+					goalProgressLoading: false,
+					userGoal: { category: ID_WOMENS_EQUALITY, target: 5 },
+					slides: keys.map(buildSlide),
+					heroBadgeData: keys.map((id, index) => buildBadge(id, index + 1, 10)),
+					userInfo: { userPreferences: { preferences: '{}' } },
+					...props,
+				},
+				global: {
+					...globalOptions,
+					provide: { ...globalOptions.provide, cookieStore, $kvTrackEvent: vi.fn() },
+					stubs: {
+						MyKivaCard: true,
+						MyKivaSharingModal: true,
+						NextYearGoalCard: true,
+						MyKivaEmailUpdatesTransition: true,
+						MyKivaLatestLoanCard: true,
+						MyKivaSurveyCard: true,
+						AlmostFundedNextStep: true,
+						ColombiaReliefNextStep: true,
+						HolidayFundraiserNextStep: true,
+						ParentsNextStep: true,
+					},
+				},
+			});
+		};
+
+		const atDate = iso => {
+			vi.useFakeTimers();
+			vi.setSystemTime(new Date(iso));
+		};
+
+		// Vitest keeps process.env as a plain copy, so TZ cannot change mid-run; the calendar fields come from Intl.
+		const inZone = timeZone => {
+			const field = (date, type) => Number(
+				new Intl.DateTimeFormat('en-US', {
+					timeZone, year: 'numeric', month: 'numeric', day: 'numeric',
+				}).formatToParts(date).find(part => part.type === type).value
+			);
+			// Dates made under fake timers do not inherit from the global Date.prototype, so spy on their own chain.
+			let dateProto = Object.getPrototypeOf(new Date());
+			while (!Object.prototype.hasOwnProperty.call(dateProto, 'getMonth')) {
+				dateProto = Object.getPrototypeOf(dateProto);
+			}
+			vi.spyOn(dateProto, 'getFullYear').mockImplementation(function getFullYear() {
+				return field(this, 'year');
+			});
+			vi.spyOn(dateProto, 'getMonth').mockImplementation(function getMonth() {
+				return field(this, 'month') - 1;
+			});
+			vi.spyOn(dateProto, 'getDate').mockImplementation(function getDate() {
+				return field(this, 'day');
+			});
+		};
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+			vi.useRealTimers();
+		});
+
+		it('trails the achievements from January through March', () => {
+			atDate('2027-02-15T12:00:00');
+
+			expect(slotOrder(mountForPriority())).toEqual([
+				'next-year-goal-card-stub',
+				'my-kiva-card-stub',
+				'my-kiva-card-stub',
+			]);
+		});
+
+		it('fills the last slot when fewer than three other cards exist, through March 31', () => {
+			atDate('2027-03-31T12:00:00');
+
+			expect(slotOrder(mountForPriority({ badges: 1 }))).toEqual([
+				'next-year-goal-card-stub',
+				'my-kiva-card-stub',
+				'almost-funded-next-step-stub',
+			]);
+		});
+
+		it('keeps its slot right after the goal card from April', () => {
+			atDate('2027-04-01T12:00:00');
+
+			expect(slotOrder(mountForPriority())).toEqual([
+				'next-year-goal-card-stub',
+				'almost-funded-next-step-stub',
+				'my-kiva-card-stub',
+			]);
+		});
+
+		it('follows the goalDate override', () => {
+			atDate('2026-12-15T12:00:00');
+
+			const wrapper = mountForPriority({ cookieStore: new CookieStore({ kv_goal_date: '2027-02-15' }) });
+
+			expect(slotOrder(wrapper)).toEqual([
+				'next-year-goal-card-stub',
+				'my-kiva-card-stub',
+				'my-kiva-card-stub',
+			]);
+		});
+
+		it('stays behind the campaign cards and the achievements', () => {
+			atDate('2027-02-15T12:00:00');
+
+			const wrapper = mountForPriority({ badges: 1, hideGoalCard: true, showHolidayFundraiserCard: true });
+
+			expect(slotOrder(wrapper)).toEqual([
+				'holiday-fundraiser-next-step-stub',
+				'my-kiva-card-stub',
+				'almost-funded-next-step-stub',
+			]);
+		});
+
+		it('follows the local calendar of each lender at the end of the window', () => {
+			atDate('2027-04-01T00:30:00Z');
+
+			inZone('Europe/Madrid');
+			expect(slotOrder(mountForPriority())).toEqual([
+				'next-year-goal-card-stub',
+				'almost-funded-next-step-stub',
+				'my-kiva-card-stub',
+			]);
+
+			inZone('America/Los_Angeles');
+			expect(slotOrder(mountForPriority())).toEqual([
+				'next-year-goal-card-stub',
+				'my-kiva-card-stub',
+				'my-kiva-card-stub',
+			]);
 		});
 	});
 
@@ -700,34 +862,6 @@ describe('JourneyCardCarousel', () => {
 	});
 
 	describe('goal category achievement order', () => {
-		const buildSlide = achievementKey => ({
-			fields: {
-				richText: {
-					content: [{
-						data: {
-							target: {
-								sys: { contentType: { sys: { id: 'uiSetting' } } },
-								fields: { dataObject: { achievementKey } },
-							},
-						},
-					}],
-				},
-			},
-		});
-		const buildBadge = (id, totalProgressToAchievement, target) => ({
-			id,
-			contentfulData: [{ id, level: 1, imageUrl: '/badge.svg' }],
-			achievementData: {
-				id,
-				totalProgressToAchievement,
-				tiers: [{
-					level: 1, target, completedDate: null, learnMoreURL: '',
-				}],
-			},
-			hasStarted: true,
-			level: 1,
-		});
-
 		it('keeps the goal category achievement last when the latest loan is in that category', () => {
 			const wrapper = mount(JourneyCardCarousel, {
 				props: {

@@ -116,7 +116,9 @@ import MyKivaEmailUpdatesTransition from '#src/components/MyKiva/MyKivaEmailUpda
 import MyKivaLatestLoanCard from '#src/components/MyKiva/MyKivaLatestLoanCard';
 import MyKivaSurveyCard from '#src/components/MyKiva/MyKivaSurveyCard';
 import { useHideGoalSignup } from '#src/composables/useGoalInReview';
+import useGoalNow from '#src/composables/useGoalNow';
 import { GOAL_DEFAULT_CATEGORY_EXP_STATE } from '#src/util/goalSignupCopyVariant';
+import goalCopy, { GOAL_SIGNUP_COPY_LAST_YEAR } from '#src/util/goalCopy';
 import AlmostFundedNextStep from '#src/components/MyKiva/AlmostFundedNextStep';
 import ColombiaReliefNextStep from '#src/components/MyKiva/ColombiaReliefNextStep';
 import HolidayFundraiserNextStep from '#src/components/MyKiva/HolidayFundraiserNextStep';
@@ -307,6 +309,11 @@ const showSurveyCard = computed(() => props.showSurveySlide && checkShowSurveyCa
 const nonBadgesSlides = computed(() => filterNonBadgesSlides(props.slides));
 
 const { hideGoalSignup } = useHideGoalSignup(() => props.goalInReviewInProgressStart);
+const { goalNow } = useGoalNow();
+// Jan-Mar is goal sign up season, so the Almost Funded card goes after the achievements, if a slot is left.
+const almostFundedLast = computed(
+	() => goalCopy.getGoalSignupCopyVariant(goalNow.value) === GOAL_SIGNUP_COPY_LAST_YEAR
+);
 
 const shouldShowGoalCard = computed(() => {
 	if (!props.inLendingStats) return false;
@@ -386,7 +393,7 @@ const dynamicOrderedSlides = computed(() => {
 	}
 
 	// Almost funded next step card
-	if (props.showLendingNextStepsCards) {
+	if (props.showLendingNextStepsCards && !almostFundedLast.value) {
 		priorityCards.push({ isAlmostFunded: true });
 	}
 
@@ -413,8 +420,9 @@ const dynamicOrderedSlides = computed(() => {
 	}
 
 	if (props.slidesNumber && props.showLendingNextStepsCards) {
-		// Top row: priority cards + achievements to fill up to slidesNumber
-		sortedSlides = [...priorityCards, ...achievementSlides].slice(0, props.slidesNumber);
+		// Top row: priority cards, achievements, then any trailing card, up to slidesNumber
+		const trailingCards = almostFundedLast.value ? [{ isAlmostFunded: true }] : [];
+		sortedSlides = [...priorityCards, ...achievementSlides, ...trailingCards].slice(0, props.slidesNumber);
 	} else if (props.slidesNumber) {
 		sortedSlides = [...priorityCards, ...sortedSlides].slice(0, props.slidesNumber);
 	} else {

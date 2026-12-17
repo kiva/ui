@@ -165,8 +165,8 @@ const TYPES = {
 		noun: 'activity',
 		countLabel: (lent, total) => `${lent} of ${total}`,
 		useBreakdown: useActivityBreakdown,
-		itemUrl: id => `/lend?activity=${id}`,
-		lendNewUrl: ids => `/lend?activity=${ids.join(',')}`,
+		itemUrl: id => `/lend/filter?activity=${id}`,
+		lendNewUrl: ids => `/lend/filter?activity=${ids.join(',')}`,
 		chart: LONG_TAIL_CHART,
 	},
 	gender: {

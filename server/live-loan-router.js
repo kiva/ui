@@ -8,6 +8,11 @@ import { trace } from './util/mockTrace.js';
 import { resolveBundleSize, DEFAULT_BUNDLE_COUNT, MAX_BUNDLE_COUNT } from './util/live-loan/bundle-size.js';
 import { getRandomPoolSize } from './util/live-loan/random-pool.js';
 import {
+	getExperimentVersionForRequest,
+	removeExperimentVersionFromQuery,
+	setLandingExperimentCookie,
+} from './util/live-loan/experiment-version.js';
+import {
 	generateGoogleFeed,
 	ADS_FEED_FRESH_KEY,
 	ADS_FEED_LAST_GOOD_KEY,
@@ -15,6 +20,13 @@ import {
 	ADS_FEED_LAST_GOOD_TTL,
 	ADS_FEED_FAILURE_BACKOFF_TTL,
 } from './util/live-loan/ads/google-display/google-feed.js';
+
+// Letters, numbers, - and _ only, so a path built from a link can never leave the site
+const PATH_PART = '[a-zA-Z0-9_-]+';
+const SITE_PATH = new RegExp(`^${PATH_PART}(/${PATH_PART})*$`);
+const EXPERIMENT_DEFAULT_CONTROL_PATH = 'lp/home';
+const EXPERIMENT_CONTROL_QUERY_PARAM = 'control';
+const EXPERIMENT_VARIANT_VERSION = 'b';
 
 async function fetchRecommendedLoans(
 	type,
@@ -95,7 +107,19 @@ async function getRandomLoanForRequest(type, id, cache, queryType, poolSize) {
 	return sample(loanData);
 }
 
-async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
+function getRequestQueryParams(req) {
+	const requestUrl = new URL(`${req.protocol}://${req.get('host')}${req.originalUrl}`);
+	return new URLSearchParams(requestUrl.search);
+}
+
+async function redirectToUrl(
+	type,
+	cache,
+	req,
+	res,
+	queryType = QUERY_TYPE.DEFAULT,
+	queryParams = getRequestQueryParams(req),
+) {
 	try {
 		const poolSize = type === 'filter' ? getRandomPoolSize(req.params?.id) : null;
 		let loan;
@@ -111,8 +135,6 @@ async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAU
 		// Standard destination is the borrower profile page
 		let redirect = `/lend/${loan.id}`;
 		// If the original request had query params on it, forward those along
-		const requestUrl = new URL(`${req.protocol}://${req.get('host')}${req.originalUrl}`);
-		const queryParams = new URLSearchParams(requestUrl.search);
 		if (queryParams) {
 			// Update redirect destination for an Instant Lending add to basket flow
 			if (queryParams.get('atb') === 'true') {
@@ -127,6 +149,46 @@ async function redirectToUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAU
 		error(`Error redirecting to url, ${err}`, { error: err, params: req.params, type });
 		res.redirect(302, '/lend-by-category/');
 	}
+}
+
+function redirectToPath(res, path, queryParams, hash = '') {
+	const query = queryParams.toString();
+	res.redirect(302, `${path}${query ? `?${query}` : ''}${hash}`);
+}
+
+// Reads the control page from ?control= and removes it, so the page the visitor lands on never receives it
+function takeExperimentControlPath(queryParams) {
+	const controlPath = queryParams.get(EXPERIMENT_CONTROL_QUERY_PARAM)?.replace(/^\//, '');
+	queryParams.delete(EXPERIMENT_CONTROL_QUERY_PARAM);
+	return `/${SITE_PATH.test(controlPath ?? '') ? controlPath : EXPERIMENT_DEFAULT_CONTROL_PATH}`;
+}
+
+// redirectVariant sends a version b visitor to their page; everyone else goes to the control page
+async function redirectToExperimentUrl(cache, req, res, redirectVariant) {
+	const { experimentKey } = req.params;
+	const queryParams = getRequestQueryParams(req);
+	// A redirect cached by Fastly or the browser would replay one visitor's version for every click
+	res.set('Cache-Control', 'no-store');
+
+	let version;
+	try {
+		version = await getExperimentVersionForRequest(experimentKey, req, queryParams, cache);
+	} catch (err) {
+		error(`Error assigning experiment version, ${err}`, { error: err, experimentKey });
+	}
+
+	removeExperimentVersionFromQuery(queryParams, experimentKey);
+	const controlPath = takeExperimentControlPath(queryParams);
+	if (version) {
+		setLandingExperimentCookie(res, experimentKey, version);
+	}
+
+	if (version === EXPERIMENT_VARIANT_VERSION) {
+		await redirectVariant(queryParams);
+		return;
+	}
+
+	redirectToPath(res, controlPath, queryParams);
 }
 
 async function redirectToBundleUrl(type, cache, req, res, queryType = QUERY_TYPE.DEFAULT) {
@@ -397,6 +459,41 @@ export default function liveLoanRouter(cache) {
 			await redirectToUrl('filter', cache, req, res);
 		});
 	});
+
+	// Ads experiment URL Router (landing page vs a filtered loan)
+	// Link: /live-loan/ab/<experiment key>/f/<loan filters>/url/<offset>
+	// Example: /live-loan/ab/ads_lp_vs_bp/f/gender_female/url/1
+	//   version a -> /lp/home
+	//   version b -> /lend/<id of a loan that matches the filters>
+	//   with ?control=lp/join-kiva, version a -> /lp/join-kiva
+	router.use(
+		'/ab/:experimentKey([a-zA-Z0-9_-]+)/f/:id([a-zA-Z0-9.%,_-]{0,})/url/:offset(\\d{0,})',
+		async (req, res) => {
+			await trace('live-loan.experiment.redirectToUrl', { resource: req.path }, async () => {
+				await redirectToExperimentUrl(cache, req, res, queryParams => (
+					redirectToUrl('filter', cache, req, res, QUERY_TYPE.DEFAULT, queryParams)
+				));
+			});
+		}
+	);
+
+	// Ads experiment URL Router (landing page vs another landing page opened on a carousel slide)
+	// Link: /live-loan/ab/<experiment key>/lp/<landing page>/<carousel section>/<slide number>
+	// Example: /live-loan/ab/ads_homepage_vs_join_kiva/lp/join-kiva/kiva-home-1.0/3
+	//   version a -> /lp/home
+	//   version b -> /lp/join-kiva#kiva-home-1.0/3
+	//   with ?control=parents or ?control=/parents, version a -> /parents
+	router.use(
+		`/ab/:experimentKey([a-zA-Z0-9_-]+)/lp/:page(${PATH_PART})/:section([a-zA-Z0-9._-]+)/:slide(\\d+)`,
+		async (req, res) => {
+			await trace('live-loan.experiment.redirectToLandingPage', { resource: req.path }, async () => {
+				const { page, section, slide } = req.params;
+				await redirectToExperimentUrl(cache, req, res, queryParams => (
+					redirectToPath(res, `/lp/${page}`, queryParams, `#${section}/${slide}`)
+				));
+			});
+		}
+	);
 
 	// Filter URL Router (refugees/displaced)
 	router.use('/f/theme_refugees/displaced/url/:offset(\\d{0,})', async (req, res) => {

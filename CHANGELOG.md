@@ -1,3 +1,20 @@
+## [3.106.0-rc.1](https://github.com/kiva/ui/compare/v3.105.0...v3.106.0-rc.1) (2026-12-17)
+
+### 🎉 New Features
+
+* [CIT-5833] link the impact activity breakdown to the new search ([629bdfe](https://github.com/kiva/ui/commit/629bdfe4f5d259a8f3ce410132900bfe3619f04e))
+* [CP-3536] stop asking guests for a name when they start claiming their account ([5b50e7a](https://github.com/kiva/ui/commit/5b50e7ad06fc32642bc0a6de8a0107ccb06e0922))
+* [MP-3634] - almost funded card reordering ([#7475](https://github.com/kiva/ui/issues/7475)) ([c08fc1f](https://github.com/kiva/ui/commit/c08fc1f26c101929cd8cf816f98468790df4825a))
+* [MP-3643] add a live-loan link that splits ad visitors between … ([#7479](https://github.com/kiva/ui/issues/7479)) ([4a1912f](https://github.com/kiva/ui/commit/4a1912f3435f8bc29f5a081e51ab1bf6cbb88630))
+* [MP-3650] add a live-loan link that splits ad visitors between … ([#7470](https://github.com/kiva/ui/issues/7470)) ([da9658d](https://github.com/kiva/ui/commit/da9658d3a559b7fd4180d53d3d1f81b726a94cb4))
+* [MP-3672] set up the new users checkout experiment flag ([#7476](https://github.com/kiva/ui/issues/7476)) ([0f18d20](https://github.com/kiva/ui/commit/0f18d20b3988e7251fe3625668a2573287e0bb54))
+* [MP-3673] build the new users checkout variant layout ([#7484](https://github.com/kiva/ui/issues/7484)) ([d08c633](https://github.com/kiva/ui/commit/d08c633590db300f028d6466fd96de900a176801))
+
+### 🐛 Bugfixes
+
+* [MP-3659] - fix goal recommend footer ([#7478](https://github.com/kiva/ui/issues/7478)) ([7616738](https://github.com/kiva/ui/commit/7616738cd2da5c26695ecca3c80dc1f04079227a))
+* mp-3660 remove the box around the goal recap close button ([#7477](https://github.com/kiva/ui/issues/7477)) ([f79d14c](https://github.com/kiva/ui/commit/f79d14c24955e891d8914ba82e4b5d6f1441b701))
+
 ## [3.105.0](https://github.com/kiva/ui/compare/v3.104.0...v3.105.0) (2026-12-17)
 
 ### 🎉 New Features
