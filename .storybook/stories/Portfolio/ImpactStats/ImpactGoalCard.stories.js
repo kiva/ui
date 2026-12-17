@@ -1,10 +1,12 @@
 import { KvPageContainer } from '@kiva/kv-components';
 import { GOAL_STATUS } from '#src/composables/useGoalData';
 import { ID_CLIMATE_ACTION, ID_WOMENS_EQUALITY } from '#src/composables/useBadgeData';
+import { GOAL_DATE_COOKIE } from '#src/util/goalDate';
 import ImpactGoalCard from '#src/components/Portfolio/ImpactStats/ImpactGoalCard';
 import apolloStoryMixin from '../../../mixins/apollo-story-mixin';
 import cookieStoreStoryMixin from '../../../mixins/cookie-store-story-mixin';
 import {
+	IMPACT_GOAL_DATE,
 	impactGoal,
 	impactGoalExperiment,
 	impactGoalQueryResults,
@@ -20,7 +22,7 @@ const story = ({ queryResults = impactGoalQueryResults(), loading = false } = {}
 		components: { ImpactGoalCard, KvPageContainer },
 		mixins: [
 			apolloStoryMixin({ queryResults, fragmentResult: impactGoalExperiment, loading }),
-			cookieStoreStoryMixin(),
+			cookieStoreStoryMixin({ cookies: { [GOAL_DATE_COOKIE]: IMPACT_GOAL_DATE } }),
 		],
 		template: `<kv-page-container>
 			<div class="tw-grid tw-grid-cols-12 tw-gap-3 lg:tw-gap-x-4">

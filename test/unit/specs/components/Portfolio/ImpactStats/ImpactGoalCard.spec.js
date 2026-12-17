@@ -181,9 +181,12 @@ describe('ImpactGoalCard', () => {
 
 	it('keeps a completed goal the lender already saw', () => {
 		const { getByTestId, goalData } = renderCard({
-			goalData: buildGoalData({
-				status: GOAL_STATUS.COMPLETED, hasViewedCompletedGoal: true, progress: 5, percentage: 100,
-			}),
+			goalData: {
+				...buildGoalData({
+					status: GOAL_STATUS.COMPLETED, hasViewedCompletedGoal: true, progress: 5, percentage: 100,
+				}),
+				hideGoalCard: ref(true),
+			},
 		});
 
 		getByTestId('goal-progress-ring');
