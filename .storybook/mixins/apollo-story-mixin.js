@@ -24,8 +24,8 @@ export default ({
 				mutate() {
 					return loading ? new Promise(() => { }) : Promise.resolve(mutationResult);
 				},
-				readQuery() {
-					return queryData;
+				readQuery({ query } = {}) {
+					return operationName(query) in queryResults ? queryResults[operationName(query)] : queryData;
 				},
 				watchQuery({ query } = {}) {
 					return {
