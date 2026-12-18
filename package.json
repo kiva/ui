@@ -94,7 +94,7 @@
 		"express-prom-bundle": "^6.6.0",
 		"express-session": "^1.19.0",
 		"express-winston": "^4.2.0",
-		"flag-icon-css": "kiva/flag-icon-css.git#sprite",
+		"flag-icon-css": "https://github.com/kiva/flag-icon-css/archive/ef40e9a52246b15dd59b55409c55eb3edc72fb10.tar.gz",
 		"foundation-sites": "^6.9.0",
 		"fuse.js": "^7.5.0",
 		"get-user-locale": "^1.4.0",
