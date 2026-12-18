@@ -99,6 +99,25 @@ describe('GoalEntrypoint', () => {
 			expect(wrapper.findComponent(GoalSelectorStub).exists()).toBe(false);
 		});
 
+		it('shows only the add to basket button on the recommended loan card', () => {
+			const wrapper = mount(GoalEntrypoint, {
+				props: {
+					selectedCategory: { badgeId: 'womens-equality', name: 'Women' },
+					showRecommendLoanAfterGoalView: true,
+					hasRecommendedLoans: true,
+				},
+				global: {
+					stubs: {
+						RecommendLoanForGoalHeader: true,
+						RecommendLoanForGoalContent: true,
+					},
+				},
+			});
+
+			expect(wrapper.text()).toContain('Add to basket to get started');
+			expect(wrapper.text()).not.toContain('Explore more options');
+		});
+
 		it('falls back to the goal selector when recommend view is on but no recommended loans', () => {
 			const wrapper = mountComponent({
 				loading: false,
