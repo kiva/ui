@@ -1,5 +1,5 @@
 import {
-	formatUsd, formatUsdIfPositive, formatUsdIfPresent, isNumber, parseMoney,
+	formatUsd, formatUsdIfPositive, formatUsdIfPresent, isNumber, parseMoney, toCents,
 } from '#src/util/numberUtils';
 
 describe('numberUtils.js', () => {
@@ -85,6 +85,19 @@ describe('numberUtils.js', () => {
 			expect(parseMoney(-Infinity)).toBe(0);
 			expect(parseMoney(true)).toBe(0);
 			expect(parseMoney({})).toBe(0);
+		});
+	});
+
+	describe('toCents', () => {
+		it.each([
+			['3.75', 375],
+			['$1,200.00', 120000],
+			[5, 500],
+			// 4.35 * 100 is 434.99999999999994 in floating point
+			['4.35', 435],
+			[null, 0],
+		])('converts %j to %j cents', (amount, expected) => {
+			expect(toCents(amount)).toBe(expected);
 		});
 	});
 

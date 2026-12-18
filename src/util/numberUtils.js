@@ -33,6 +33,16 @@ export function parseMoney(value) {
 }
 
 /**
+ * Converts a Money amount to whole cents, so amounts can be compared without floating point drift.
+ *
+ * @param {string|number|null|undefined} amount The amount to convert
+ * @returns {number} The amount in cents
+ */
+export function toCents(amount) {
+	return Math.round(parseMoney(amount) * 100);
+}
+
+/**
  * Formats an amount as US dollars, with thousands separators and cents.
  *
  * @param {string|number} amount The amount to format

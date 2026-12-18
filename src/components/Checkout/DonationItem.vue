@@ -12,14 +12,23 @@
 					class="tw-hidden lg:tw-flex tw-flex-none tw-items-center tw-justify-center
 						tw-w-7.5 tw-h-7.5 tw-rounded-md tw-bg-eco-green-1"
 				>
-					<img class="tw-w-5 tw-h-5" :src="leafHeartUrl" alt="" data-testid="basket-donation-image">
+					<img
+						class="tw-w-5 tw-h-5"
+						:src="leafHeartUrl"
+						alt="donation line item image"
+						data-testid="basket-donation-image"
+					>
 				</div>
 				<div class="tw-flex-1 tw-min-w-0 lg:tw-pt-0.5">
 					<div class="tw-flex tw-items-center tw-justify-between tw-gap-2">
 						<h2 class="tw-text-title data-hj-suppress" data-testid="basket-donation-title">
 							{{ basketDonationHeader }}
 						</h2>
-						<img class="lg:tw-hidden tw-flex-none tw-w-4.5 tw-h-4.5" :src="leafHeartUrl" alt="">
+						<img
+							class="lg:tw-hidden tw-flex-none tw-w-4.5 tw-h-4.5"
+							:src="leafHeartUrl"
+							alt="donation line item image"
+						>
 					</div>
 					<p class="tw-mt-1 tw-text-base data-hj-suppress" data-testid="basket-donation-tagline">
 						{{ basketDonationTagline }}

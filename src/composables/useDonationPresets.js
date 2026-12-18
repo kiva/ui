@@ -4,15 +4,13 @@ import {
 import seasonalTipRateQuery from '#src/graphql/query/checkout/seasonalTipRate.graphql';
 import useApolloQuery from '#src/composables/useApolloQuery';
 import { readBoolSetting } from '#src/util/settingsUtils';
-import { parseMoney } from '#src/util/numberUtils';
+import { toCents } from '#src/util/numberUtils';
 import { getPresetAmount, getPresetPercentages } from '#src/util/donationPresets';
 
 const operation = { query: seasonalTipRateQuery };
 
 // Registered for prefetching by every component that imports this composable
 export const preFetchOperations = [operation];
-
-const toCents = amount => Math.round(parseMoney(amount) * 100);
 
 /**
  * The two suggested tips for a loan basket, which of the preset buttons the current tip matches, and
