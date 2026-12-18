@@ -217,6 +217,14 @@ describe('ImpactBadgesCard', () => {
 		expect(queryByTestId('impact-badges-lifetime-tile')).toBeNull();
 	});
 
+	it('shows the pill skeleton while loading', () => {
+		renderCard({ loading: true }).getByTestId('impact-section-pill');
+	});
+
+	it('shows no pill for a lender with no loans', () => {
+		expect(renderCard({ loading: true, livesTouched: 0 }).queryByTestId('impact-section-pill')).toBeNull();
+	});
+
 	it('shows the error state', () => {
 		const { getByText } = renderCard({ error: true });
 

@@ -144,7 +144,7 @@ const lightboxOpen = ref(false);
 const isEmpty = computed(() => livesTouched.value === 0);
 const showLoading = computed(() => !isEmpty.value && loading.value);
 const showError = computed(() => !isEmpty.value && (error.value || (!loading.value && !lifetimeBadges.value)));
-const showCount = computed(() => !isEmpty.value && !!counts.value);
+const showCount = computed(() => !isEmpty.value && (loading.value || !!counts.value));
 
 const lifetimeImage = badge => getTierBadgeDataByLevel(badge, badge.level || 1)?.contentfulData?.imageUrl;
 </script>
