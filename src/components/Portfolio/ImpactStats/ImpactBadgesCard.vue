@@ -12,8 +12,10 @@
 			<div class="tw-flex tw-flex-col tw-gap-2" data-testid="impact-badges-loading">
 				<div v-for="group in 2" :key="group" class="tw-flex tw-flex-col tw-gap-1.5">
 					<KvLoadingText class="tw-w-1/2" />
-					<div class="badges__grid">
-						<KvLoadingPlaceholder v-for="tile in 4" :key="tile" class="badges__skeleton-tile" />
+					<div class="badges__grid tw-grid tw-grid-cols-2 tw-gap-1">
+						<div v-for="tile in 4" :key="tile" class="tw-h-15 tw-rounded-md tw-overflow-hidden">
+							<KvLoadingPlaceholder />
+						</div>
 					</div>
 				</div>
 			</div>
@@ -50,16 +52,21 @@
 						{{ counts.lifetimeEarned }} of {{ counts.lifetimeTotal }}
 					</span>
 				</div>
-				<div class="badges__grid">
+				<div class="badges__grid tw-grid tw-grid-cols-2 tw-gap-1">
 					<div
 						v-for="badge in lifetimeBadges"
 						:key="badge.id"
-						class="badges__tile"
+						class="tw-flex tw-flex-col tw-items-center tw-gap-0.5 tw-p-1 tw-rounded-md tw-bg-gray-100"
 						data-testid="impact-badges-lifetime-tile"
 					>
 						<BadgeContainer :status="(badge.level ?? 0) >= 1 ? BADGE_COMPLETED : BADGE_IN_PROGRESS">
-							<div class="badges__art">
-								<img v-if="lifetimeImage(badge)" :src="lifetimeImage(badge)" alt="" class="badges__img">
+							<div class="tw-flex tw-items-center tw-justify-center tw-w-7 tw-h-7">
+								<img
+									v-if="lifetimeImage(badge)"
+									:src="lifetimeImage(badge)"
+									alt=""
+									class="tw-max-w-full tw-max-h-full"
+								>
 							</div>
 						</BadgeContainer>
 						<div class="tw-text-small tw-text-primary tw-text-center">
@@ -87,19 +94,19 @@
 						{{ counts.eventEarned }} earned
 					</span>
 				</div>
-				<div v-if="eventBadges.length" class="badges__grid">
+				<div v-if="eventBadges.length" class="badges__grid tw-grid tw-grid-cols-2 tw-gap-1">
 					<div
 						v-for="badge in eventBadges"
 						:key="badge.id"
-						class="badges__tile"
+						class="tw-flex tw-flex-col tw-items-center tw-gap-0.5 tw-p-1 tw-rounded-md tw-bg-gray-100"
 						data-testid="impact-badges-event-tile"
 					>
-						<div class="badges__art">
+						<div class="tw-flex tw-items-center tw-justify-center tw-w-7 tw-h-7">
 							<img
 								v-if="badge.contentfulData?.[0]?.imageUrl"
 								:src="badge.contentfulData[0].imageUrl"
 								alt=""
-								class="badges__img"
+								class="tw-max-w-full tw-max-h-full"
 							>
 						</div>
 						<div class="tw-text-small tw-text-primary tw-text-center">
@@ -150,30 +157,6 @@ const lifetimeImage = badge => getTierBadgeDataByLevel(badge, badge.level || 1)?
 </script>
 
 <style lang="postcss" scoped>
-.badges__grid {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-
-	@apply tw-grid tw-gap-1;
-}
-
-.badges__tile {
-	@apply tw-flex tw-flex-col tw-items-center tw-gap-0.5 tw-p-1 tw-rounded-md tw-bg-gray-100;
-}
-
-.badges__skeleton-tile {
-	height: 7.5rem;
-
-	@apply tw-rounded-md;
-}
-
-.badges__art {
-	@apply tw-flex tw-items-center tw-justify-center tw-w-7 tw-h-7;
-}
-
-.badges__img {
-	@apply tw-max-w-full tw-max-h-full;
-}
-
 @screen md {
 	.badges__grid {
 		grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
@@ -182,7 +165,7 @@ const lifetimeImage = badge => getTierBadgeDataByLevel(badge, badge.level || 1)?
 
 @screen lg {
 	.badges__grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		@apply tw-grid-cols-2;
 	}
 }
 </style>
