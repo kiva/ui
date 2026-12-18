@@ -1,6 +1,9 @@
 <template>
-	<div class="tw-h-full tw-flex tw-flex-col tw-justify-between" :class="containerClass">
-		<div :class="titleContainerClass">
+	<div
+		class="tw-h-full tw-flex tw-flex-col tw-justify-between"
+		:class="[containerClass, { 'goal-progress-ring--responsive': isResponsiveLayout }]"
+	>
+		<div class="goal-progress-ring__title" :class="titleContainerClass">
 			<h2 v-if="isModalVariant" class="tw-text-headline tw-font-medium" :class="titleClass">
 				{{ titleText }}
 			</h2>
@@ -45,7 +48,7 @@
 			></p>
 		</div>
 
-		<div class="tw-relative tw-z-docked tw-mx-auto tw-py-2.5">
+		<div class="goal-progress-ring__ring tw-relative tw-z-docked tw-mx-auto tw-py-2.5">
 			<KvProgressCircle
 				class="tw-z-2 tw-py-0.5"
 				:stroke-width="22"
@@ -77,12 +80,12 @@
 		<p
 			v-if="!isModalVariant"
 			v-html="descriptionText"
-			class="tw-text-base tw-py-1"
+			class="goal-progress-ring__description tw-text-base tw-py-1"
 		>
 		</p>
 
 		<KvButton
-			class="tw-w-full goal-button
+			class="goal-progress-ring__cta tw-w-full goal-button
 				focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 				focus-visible:tw-outline-eco-green-3"
 			:key="`goal-cta-${showRecapCta}`"
@@ -213,6 +216,14 @@ const props = defineProps({
 		type: String,
 		default: null,
 	},
+	/**
+	 * Card variant: 'responsive' sets the ring beside its description and CTA from md up to lg
+	 */
+	layout: {
+		type: String,
+		default: 'stacked',
+		validator: value => ['stacked', 'responsive'].includes(value),
+	},
 });
 
 const emit = defineEmits(['button-click', 'edit-button-click', 'edit-goal-from-settings']);
@@ -249,6 +260,7 @@ const progressCircleDesc = computed(() => {
 // --- Variant-specific computed properties ---
 
 const isModalVariant = computed(() => props.variant === 'modal');
+const isResponsiveLayout = computed(() => props.layout === 'responsive' && !isModalVariant.value);
 
 // Days left in the goal year, resolved once in the browser. A single read after mount is
 // enough: the card renders this ring only while a goal exists (so mounting coincides with the
@@ -383,6 +395,48 @@ const showEditGoalButton = computed(() => {
 
 		@screen md {
 			width: 78%;
+		}
+	}
+}
+
+.goal-progress-ring--responsive {
+	@screen md {
+		display: grid;
+		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
+		grid-template-rows: auto 1fr auto auto 1fr;
+		align-items: center;
+		column-gap: theme('spacing.4');
+
+		.goal-progress-ring__title {
+			grid-column: 1 / -1;
+		}
+
+		.goal-progress-ring__ring {
+			grid-column: 2;
+			grid-row: 2 / -1;
+		}
+
+		.goal-progress-ring__description,
+		.goal-progress-ring__cta {
+			grid-column: 3;
+		}
+
+		.goal-progress-ring__description {
+			grid-row: 3;
+			text-align: left;
+		}
+
+		.goal-progress-ring__cta {
+			grid-row: 4;
+		}
+	}
+
+	@screen lg {
+		display: flex;
+		align-items: stretch;
+
+		.goal-progress-ring__description {
+			text-align: center;
 		}
 	}
 }

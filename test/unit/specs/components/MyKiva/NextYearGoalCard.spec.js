@@ -60,7 +60,7 @@ describe('NextYearGoalCard', () => {
 				stubs: {
 					GoalProgressRing: {
 						name: 'GoalProgressRing',
-						props: ['showRecapCta', 'goalDateStarted'],
+						props: ['showRecapCta', 'goalDateStarted', 'layout'],
 						template: '<div data-testid="goal-progress-ring" />',
 					},
 				},
@@ -270,6 +270,22 @@ describe('NextYearGoalCard', () => {
 
 		it('stays off the progress ring', () => {
 			expect(pill(mountCard({ props: { showPill: true } }).wrapper).exists()).toBe(false);
+		});
+	});
+
+	describe('layout', () => {
+		it('stays stacked by default', () => {
+			const { wrapper } = mountCard();
+
+			expect(wrapper.classes()).not.toContain('next-year-goal-card--responsive');
+			expect(wrapper.findComponent({ name: 'GoalProgressRing' }).props('layout')).toBe('stacked');
+		});
+
+		it('goes side by side when responsive and tells the ring', () => {
+			const { wrapper } = mountCard({ props: { layout: 'responsive' } });
+
+			expect(wrapper.classes()).toContain('next-year-goal-card--responsive');
+			expect(wrapper.findComponent({ name: 'GoalProgressRing' }).props('layout')).toBe('responsive');
 		});
 	});
 });

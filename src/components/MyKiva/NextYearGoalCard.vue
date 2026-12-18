@@ -1,7 +1,7 @@
 <template>
 	<div
 		class="card-container"
-		:class="{'tw-gap-3': !!userHasGoal}"
+		:class="{'tw-gap-3': !!userHasGoal, 'next-year-goal-card--responsive': layout === 'responsive'}"
 	>
 		<div v-if="loading" class="tw-flex tw-flex-col tw-justify-between tw-h-full">
 			<kv-loading-placeholder class="!tw-h-4 tw-w-full tw-max-w-16 tw-my-1" />
@@ -10,7 +10,7 @@
 			<kv-loading-placeholder class="!tw-h-6 tw-mb-1" />
 		</div>
 		<template v-else>
-			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-gap-2">
+			<div v-if="!userHasGoal" class="next-year-goal-card__no-goal tw-h-full tw-flex tw-flex-col tw-gap-2">
 				<p
 					v-if="showPill"
 					class="next-year-goal-card__pill tw-flex tw-items-center tw-gap-0.5 tw-w-fit tw-h-4 tw-px-1.5
@@ -31,17 +31,19 @@
 						class="next-year-goal-card__illustration tw-w-1/2 tw-h-auto"
 					/>
 				</div>
-				<div class="tw-flex tw-flex-col tw-gap-1 tw-text-center">
-					<h3 class="tw-text-title" v-html="title"></h3>
-					<p v-html="subtitle"></p>
+				<div class="next-year-goal-card__body tw-flex tw-flex-col tw-gap-2">
+					<div class="next-year-goal-card__text tw-flex tw-flex-col tw-gap-1 tw-text-center">
+						<h3 class="tw-text-title" v-html="title"></h3>
+						<p v-html="subtitle"></p>
+					</div>
+					<KvButton
+						class="tw-w-full"
+						v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
+						@click="$emit('open-goal-modal')"
+					>
+						{{ goalCopy.buttonSetGoal(goalYear) }}
+					</KvButton>
 				</div>
-				<KvButton
-					class="tw-w-full"
-					v-kv-track-event="['portfolio', 'click', 'set-a-goal']"
-					@click="$emit('open-goal-modal')"
-				>
-					{{ goalCopy.buttonSetGoal(goalYear) }}
-				</KvButton>
 			</div>
 			<GoalProgressRing
 				v-else
@@ -53,6 +55,7 @@
 				:category-id="userGoal?.category"
 				:show-recap-cta="showRecapCta"
 				:goal-date-started="userGoal?.dateStarted"
+				:layout="layout"
 				@button-click="handleContinueClick"
 				@edit-button-click="handleEditClick"
 			/>
@@ -118,6 +121,11 @@ const props = defineProps({
 	showPill: {
 		type: Boolean,
 		default: false,
+	},
+	layout: {
+		type: String,
+		default: 'stacked',
+		validator: value => ['stacked', 'responsive'].includes(value),
 	},
 });
 
@@ -257,5 +265,47 @@ onMounted(showCompletedGoalConfetti);
 
 	@apply tw-w-full tw-h-full tw-relative tw-rounded tw-shadow tw-p-1 tw-py-2 md:tw-p-2 tw-flex tw-flex-col
 		tw-overflow-hidden tw-bg-white tw-shrink-0;
+}
+
+.next-year-goal-card--responsive {
+	@screen md {
+		min-height: 0;
+
+		.next-year-goal-card__no-goal {
+			display: grid;
+			grid-template-columns: 1fr 19rem minmax(0, 24rem) 1fr;
+			align-items: center;
+			column-gap: theme('spacing.4');
+		}
+
+		.next-year-goal-card__pill {
+			grid-column: 1 / -1;
+		}
+
+		.next-year-goal-card__panel {
+			grid-column: 2;
+		}
+
+		.next-year-goal-card__body {
+			grid-column: 3;
+		}
+
+		.next-year-goal-card__text {
+			text-align: left;
+		}
+	}
+
+	@screen lg {
+		min-height: 300px;
+
+		.next-year-goal-card__no-goal {
+			display: flex;
+			align-items: stretch;
+		}
+
+		.next-year-goal-card__text {
+			text-align: center;
+		}
+	}
 }
 </style>
