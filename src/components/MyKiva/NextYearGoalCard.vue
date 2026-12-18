@@ -1,7 +1,7 @@
 <template>
 	<div
 		class="card-container"
-		:class="{'tw-gap-3': !!userHasGoal, 'next-year-goal-card--responsive': layout === 'responsive'}"
+		:class="{'tw-gap-3': !!userHasGoal, 'next-year-goal-card--responsive': isResponsiveLayout}"
 	>
 		<div v-if="loading" class="tw-flex tw-flex-col tw-justify-between tw-h-full">
 			<kv-loading-placeholder class="!tw-h-4 tw-w-full tw-max-w-16 tw-my-1" />
@@ -10,29 +10,40 @@
 			<kv-loading-placeholder class="!tw-h-6 tw-mb-1" />
 		</div>
 		<template v-else>
-			<div v-if="!userHasGoal" class="next-year-goal-card__no-goal tw-h-full tw-flex tw-flex-col tw-gap-2">
+			<div
+				v-if="!userHasGoal"
+				class="next-year-goal-card__no-goal tw-h-full tw-flex tw-flex-col tw-gap-2"
+				:class="{
+					'md:tw-grid md:tw-items-center md:tw-gap-x-4 lg:tw-flex lg:tw-items-stretch': isResponsiveLayout,
+				}"
+			>
 				<p
 					v-if="showPill"
-					class="next-year-goal-card__pill tw-flex tw-items-center tw-gap-0.5 tw-w-fit tw-h-4 tw-px-1.5
-						tw-rounded-md tw-bg-eco-green-1 tw-text-label"
+					class="tw-flex tw-items-center tw-gap-0.5 tw-w-fit tw-h-4 tw-px-1.5 tw-rounded-md tw-bg-eco-green-1
+						tw-text-label"
+					:class="{ 'md:tw-col-span-full': isResponsiveLayout }"
 					data-testid="goal-card-pill"
 				>
 					<span class="tw-flex tw-items-center tw-justify-center tw-w-2.5 tw-h-2.5">
-						<AnnualGoalFlag class="next-year-goal-card__flag" aria-hidden="true" />
+						<AnnualGoalFlag class="next-year-goal-card__flag tw-w-auto" aria-hidden="true" />
 					</span>
 					{{ goalCopy.CARD_PILL_LABEL }}
 				</p>
 				<div
 					class="next-year-goal-card__panel tw-flex tw-justify-center tw-items-center tw-py-1 tw-rounded-md
 						tw-bg-secondary tw-flex-1"
+					:class="{ 'md:tw-col-start-2': isResponsiveLayout }"
 				>
 					<GoalIllustration
 						aria-hidden="true"
 						class="next-year-goal-card__illustration tw-w-1/2 tw-h-auto"
 					/>
 				</div>
-				<div class="next-year-goal-card__body tw-flex tw-flex-col tw-gap-2">
-					<div class="next-year-goal-card__text tw-flex tw-flex-col tw-gap-1 tw-text-center">
+				<div class="tw-flex tw-flex-col tw-gap-2" :class="{ 'md:tw-col-start-3': isResponsiveLayout }">
+					<div
+						class="tw-flex tw-flex-col tw-gap-1 tw-text-center"
+						:class="{ 'md:tw-text-left lg:tw-text-center': isResponsiveLayout }"
+					>
 						<h3 class="tw-text-title" v-html="title"></h3>
 						<p v-html="subtitle"></p>
 					</div>
@@ -151,6 +162,7 @@ const hasHandledGoalCompletion = ref(false);
 const completionAlreadyAnnounced = computed(() => Boolean(goalData?.hideGoalCard?.value));
 
 const userHasGoal = computed(() => !!props.userGoal && Object.keys(props.userGoal).length > 0);
+const isResponsiveLayout = computed(() => props.layout === 'responsive');
 
 const goalLoans = computed(() => {
 	return props.userGoal?.target || 0;
@@ -246,7 +258,6 @@ onMounted(showCompletedGoalConfetti);
 
 <style lang="postcss" scoped>
 .next-year-goal-card__flag {
-	width: auto;
 	height: 0.9375rem;
 }
 
@@ -272,40 +283,12 @@ onMounted(showCompletedGoalConfetti);
 		min-height: 0;
 
 		.next-year-goal-card__no-goal {
-			display: grid;
 			grid-template-columns: 1fr 19rem minmax(0, 24rem) 1fr;
-			align-items: center;
-			column-gap: theme('spacing.4');
-		}
-
-		.next-year-goal-card__pill {
-			grid-column: 1 / -1;
-		}
-
-		.next-year-goal-card__panel {
-			grid-column: 2;
-		}
-
-		.next-year-goal-card__body {
-			grid-column: 3;
-		}
-
-		.next-year-goal-card__text {
-			text-align: left;
 		}
 	}
 
 	@screen lg {
 		min-height: 300px;
-
-		.next-year-goal-card__no-goal {
-			display: flex;
-			align-items: stretch;
-		}
-
-		.next-year-goal-card__text {
-			text-align: center;
-		}
 	}
 }
 </style>

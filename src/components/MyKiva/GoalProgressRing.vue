@@ -1,9 +1,12 @@
 <template>
 	<div
 		class="tw-h-full tw-flex tw-flex-col tw-justify-between"
-		:class="[containerClass, { 'goal-progress-ring--responsive': isResponsiveLayout }]"
+		:class="[containerClass, {
+			'goal-progress-ring--responsive md:tw-grid md:tw-items-center md:tw-gap-x-4 lg:tw-flex lg:tw-items-stretch':
+				isResponsiveLayout,
+		}]"
 	>
-		<div class="goal-progress-ring__title" :class="titleContainerClass">
+		<div :class="[titleContainerClass, { 'md:tw-col-span-full': isResponsiveLayout }]">
 			<h2 v-if="isModalVariant" class="tw-text-headline tw-font-medium" :class="titleClass">
 				{{ titleText }}
 			</h2>
@@ -48,7 +51,10 @@
 			></p>
 		</div>
 
-		<div class="goal-progress-ring__ring tw-relative tw-z-docked tw-mx-auto tw-py-2.5">
+		<div
+			class="tw-relative tw-z-docked tw-mx-auto tw-py-2.5"
+			:class="{ 'md:tw-col-start-2 md:tw-row-start-2 md:tw-row-span-4': isResponsiveLayout }"
+		>
 			<KvProgressCircle
 				class="tw-z-2 tw-py-0.5"
 				:stroke-width="22"
@@ -80,14 +86,18 @@
 		<p
 			v-if="!isModalVariant"
 			v-html="descriptionText"
-			class="goal-progress-ring__description tw-text-base tw-py-1"
+			class="tw-text-base tw-py-1"
+			:class="{
+				'md:tw-col-start-3 md:tw-row-start-3 md:tw-text-left lg:tw-text-center': isResponsiveLayout,
+			}"
 		>
 		</p>
 
 		<KvButton
-			class="goal-progress-ring__cta tw-w-full goal-button
+			class="tw-w-full goal-button
 				focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 				focus-visible:tw-outline-eco-green-3"
+			:class="{ 'md:tw-col-start-3 md:tw-row-start-4': isResponsiveLayout }"
 			:key="`goal-cta-${showRecapCta}`"
 			v-kv-track-event="showRecapCta ? null : ['portfolio', 'click', 'continue-towards-goal']"
 			@click="handleButtonClick"
@@ -401,43 +411,8 @@ const showEditGoalButton = computed(() => {
 
 .goal-progress-ring--responsive {
 	@screen md {
-		display: grid;
 		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
 		grid-template-rows: auto 1fr auto auto 1fr;
-		align-items: center;
-		column-gap: theme('spacing.4');
-
-		.goal-progress-ring__title {
-			grid-column: 1 / -1;
-		}
-
-		.goal-progress-ring__ring {
-			grid-column: 2;
-			grid-row: 2 / -1;
-		}
-
-		.goal-progress-ring__description,
-		.goal-progress-ring__cta {
-			grid-column: 3;
-		}
-
-		.goal-progress-ring__description {
-			grid-row: 3;
-			text-align: left;
-		}
-
-		.goal-progress-ring__cta {
-			grid-row: 4;
-		}
-	}
-
-	@screen lg {
-		display: flex;
-		align-items: stretch;
-
-		.goal-progress-ring__description {
-			text-align: center;
-		}
 	}
 }
 

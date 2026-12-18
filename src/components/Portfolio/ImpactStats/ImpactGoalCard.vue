@@ -1,7 +1,8 @@
 <template>
-	<div class="impact-goal-card" data-testid="impact-goal">
+	<div data-testid="impact-goal">
 		<ImpactSectionCard flush :error="error">
 			<NextYearGoalCard
+				class="!tw-shadow-transparent !tw-p-2.5 md:!tw-p-3"
 				:user-goal="userGoal"
 				:goal-progress="goalProgress"
 				:loading="loading"
@@ -121,17 +122,3 @@ watch([loading, error], () => {
 	}
 }, { immediate: true });
 </script>
-
-<style lang="postcss" scoped>
-.impact-goal-card :deep(.card-container) {
-	box-shadow: none;
-
-	@apply tw-p-2.5;
-}
-
-@screen md {
-	.impact-goal-card :deep(.card-container) {
-		@apply tw-p-3;
-	}
-}
-</style>
