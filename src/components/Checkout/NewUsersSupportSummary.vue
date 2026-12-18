@@ -21,7 +21,7 @@
 				class="tw-flex tw-justify-between tw-gap-1"
 				data-testid="support-summary-kiva-card-purchase"
 			>
-				<span class="tw-font-medium">Kiva Card purchase</span>
+				<span class="tw-font-medium">Kiva gift card</span>
 				<span>{{ kivaCardPurchaseAmount }}</span>
 			</div>
 

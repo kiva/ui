@@ -60,7 +60,7 @@ describe('NewUsersSupportSummary', () => {
 			totals: basket({ kivaCardTotal: '50.00', creditAmountNeeded: '80.00' }),
 		});
 
-		expect(rowLabels(container)).toEqual(['Loan amount', 'Kiva Card purchase', 'Donation to Kiva', 'Total']);
+		expect(rowLabels(container)).toEqual(['Loan amount', 'Kiva gift card', 'Donation to Kiva', 'Total']);
 		expect(getByTestId('support-summary-kiva-card-purchase').textContent).toContain('$50.00');
 	});
 
