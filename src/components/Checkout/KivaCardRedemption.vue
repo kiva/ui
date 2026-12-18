@@ -1,128 +1,207 @@
 <template>
-	<div class="kiva-card-entry-wrapper tw-flex">
-		<div class="tw-mr-3">
+	<div>
+		<div v-if="inSummary" class="tw-flex tw-flex-col tw-gap-1.5">
 			<button
-				@click="toggleAccordion"
-				data-testid="basket-code-entry-toggle-icon"
-			>
-				<kv-icon
-					:class="{ flipped: open }"
-					class="toggle-arrow"
-					name="fat-chevron"
-					:from-sprite="true"
-				/>
-			</button>
-		</div>
-		<div class="tw-w-full">
-			<button
-				class="tw-text-title tw-text-left accordion-title"
+				class="tw-flex tw-items-center tw-justify-between tw-w-full tw-font-medium tw-text-action tw-text-left"
+				:aria-expanded="open"
 				@click="toggleAccordion"
 				data-testid="basket-code-entry-toggle-text"
 			>
 				Have a Kiva Card?
+				<kv-material-icon
+					class="tw-w-3 tw-h-3 tw-shrink-0 tw-transition-transform"
+					:class="{ 'tw-rotate-180': open }"
+					:icon="mdiChevronDown"
+				/>
 			</button>
 			<kv-expandable easing="ease-in-out">
-				<div v-show="open" class="accordion-info tw-flex tw-w-full">
-					<div class="tw-flex tw-flex-col tw-w-full lg:tw-w-2/3">
-						<div class="tw-flex tw-flex-col md:tw-flex-row">
-							<div class="tw-w-full md:tw-mr-4">
-								<label for="kiva_card_input" class="tw-sr-only">Kiva Card Code</label>
-								<kv-text-input
-									id="kiva_card_input"
-									data-testid="basket-code-entry-input"
-									placeholder="ABCD-1234-EFGH-5678"
-									class="kiva-card-input tw-w-full tw-mb-2"
-									v-model="kivaCardCode"
-									@keyup.enter.prevent="
-										updateKivaCard('redemption_code')
-									"
-								/>
-							</div>
-							<div class="md:tw-w-2/4 md:tw-mr-4">
-								<kv-button
-									variant="secondary"
-									@click="applyKivaCard"
-									data-testid="apply-card"
-									class="tw-w-full"
-								>
-									Apply
-								</kv-button>
-							</div>
-						</div>
-						<div>
-							<!-- This lightbox will be replaced with a Popper tip message. -->
-							<button
-								class="help-lightbox-trigger tw-text-link tw-text-left
-								tw-font-medium tw-mt-3 md:tw-mt-0"
-								@click="triggerDefaultLightbox"
-								data-testid="basket-code-entry-help-text-button"
-							>
-								Need help?
-							</button>
-						</div>
-						<kv-lightbox
-							data-testid="basket-code-entry-lightbox"
-							:visible="defaultLbVisible"
-							@lightbox-closed="lightboxClosed"
-							title="Where can I find my Kiva Card code?"
+				<div v-show="open" class="tw-flex tw-flex-col tw-gap-1.5">
+					<div class="tw-flex tw-gap-1">
+						<div
+							class="summary-code-input tw-relative tw-flex-1 tw-min-w-0"
+							:class="{ 'summary-code-input--applied': showApplied }"
 						>
-							<p class="tw-mb-4">
-								Kiva issues two types of Kiva Cards:
-								print-it-yourself cards and email delivery.
-							</p>
-							<p class="tw-mb-2">
-								Print-it-yourself:
-							</p>
-							<img
-								alt="print-kiva-card"
-								class="tw-mb-6 tw-border tw-border-secondary"
-								height="116"
-								:src="printCardCodeLocation"
-								width="450"
-							>
-							<p class="tw-mb-2">
-								Email delivery:
-							</p>
-							<img
-								alt="email-kiva-card"
-								class="tw-mb-6 tw-border tw-border-secondary"
-								height="199"
-								:src="emailCardCodeLocation"
-								width="450"
-							>
-						</kv-lightbox>
-
-						<ul class="redemption-items">
-							<li
-								v-for="(credit, index) in credits"
-								:key="index"
-								:data-testid="`basket-code-entry-applied-credit-${index}`"
-							>
-								<span class="heading">Kiva Card value: </span>
-								<span class="value">${{ credit.applied ? credit.applied : credit.amount }}</span>
-								<button
-									class="remove-wrapper"
-									@click.prevent.stop="
-										removeCredit(
-											'redemption_code',
-											credit.id
-										)
-									"
-									:data-testid="`basket-code-entry-remove-applied-credit-${index}`"
-								>
-									<kv-icon
-										class="remove-x tw-fill-current tw-text-tertiary"
-										name="small-x"
-										:from-sprite="true"
-										title="Remove"
-									/>
-								</button>
-							</li>
-						</ul>
+							<label for="kiva_card_input" class="tw-sr-only">Kiva Card Code</label>
+							<kv-text-input
+								id="kiva_card_input"
+								data-testid="basket-code-entry-input"
+								placeholder="ABCD-1234-EFGH-5678"
+								class="tw-w-full"
+								v-model="kivaCardCode"
+								@keyup.enter.prevent="!showApplied && updateKivaCard('redemption_code')"
+							/>
+							<kv-material-icon
+								v-if="showApplied"
+								class="tw-absolute tw-right-1 tw-top-1/2 -tw-translate-y-1/2 tw-w-2.5 tw-h-2.5
+									tw-text-brand tw-pointer-events-none"
+								:icon="mdiCheck"
+								data-testid="basket-code-entry-applied-check"
+							/>
+						</div>
+						<kv-button
+							class="summary-apply-button tw-shrink-0"
+							variant="secondary"
+							:state="showApplied ? 'disabled' : ''"
+							@click="applyKivaCard"
+							data-testid="apply-card"
+						>
+							{{ showApplied ? 'Applied' : 'Apply' }}
+						</kv-button>
 					</div>
+					<ul v-if="credits.length" class="tw-flex tw-flex-col tw-gap-1 tw-px-1">
+						<li
+							v-for="(credit, index) in credits"
+							:key="index"
+							class="tw-flex tw-flex-wrap tw-items-center tw-gap-x-1"
+							:data-testid="`basket-code-entry-applied-credit-${index}`"
+						>
+							<span class="tw-font-medium tw-whitespace-nowrap">
+								Kiva card value: ${{ credit.applied ? credit.applied : credit.amount }}
+							</span>
+							<button
+								class="tw-text-small tw-text-tertiary tw-underline"
+								@click.prevent.stop="removeCredit('redemption_code', credit.id)"
+								:data-testid="`basket-code-entry-remove-applied-credit-${index}`"
+							>
+								Remove
+							</button>
+						</li>
+					</ul>
+					<button
+						class="tw-self-start tw-text-link tw-text-small tw-font-medium"
+						@click="triggerDefaultLightbox"
+						data-testid="basket-code-entry-help-text-button"
+					>
+						Need help?
+					</button>
 				</div>
 			</kv-expandable>
 		</div>
+		<div v-else class="kiva-card-entry-wrapper tw-flex">
+			<div class="tw-mr-3">
+				<button
+					@click="toggleAccordion"
+					data-testid="basket-code-entry-toggle-icon"
+				>
+					<kv-icon
+						:class="{ flipped: open }"
+						class="toggle-arrow"
+						name="fat-chevron"
+						:from-sprite="true"
+					/>
+				</button>
+			</div>
+			<div class="tw-w-full">
+				<button
+					class="tw-text-title tw-text-left accordion-title"
+					@click="toggleAccordion"
+					data-testid="basket-code-entry-toggle-text"
+				>
+					Have a Kiva Card?
+				</button>
+				<kv-expandable easing="ease-in-out">
+					<div v-show="open" class="accordion-info tw-flex tw-w-full">
+						<div class="tw-flex tw-flex-col tw-w-full lg:tw-w-2/3">
+							<div class="tw-flex tw-flex-col md:tw-flex-row">
+								<div class="tw-w-full md:tw-mr-4">
+									<label for="kiva_card_input" class="tw-sr-only">Kiva Card Code</label>
+									<kv-text-input
+										id="kiva_card_input"
+										data-testid="basket-code-entry-input"
+										placeholder="ABCD-1234-EFGH-5678"
+										class="kiva-card-input tw-w-full tw-mb-2"
+										v-model="kivaCardCode"
+										@keyup.enter.prevent="
+											updateKivaCard('redemption_code')
+										"
+									/>
+								</div>
+								<div class="md:tw-w-2/4 md:tw-mr-4">
+									<kv-button
+										variant="secondary"
+										@click="applyKivaCard"
+										data-testid="apply-card"
+										class="tw-w-full"
+									>
+										Apply
+									</kv-button>
+								</div>
+							</div>
+							<div>
+								<!-- This lightbox will be replaced with a Popper tip message. -->
+								<button
+									class="help-lightbox-trigger tw-text-link tw-text-left
+									tw-font-medium tw-mt-3 md:tw-mt-0"
+									@click="triggerDefaultLightbox"
+									data-testid="basket-code-entry-help-text-button"
+								>
+									Need help?
+								</button>
+							</div>
+
+							<ul class="redemption-items">
+								<li
+									v-for="(credit, index) in credits"
+									:key="index"
+									:data-testid="`basket-code-entry-applied-credit-${index}`"
+								>
+									<span class="heading">Kiva Card value: </span>
+									<span class="value">${{ credit.applied ? credit.applied : credit.amount }}</span>
+									<button
+										class="remove-wrapper"
+										@click.prevent.stop="
+											removeCredit(
+												'redemption_code',
+												credit.id
+											)
+										"
+										:data-testid="`basket-code-entry-remove-applied-credit-${index}`"
+									>
+										<kv-icon
+											class="remove-x tw-fill-current tw-text-tertiary"
+											name="small-x"
+											:from-sprite="true"
+											title="Remove"
+										/>
+									</button>
+								</li>
+							</ul>
+						</div>
+					</div>
+				</kv-expandable>
+			</div>
+		</div>
+		<kv-lightbox
+			data-testid="basket-code-entry-lightbox"
+			:visible="defaultLbVisible"
+			@lightbox-closed="lightboxClosed"
+			title="Where can I find my Kiva Card code?"
+		>
+			<p class="tw-mb-4">
+				Kiva issues two types of Kiva Cards:
+				print-it-yourself cards and email delivery.
+			</p>
+			<p class="tw-mb-2">
+				Print-it-yourself:
+			</p>
+			<img
+				alt="print-kiva-card"
+				class="tw-mb-6 tw-border tw-border-secondary"
+				height="116"
+				:src="printCardCodeLocation"
+				width="450"
+			>
+			<p class="tw-mb-2">
+				Email delivery:
+			</p>
+			<img
+				alt="email-kiva-card"
+				class="tw-mb-6 tw-border tw-border-secondary"
+				height="199"
+				:src="emailCardCodeLocation"
+				width="450"
+			>
+		</kv-lightbox>
 	</div>
 </template>
 
@@ -133,7 +212,10 @@ import KvExpandable from '#src/components/Kv/KvExpandable';
 import addCreditByType from '#src/graphql/mutation/shopAddCreditByType.graphql';
 import removeCreditByType from '#src/graphql/mutation/shopRemoveCreditByType.graphql';
 import { META_EVENTS, trackMetaEvent } from '@kiva/kv-analytics';
-import { KvButton, KvLightbox, KvTextInput } from '@kiva/kv-components';
+import {
+	KvButton, KvLightbox, KvMaterialIcon, KvTextInput,
+} from '@kiva/kv-components';
+import { mdiCheck, mdiChevronDown } from '@mdi/js';
 import printCardCodeLocation from '#src/assets/images/checkout/printcard_codelocation.jpg';
 import emailCardCodeLocation from '#src/assets/images/checkout/emailcard_codelocation.jpg';
 
@@ -144,6 +226,7 @@ export default {
 		KvIcon,
 		KvExpandable,
 		KvLightbox,
+		KvMaterialIcon,
 		KvTextInput,
 	},
 	inject: ['apollo'],
@@ -157,6 +240,11 @@ export default {
 			type: Object,
 			default: () => {},
 		},
+		// Shows the compact drawer used in the support summary panel
+		inSummary: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	data() {
 		return {
@@ -164,6 +252,12 @@ export default {
 			kivaCardCode: '',
 			id: '',
 			defaultLbVisible: false,
+			// The applied card ids saved before a code is redeemed; when the totals come back,
+			// the id missing from this list is the new card, which then shows as applied
+			creditIdsBeforeApply: null,
+			appliedCreditId: null,
+			mdiCheck,
+			mdiChevronDown,
 			printCardCodeLocation,
 			emailCardCodeLocation,
 		};
@@ -173,9 +267,24 @@ export default {
 			this.toggleAccordion();
 		}
 	},
+	watch: {
+		kivaCardCode() {
+			this.creditIdsBeforeApply = null;
+			this.appliedCreditId = null;
+		},
+		credits(credits) {
+			if (!this.creditIdsBeforeApply) return;
+			this.appliedCreditId = credits.find(({ id }) => !this.creditIdsBeforeApply.includes(id))?.id ?? null;
+			this.creditIdsBeforeApply = null;
+		},
+	},
 	computed: {
 		showKivaCardTotal() {
 			return parseFloat(this.totals.redemptionCodeAppliedTotal) > 0;
+		},
+		// Applied while the accepted code's card is still in the basket
+		showApplied() {
+			return this.creditIdsBeforeApply !== null || this.credits.some(({ id }) => id === this.appliedCreditId);
 		},
 	},
 	methods: {
@@ -209,6 +318,7 @@ export default {
 						});
 						this.$emit('updating-totals', false);
 					} else {
+						if (this.inSummary) this.creditIdsBeforeApply = this.credits.map(({ id }) => id);
 						this.$emit('refreshtotals', 'kiva-card-applied');
 						this.$kvTrackEvent(
 							'basket',
@@ -292,6 +402,26 @@ export default {
 	li {
 		padding: 0.1rem 0;
 	}
+}
+
+// The input takes no classes; this leaves room for the applied check
+.summary-code-input :deep(input) {
+	padding-right: theme('spacing.5');
+}
+
+// Tighter insets fit a full code beside the check
+.summary-code-input--applied :deep(input) {
+	padding-left: theme('spacing.1');
+	padding-right: theme('spacing[4.5]');
+}
+
+// The button's padding and corner sit on inner spans that take no classes; narrowing it widens the input
+.summary-apply-button :deep(> span) {
+	border-radius: theme('borderRadius.sm');
+}
+
+.summary-apply-button :deep(> span > span) {
+	padding-inline: theme('spacing[1.5]');
 }
 
 .remove-x {

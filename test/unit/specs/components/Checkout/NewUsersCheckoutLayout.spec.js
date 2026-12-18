@@ -26,7 +26,7 @@ describe('NewUsersCheckoutLayout', () => {
 	});
 
 	it('shows the total in the footer', () => {
-		const { getByTestId } = renderComponent({ props: { totals: { itemTotal: '30' } } });
+		const { getByTestId } = renderComponent({ props: { totals: { creditAmountNeeded: '30' } } });
 
 		const total = getByTestId('new-users-checkout-footer-total');
 		expect(total.textContent).toContain('Total:');
@@ -37,5 +37,26 @@ describe('NewUsersCheckoutLayout', () => {
 		const { getByTestId } = renderComponent();
 
 		expect(getByTestId('new-users-checkout-footer').classList).toContain('print:tw-hidden');
+	});
+
+	it('closes the card without the footer on desktop when nothing fills it', () => {
+		const { getByTestId } = renderComponent();
+
+		expect(getByTestId('new-users-checkout-footer').classList).toContain('lg:tw-hidden');
+		expect(getByTestId('new-users-checkout-summary').classList).not.toContain('lg:tw-rounded-b-none');
+	});
+
+	it('keeps the footer inside the card on desktop when it has content', () => {
+		const { getByTestId } = renderComponent({ slots: { footer: '<button>Continue</button>' } });
+
+		expect(getByTestId('new-users-checkout-footer').classList).not.toContain('lg:tw-hidden');
+		expect(getByTestId('new-users-checkout-summary').classList).toContain('lg:tw-rounded-b-none');
+	});
+
+	it('thanks PayPal for the free payment processing', () => {
+		const { getByTestId } = renderComponent();
+
+		expect(getByTestId('new-users-checkout-secured-by').textContent.trim())
+			.toBe('Thanks to PayPal, Kiva receives free payment processing for all loans.');
 	});
 });

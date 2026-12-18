@@ -31,3 +31,35 @@ export function parseMoney(value) {
 
 	return Number.isFinite(parsed) ? parsed : 0;
 }
+
+/**
+ * Formats an amount as US dollars, with thousands separators and cents.
+ *
+ * @param {string|number} amount The amount to format
+ * @returns {string} The amount, such as `$1,565.75`
+ */
+export function formatUsd(amount) {
+	return numeral(amount).format('$0,0.00');
+}
+
+/**
+ * Formats an amount as US dollars, or returns an empty string while it is missing,
+ * so a value that has not loaded never reads as $0.00.
+ *
+ * @param {string|number|null|undefined} amount The amount to format
+ * @returns {string} The formatted amount, or an empty string
+ */
+export function formatUsdIfPresent(amount) {
+	return amount == null ? '' : formatUsd(amount);
+}
+
+/**
+ * Formats an amount as US dollars, or returns an empty string when it is not above zero,
+ * so the row it fills can hide.
+ *
+ * @param {string|number|null|undefined} amount The amount to format
+ * @returns {string} The formatted amount, or an empty string
+ */
+export function formatUsdIfPositive(amount) {
+	return parseMoney(amount) > 0 ? formatUsd(amount) : '';
+}
