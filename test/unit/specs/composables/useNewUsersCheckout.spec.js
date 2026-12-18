@@ -51,6 +51,15 @@ describe('useNewUsersCheckout', () => {
 		});
 	});
 
+	it.each([
+		['0.00', ''],
+		['50', '$50.00'],
+	])('formats Kiva Cards bought for %j as %j', (kivaCardTotal, expected) => {
+		const { kivaCardPurchaseAmount } = useNewUsersCheckout(() => basket({ kivaCardTotal }));
+
+		expect(kivaCardPurchaseAmount.value).toBe(expected);
+	});
+
 	it('formats the loan and donation amounts', () => {
 		const { loanAmount, donationAmount } = useNewUsersCheckout(() => basket());
 

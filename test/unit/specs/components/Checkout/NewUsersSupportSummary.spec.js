@@ -55,6 +55,15 @@ describe('NewUsersSupportSummary', () => {
 		expect(getByTestId('support-summary-total').textContent).toContain('$30.00');
 	});
 
+	it('lists Kiva Cards bought in the basket after the loan amount', () => {
+		const { container, getByTestId } = renderSummary({
+			totals: basket({ kivaCardTotal: '50.00', creditAmountNeeded: '80.00' }),
+		});
+
+		expect(rowLabels(container)).toEqual(['Loan amount', 'Kiva Card purchase', 'Donation to Kiva', 'Total']);
+		expect(getByTestId('support-summary-kiva-card-purchase').textContent).toContain('$50.00');
+	});
+
 	it('shows the donation even when it is zero', () => {
 		const { getByTestId } = renderSummary({ totals: basket({ donationTotal: '0.00' }) });
 

@@ -13,6 +13,7 @@ export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
 
 	const loanAmount = computed(() => formatUsdIfPresent(values.value.loanReservationTotal));
 	const donationAmount = computed(() => formatUsdIfPresent(values.value.donationTotal));
+	const kivaCardPurchaseAmount = computed(() => formatUsdIfPositive(values.value.kivaCardTotal));
 	const kivaCardAmount = computed(() => formatUsdIfPositive(values.value.redemptionCodeAppliedTotal));
 	const kivaCreditToReapply = computed(() => formatUsdIfPositive(values.value.kivaCreditToReapply));
 
@@ -32,6 +33,7 @@ export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
 	return {
 		loanAmount,
 		donationAmount,
+		kivaCardPurchaseAmount,
 		kivaCardAmount,
 		kivaCreditApplied,
 		kivaCreditToReapply,

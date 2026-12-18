@@ -17,6 +17,15 @@
 			</div>
 
 			<div
+				v-if="kivaCardPurchaseAmount"
+				class="tw-flex tw-justify-between tw-gap-1"
+				data-testid="support-summary-kiva-card-purchase"
+			>
+				<span class="tw-font-medium">Kiva Card purchase</span>
+				<span>{{ kivaCardPurchaseAmount }}</span>
+			</div>
+
+			<div
 				v-if="kivaCreditApplied"
 				class="tw-flex tw-justify-between tw-items-center tw-gap-1"
 				data-testid="support-summary-kiva-credit"
@@ -119,6 +128,7 @@ const $kvTrackEvent = inject('$kvTrackEvent');
 const {
 	loanAmount,
 	donationAmount,
+	kivaCardPurchaseAmount,
 	kivaCardAmount,
 	kivaCreditApplied,
 	kivaCreditToReapply,
