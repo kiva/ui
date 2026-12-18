@@ -63,7 +63,7 @@ const achievementsResponse = ({ women = {}, tiered } = {}) => ({
 	},
 });
 
-const transaction = (loanId, id) => ({
+const transaction = loanId => ({
 	__typename: 'Transaction',
 	category: 'loan',
 	effectiveTime: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
@@ -77,7 +77,6 @@ const transaction = (loanId, id) => ({
 		geocode: { __typename: 'Geocode', country: { __typename: 'Country', id: 1, isoCode: 'KE' } },
 		sector: { __typename: 'Sector', id: 3 },
 	},
-	id,
 });
 
 const transactionsResponse = loanIds => ({

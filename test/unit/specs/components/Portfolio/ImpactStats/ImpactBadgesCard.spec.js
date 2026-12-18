@@ -14,16 +14,6 @@ vi.mock('#src/composables/useImpactStats', () => ({
 	default: () => impactStats,
 }));
 
-vi.mock('#src/composables/useBadgeData', async importOriginal => ({
-	...await importOriginal(),
-	default: () => ({
-		getTierBadgeDataByLevel: (badge, level) => {
-			const index = badge.achievementData.tiers.findIndex(tier => tier.level === level);
-			return { ...badge, contentfulData: badge.contentfulData[index] };
-		},
-	}),
-}));
-
 const TARGETS = [2, 3, 5, 10, 20, 50, 100];
 
 const lifetimeBadge = (id, challengeName, level, { withImages = true } = {}) => ({
@@ -52,15 +42,6 @@ const EVENTS = [
 	eventBadge('c', 'C'),
 ];
 const LEVELS = TARGETS.map((target, i) => ({ level: i + 1, target }));
-
-vi.mock('@kiva/kv-components', async importOriginal => ({
-	...await importOriginal(),
-	KvLightbox: {
-		name: 'KvLightbox',
-		props: ['visible', 'title'],
-		template: '<div v-if="visible" data-testid="lightbox"><h2>{{ title }}</h2><slot></slot></div>',
-	},
-}));
 
 const LightboxStub = {
 	name: 'ImpactBadgesLightbox',

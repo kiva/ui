@@ -21,7 +21,7 @@
 
 		<div v-if="isEmpty" class="tw-flex tw-flex-col tw-items-center tw-gap-1 tw-py-3 tw-text-center">
 			<span class="tw-flex tw-items-center tw-justify-center tw-w-6 tw-h-6 tw-rounded-full tw-bg-gray-100">
-				<KvMaterialIcon :icon="mdiStar" class="tw-w-3 tw-h-3 tw-text-gray-500" />
+				<KvMaterialIcon :icon="mdiStar" class="tw-w-3 tw-h-3 tw-text-tertiary" />
 			</span>
 			<p class="tw-text-base tw-text-primary">
 				No badges yet
@@ -143,7 +143,7 @@ const lightboxOpen = ref(false);
 
 const isEmpty = computed(() => livesTouched.value === 0);
 const showLoading = computed(() => !isEmpty.value && loading.value);
-const showError = computed(() => !isEmpty.value && (error.value || (!loading.value && !lifetimeBadges.value)));
+const showError = computed(() => !isEmpty.value && error.value);
 const showCount = computed(() => !isEmpty.value && (loading.value || !!counts.value));
 
 const lifetimeImage = badge => getTierBadgeDataByLevel(badge, badge.level || 1)?.contentfulData?.imageUrl;

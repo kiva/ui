@@ -62,6 +62,14 @@ describe('impactBadges', () => {
 		expect(getEventBadges(input).map(b => b.id)).toEqual(['equity']);
 	});
 
+	it('leaves a completed tiered badge outside the five out of the event list', () => {
+		const input = [
+			{ ...badge('new-cause', 2), earnedAtDate: '2023-01-01T00:00:00Z' },
+			completed('equity', '2020-01-01T00:00:00Z'),
+		];
+		expect(getEventBadges(input).map(b => b.id)).toEqual(['equity']);
+	});
+
 	it('counts levels, tiers and event badges', () => {
 		const lifetime = [badge('a', 3), badge('b', 1), badge('c', undefined), badge('d', 2), badge('e', 0)];
 		const events = [completed('equity', '2020-01-01'), completed('iwd-2024-challenge', '2024-03-08')];

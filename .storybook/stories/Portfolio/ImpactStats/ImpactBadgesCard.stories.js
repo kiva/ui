@@ -63,7 +63,7 @@ const story = ({
 				}
 			}, 100);
 		},
-		template: '<div style="max-width: 757px;"><impact-badges-card /></div>',
+		template: '<div style="max-width: 357px;"><impact-badges-card /></div>',
 	});
 	return template.bind({});
 };

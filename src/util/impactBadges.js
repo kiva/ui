@@ -20,7 +20,7 @@ export const getLifetimeBadges = badges => LIFETIME_BADGE_ORDER
 	.filter(Boolean);
 
 export const getEventBadges = completedBadges => (completedBadges ?? [])
-	.filter(badge => !defaultBadges.includes(badge.id))
+	.filter(badge => !defaultBadges.includes(badge.id) && !badge.achievementData?.tiers?.length)
 	.sort((a, b) => new Date(a.earnedAtDate) - new Date(b.earnedAtDate));
 
 export const getBadgeCounts = (lifetimeBadges, eventBadges) => {
