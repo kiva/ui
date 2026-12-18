@@ -10,10 +10,8 @@ import userAchievementProgressQuery from '#src/graphql/query/userAchievementProg
 import loanStatsByYearQuery from '#src/graphql/query/loanStatsByYear.graphql';
 import uiConfigSettingQuery from '#src/graphql/query/uiConfigSetting.graphql';
 import experimentAssignmentQuery from '#src/graphql/query/experimentAssignment.graphql';
-import impactGoalTransactionsQuery from '#src/graphql/query/portfolio/impactGoalTransactions.graphql';
 import logFormatter from '#src/util/logFormatter';
 import logReadQueryError from '#src/util/logReadQueryError';
-import { getRecentTransactionLoans } from '#src/util/myKivaUtils';
 import { readBoolSetting } from '#src/util/settingsUtils';
 import {
 	GOAL_DEFAULT_CATEGORY_EXP_KEY,
@@ -21,6 +19,7 @@ import {
 	setupGoalDefaultCategoryExp,
 } from '#src/util/goalSignupCopyVariant';
 import useApolloQuery from '#src/composables/useApolloQuery';
+import useFreshProgressTransactions from '#src/composables/useFreshProgressTransactions';
 import useGoalData from '#src/composables/useGoalData';
 import useGoalNow from '#src/composables/useGoalNow';
 import { FRESH_PROGRESS_LOAN_PURCHASE_LIMIT } from '#src/composables/useBadgeData';
@@ -30,7 +29,6 @@ const achievementsOperation = { query: userAchievementProgressQuery, lazy: true 
 const loanStatsOperation = { query: loanStatsByYearQuery, lazy: true };
 const settingOperation = { query: uiConfigSettingQuery, lazy: true };
 const experimentOperation = { query: experimentAssignmentQuery, lazy: true };
-const transactionsOperation = { query: impactGoalTransactionsQuery, lazy: true };
 
 const achievementsVariables = year => ({ year, loanPurchasesLimit: FRESH_PROGRESS_LOAN_PURCHASE_LIMIT });
 
@@ -65,8 +63,8 @@ export default function useImpactGoal() {
 		lastYearLoanStatsByYear: useApolloQuery(loanStatsOperation, { year: year - 1 }),
 		uiConfigSetting: useApolloQuery(settingOperation, { key: 'goal_in_review_enable' }),
 		experimentAssignment: useApolloQuery(experimentOperation, { id: GOAL_DEFAULT_CATEGORY_EXP_KEY }),
-		impactGoalTransactions: useApolloQuery(transactionsOperation),
 	};
+	const freshProgress = useFreshProgressTransactions();
 
 	Object.entries(queries).forEach(([name, query]) => {
 		watch(query.error, e => {
@@ -76,19 +74,20 @@ export default function useImpactGoal() {
 		});
 	});
 
-	const settled = computed(() => Object.values(queries).every(query => !query.loading.value));
-	const failed = computed(() => Object.values(queries).some(query => !!query.error.value));
+	const settled = computed(() => !freshProgress.loading.value
+		&& Object.values(queries).every(query => !query.loading.value));
+	const failed = computed(() => freshProgress.error.value
+		|| Object.values(queries).some(query => !!query.error.value));
 	const hydrateResult = ref(null);
 
 	watch(settled, () => {
 		if (failed.value) return;
 
-		const transactions = queries.impactGoalTransactions.result.value?.my?.transactions?.values ?? [];
 		hydrateResult.value = goalData.hydrateFromCache({
 			tieredAchievements: queries.userAchievementProgress.result.value
 				?.userAchievementProgress?.tieredLendingAchievements ?? [],
-			freshProgressLoans: getRecentTransactionLoans(transactions),
-			transactions,
+			freshProgressLoans: freshProgress.recentLoans.value,
+			transactions: freshProgress.transactions.value ?? [],
 			year,
 		});
 		if (hydrateResult.value === false) {

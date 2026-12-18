@@ -51,7 +51,7 @@ export const impactGoalQueryResults = ({
 	uiConfigSetting: {
 		general: { uiConfigSetting: { key: 'ui.goal_in_review_enable', value: String(recapEnabled) } },
 	},
-	impactGoalTransactions: {
+	freshProgressTransactions: {
 		my: { id: 1, transactions: { values: [] } },
 	},
 });

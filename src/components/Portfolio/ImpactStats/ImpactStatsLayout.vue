@@ -33,7 +33,7 @@
 				</h2>
 				<impact-goal-card />
 				<impact-section-card title="Lending percentile" data-testid="impact-percentile" />
-				<impact-section-card title="Badges" data-testid="impact-badges" />
+				<impact-badges-card />
 				<h2 id="remember-them" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
 					Remember them?
 				</h2>
@@ -47,6 +47,7 @@
 import AccountOverviewCard from '#src/components/Portfolio/ImpactStats/AccountOverviewCard';
 import GeographicReachCard from '#src/components/Portfolio/ImpactStats/GeographicReachCard';
 import GivingFundCard from '#src/components/Portfolio/ImpactStats/GivingFundCard';
+import ImpactBadgesCard from '#src/components/Portfolio/ImpactStats/ImpactBadgesCard';
 import ImpactBreakdownCard from '#src/components/Portfolio/ImpactStats/ImpactBreakdownCard';
 import ImpactGoalCard from '#src/components/Portfolio/ImpactStats/ImpactGoalCard';
 import ImpactJumpMenu from '#src/components/Portfolio/ImpactStats/ImpactJumpMenu';

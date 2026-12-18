@@ -111,7 +111,7 @@ const responses = ({
 				: { __typename: 'Setting', key: 'ui.goal_in_review_enable', value: recapSetting },
 		},
 	}),
-	impactGoalTransactions: () => ({
+	freshProgressTransactions: () => ({
 		my: {
 			__typename: 'My',
 			id: 1,
@@ -280,12 +280,15 @@ describe('useImpactGoal', () => {
 	});
 
 	it('reports an error when an operation fails', async () => {
-		const fixture = renderFixture(responses(), { failing: 'impactGoalTransactions' });
+		const fixture = renderFixture(responses(), { failing: 'freshProgressTransactions' });
 		await nearViewport();
 
 		expect(fixture.error()).toBe('true');
 		expect(fixture.loading()).toBe('false');
-		expect(logReadQueryError).toHaveBeenCalledWith(expect.anything(), 'useImpactGoal impactGoalTransactions');
+		expect(logReadQueryError).toHaveBeenCalledWith(
+			expect.anything(),
+			'useFreshProgressTransactions freshProgressTransactions',
+		);
 	});
 
 	it('never writes', async () => {

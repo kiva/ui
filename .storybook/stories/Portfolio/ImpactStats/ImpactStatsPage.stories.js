@@ -1,6 +1,11 @@
 import apolloStoryMixin from '../../../mixins/apollo-story-mixin';
 import cookieStoreStoryMixin from '../../../mixins/cookie-store-story-mixin';
 import kvAuth0StoryMixin from '../../../mixins/kv-auth0-story-mixin';
+import {
+	impactBadgesAchievements,
+	impactBadgesContentful,
+	impactBadgesTransactions,
+} from '../../../mock-data/impact-badges-data-mock';
 import { impactStatsLender, impactStatsPublicData } from '../../../mock-data/impact-stats-data-mock';
 import WwwPageAccount from '#src/components/WwwFrame/WwwPageAccount';
 import ImpactStatsLayout from '#src/components/Portfolio/ImpactStats/ImpactStatsLayout';
@@ -20,10 +25,19 @@ const givingFundLender = {
 	},
 };
 
+const badgeResults = {
+	UserAchievementProgress: impactBadgesAchievements({
+		levels: { 'womens-equality': 4, 'refugee-equality': 2, 'us-economic-equality': 5, 'climate-action': 1 },
+		events: [{ id: 'iwd-2024-challenge', earnedAtDate: '2024-03-08T12:00:00Z[UTC]' }],
+	}),
+	contentfulEntries: impactBadgesContentful(),
+	freshProgressTransactions: impactBadgesTransactions,
+};
+
 const story = my => {
 	const template = () => ({
 		components: { WwwPageAccount, ImpactStatsLayout },
-		mixins: [apolloStoryMixin({ queryResult: { data: { my, ...impactStatsPublicData } } }), cookieStoreStoryMixin(), kvAuth0StoryMixin],
+		mixins: [apolloStoryMixin({ queryResult: { data: { my, ...impactStatsPublicData } }, queryResults: badgeResults }), cookieStoreStoryMixin(), kvAuth0StoryMixin],
 		template: `
 			<www-page-account
 				eyebrow="Your account"

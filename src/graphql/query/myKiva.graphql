@@ -1,3 +1,5 @@
+#import '../fragments/freshProgressTransaction.graphql'
+
 query myKivaQuery {
   my {
     id
@@ -104,15 +106,12 @@ query myKivaQuery {
       }
     ) {
       values {
-        category
+        ...freshProgressTransaction
         amount
-        effectiveTime
         type
-        createTime
         loan {
           id
           name
-          gender
           image {
             id
             hash
@@ -121,15 +120,7 @@ query myKivaQuery {
             country {
               id
               name
-              isoCode
             }
-          }
-          tags
-          ... on LoanPartner {
-            themes
-          }
-          sector {
-            id
           }
         }
       }
