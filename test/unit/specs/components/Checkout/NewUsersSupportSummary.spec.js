@@ -36,6 +36,16 @@ const rowLabels = container => [...container.querySelectorAll('[data-testid^="su
 	.map(el => el.textContent.trim());
 
 describe('NewUsersSupportSummary', () => {
+	it.each([
+		['applied', { kivaCreditAppliedTotal: '10.00', kivaCreditToReapply: '0.00' }, 1000],
+		['not-applied', { kivaCreditToReapply: '15.00', creditAvailableTotal: '15.00' }, 1500],
+	])('tracks the basket as shown with Kiva Credit %s, as the order totals do', (property, totals, value) => {
+		const { kvTrackEvent } = renderSummary({ totals: basket({ itemTotal: '30.00', ...totals }) });
+
+		expect(kvTrackEvent).toHaveBeenCalledWith('basket', 'show', 'kiva-credit', property, value);
+		expect(kvTrackEvent).toHaveBeenCalledWith('basket', 'show', 'basket-size', null, 3000);
+	});
+
 	it('lists the loan amount, donation and total in order', () => {
 		const { container, getByTestId } = renderSummary();
 

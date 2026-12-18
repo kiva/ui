@@ -240,7 +240,7 @@ export default {
 			type: Object,
 			default: () => {},
 		},
-		// Lays the drawer out for the support summary panel
+		// Shows the compact drawer used in the support summary panel
 		inSummary: {
 			type: Boolean,
 			default: false,
@@ -252,7 +252,8 @@ export default {
 			kivaCardCode: '',
 			id: '',
 			defaultLbVisible: false,
-			// Card ids before the accepted code, until the refresh shows which card it added
+			// The applied card ids saved before a code is redeemed; when the totals come back,
+			// the id missing from this list is the new card, which then shows as applied
 			creditIdsBeforeApply: null,
 			appliedCreditId: null,
 			mdiCheck,

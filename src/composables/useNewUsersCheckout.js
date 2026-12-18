@@ -1,14 +1,5 @@
 import { computed, toValue } from 'vue';
-import numeral from 'numeral';
-import { parseMoney } from '#src/util/numberUtils';
-
-const formatUsd = amount => numeral(amount).format('$0,0.00');
-
-// Empty for a missing amount, so an unloaded value never reads as $0.00
-const formatLoaded = amount => (amount == null ? '' : formatUsd(amount));
-
-// Empty for a zero amount, so the row it fills can hide
-const formatPositive = amount => (parseMoney(amount) > 0 ? formatUsd(amount) : '');
+import { formatUsdIfPositive, formatUsdIfPresent, parseMoney } from '#src/util/numberUtils';
 
 /**
  * Derives the values the new users checkout layout shows from the basket totals.
@@ -20,10 +11,10 @@ const formatPositive = amount => (parseMoney(amount) > 0 ? formatUsd(amount) : '
 export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
 	const values = computed(() => toValue(totals) ?? {});
 
-	const loanAmount = computed(() => formatLoaded(values.value.loanReservationTotal));
-	const donationAmount = computed(() => formatLoaded(values.value.donationTotal));
-	const kivaCardAmount = computed(() => formatPositive(values.value.redemptionCodeAppliedTotal));
-	const kivaCreditToReapply = computed(() => formatPositive(values.value.kivaCreditToReapply));
+	const loanAmount = computed(() => formatUsdIfPresent(values.value.loanReservationTotal));
+	const donationAmount = computed(() => formatUsdIfPresent(values.value.donationTotal));
+	const kivaCardAmount = computed(() => formatUsdIfPositive(values.value.redemptionCodeAppliedTotal));
+	const kivaCreditToReapply = computed(() => formatUsdIfPositive(values.value.kivaCreditToReapply));
 
 	const kivaCreditApplied = computed(() => {
 		const applied = parseMoney(values.value.kivaCreditAppliedTotal);
@@ -31,12 +22,12 @@ export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
 		if (toValue(applyKivaCreditToDonation) === false) {
 			const nonDonationTotal = parseMoney(values.value.loanReservationTotal)
 				+ parseMoney(values.value.kivaCardTotal);
-			return formatPositive(Math.min(applied, nonDonationTotal));
+			return formatUsdIfPositive(Math.min(applied, nonDonationTotal));
 		}
-		return formatPositive(applied);
+		return formatUsdIfPositive(applied);
 	});
 
-	const formattedTotal = computed(() => formatLoaded(values.value.creditAmountNeeded));
+	const formattedTotal = computed(() => formatUsdIfPresent(values.value.creditAmountNeeded));
 
 	return {
 		loanAmount,

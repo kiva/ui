@@ -1,4 +1,6 @@
-import { isNumber, parseMoney } from '#src/util/numberUtils';
+import {
+	formatUsd, formatUsdIfPositive, formatUsdIfPresent, isNumber, parseMoney,
+} from '#src/util/numberUtils';
 
 describe('numberUtils.js', () => {
 	describe('isNumber', () => {
@@ -83,6 +85,39 @@ describe('numberUtils.js', () => {
 			expect(parseMoney(-Infinity)).toBe(0);
 			expect(parseMoney(true)).toBe(0);
 			expect(parseMoney({})).toBe(0);
+		});
+	});
+
+	describe('formatUsd', () => {
+		it.each([
+			['265.83', '$265.83'],
+			['1565.75', '$1,565.75'],
+			[0, '$0.00'],
+		])('formats %j as %j', (amount, expected) => {
+			expect(formatUsd(amount)).toBe(expected);
+		});
+	});
+
+	describe('formatUsdIfPresent', () => {
+		it.each([
+			[null, ''],
+			[undefined, ''],
+			['0.00', '$0.00'],
+			['1,250.5', '$1,250.50'],
+		])('formats %j as %j', (amount, expected) => {
+			expect(formatUsdIfPresent(amount)).toBe(expected);
+		});
+	});
+
+	describe('formatUsdIfPositive', () => {
+		it.each([
+			['0.00', ''],
+			['-5', ''],
+			[null, ''],
+			['25', '$25.00'],
+			['1,000.00', '$1,000.00'],
+		])('formats %j as %j', (amount, expected) => {
+			expect(formatUsdIfPositive(amount)).toBe(expected);
 		});
 	});
 });

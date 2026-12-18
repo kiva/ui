@@ -87,7 +87,7 @@
 								/>
 							</div>
 						</div>
-						<template #summary>
+						<template v-if="isNewUsersCheckoutVariant" #summary>
 							<new-users-support-summary
 								:totals="totals"
 								:credits="redemption_credits"

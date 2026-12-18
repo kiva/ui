@@ -125,6 +125,16 @@ const {
 	formattedTotal,
 } = useNewUsersCheckout(() => props.totals, () => props.applyKivaCreditToDonation);
 
+// Sent on load with the same values as the order totals they replace, so both versions report alike
+const trackBasketInfoEvents = () => {
+	const creditApplied = !(parseFloat(props.totals.kivaCreditToReapply) > 0);
+	const creditValue = 100 * (creditApplied ? props.totals.kivaCreditAppliedTotal : props.totals.creditAvailableTotal);
+	$kvTrackEvent('basket', 'show', 'kiva-credit', creditApplied ? 'applied' : 'not-applied', creditValue);
+	$kvTrackEvent('basket', 'show', 'basket-size', null, props.totals.itemTotal * 100);
+};
+
+trackBasketInfoEvents();
+
 // On success the page's totals refresh clears the updating state
 const applyKivaCredit = async () => {
 	emit('updating-totals', true);

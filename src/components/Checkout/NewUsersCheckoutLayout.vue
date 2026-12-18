@@ -27,12 +27,10 @@
 			</section>
 
 			<p
-				class="tw-flex tw-items-center tw-justify-center tw-gap-0.5 tw-mt-2 tw-text-label tw-text-gray-400"
+				class="tw-mt-2 tw-text-center tw-text-label tw-text-gray-400"
 				data-testid="new-users-checkout-secured-by"
 			>
-				<kv-material-icon class="tw-w-2 tw-h-2" :icon="mdiLockOutline" />
-				Secured by
-				<paypal-wordmark aria-label="PayPal" role="img" />
+				Thanks to PayPal, Kiva receives free payment processing for all loans.
 			</p>
 
 			<div
@@ -61,9 +59,6 @@
 </template>
 
 <script setup>
-import { mdiLockOutline } from '@mdi/js';
-import { KvMaterialIcon } from '@kiva/kv-components';
-import PaypalWordmark from '#src/assets/icons/inline/paypal-wordmark.svg';
 import useNewUsersCheckout from '#src/composables/useNewUsersCheckout';
 
 const props = defineProps({
