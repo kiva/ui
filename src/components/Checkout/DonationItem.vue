@@ -1,7 +1,62 @@
 <template>
 	<!-- DO NOT REMOVE basket-donation-item class -->
 	<div class="basket-donation-item">
-		<div class="tw-flex tw-flex-col md:tw-flex-row tw-pb-5">
+		<!-- Preset tip buttons; the copy and its links are the existing ones -->
+		<div
+			v-if="showPresetButtons"
+			class="tw-flex tw-flex-col tw-gap-2 lg:tw-flex-row lg:tw-gap-4 tw-pb-5"
+			data-testid="basket-donation-presets-row"
+		>
+			<div class="tw-flex tw-gap-2 tw-min-w-0 lg:tw-flex-1">
+				<div
+					class="tw-hidden lg:tw-flex tw-flex-none tw-items-center tw-justify-center
+						tw-w-7.5 tw-h-7.5 tw-rounded-md tw-bg-eco-green-1"
+				>
+					<img class="tw-w-5 tw-h-5" :src="leafHeartUrl" alt="" data-testid="basket-donation-image">
+				</div>
+				<div class="tw-flex-1 tw-min-w-0 lg:tw-pt-0.5">
+					<div class="tw-flex tw-items-center tw-justify-between tw-gap-2">
+						<h2 class="tw-text-title data-hj-suppress" data-testid="basket-donation-title">
+							{{ basketDonationHeader }}
+						</h2>
+						<img class="lg:tw-hidden tw-flex-none tw-w-4.5 tw-h-4.5" :src="leafHeartUrl" alt="">
+					</div>
+					<p class="tw-mt-1 tw-text-base data-hj-suppress" data-testid="basket-donation-tagline">
+						{{ basketDonationTagline }}
+					</p>
+					<button
+						class="tw-mt-0.5 tw-text-small tw-text-link tw-underline"
+						data-testid="basket-donation-info-lightbox"
+						@click="triggerDefaultLightbox"
+						v-kv-track-event="['basket', 'Donation Info Lightbox', 'Open Lightbox']"
+					>
+						{{ donationDetailsLink }}
+					</button>
+					<kiva-credit-tip-toggle
+						v-if="canHostTipFromBalanceToggle"
+						@updating-totals="$emit('updating-totals', $event)"
+						@refreshtotals="$emit('refreshtotals')"
+					/>
+				</div>
+			</div>
+			<div class="tw-flex tw-flex-col tw-items-end lg:tw-flex-none">
+				<donation-preset-buttons
+					v-if="presets"
+					class="tw-w-full md:tw-w-auto lg:tw-w-full md:tw-self-start lg:tw-self-auto"
+					:presets="presets"
+					:selected="selectedPreset"
+					:disabled="presetSaving"
+					@select="chooseDonationTo"
+					@other="openOtherDonation"
+				/>
+				<donate-repayments
+					compact
+					@updating-totals="$emit('updating-totals', $event)"
+					@refreshtotals="$emit('refreshtotals')"
+				/>
+			</div>
+		</div>
+		<div v-else class="tw-flex tw-flex-col md:tw-flex-row tw-pb-5">
 			<!-- donation image -->
 			<div class="tw-hidden md:tw-block tw-flex-none md:tw-mr-3 lg:tw-mr-4.5">
 				<img
@@ -271,7 +326,7 @@
 			:loan-reservation-total="loanReservationTotal"
 			:visible="nudgeLightboxVisible"
 			:close-nudge-lightbox="closeNudgeLightbox"
-			:update-donation-to="updateDonationTo"
+			:update-donation-to="chooseDonationTo"
 			:current-donation-amount="amount"
 		/>
 
@@ -293,16 +348,23 @@
 </template>
 
 <script>
+import {
+	computed, getCurrentInstance, inject, ref, toValue,
+} from 'vue';
 import numeral from 'numeral';
 import { mdiPencil, mdiArrowRight, mdiClose } from '@mdi/js';
 import { formatPossessiveName } from '#src/util/stringParserUtils';
 import updateDonation from '#src/graphql/mutation/updateDonation.graphql';
 import { getBasketErrorMessage } from '#src/util/basketUtils';
+import { formatUsd } from '#src/util/numberUtils';
 import useCheckoutTipExperimentCopy from '#src/composables/useCheckoutTipExperimentCopy';
 import HowKivaUsesDonation from '#src/components/Checkout/HowKivaUsesDonation';
 import DonationNudgeLightbox from '#src/components/Checkout/DonationNudge/DonationNudgeLightbox';
 import DonateRepayments from '#src/components/Checkout/DonateRepaymentsToggle';
 import KivaCreditTipToggle from '#src/components/Checkout/KivaCreditTipToggle';
+import DonationPresetButtons from '#src/components/Checkout/DonationPresetButtons';
+import useDonationPresets from '#src/composables/useDonationPresets';
+import { NEW_USERS_CHECKOUT_EXP_INJECT_KEY } from '#src/util/newUsersCheckoutExp';
 import {
 	KvMaterialIcon, KvTextInput, KvButton, KvLightbox
 } from '@kiva/kv-components';
@@ -320,6 +382,7 @@ export default {
 		DonateRepayments,
 		KivaCreditTipToggle,
 		DonationNudgeLightbox,
+		DonationPresetButtons,
 		HowKivaUsesDonation,
 	},
 	inject: {
@@ -330,9 +393,37 @@ export default {
 		// Provided by the checkout page; false when rendered elsewhere
 		compactItemTitles: { default: false },
 	},
-	setup() {
+	setup(props) {
 		const { copy: experimentCopy, trackExposure: trackCopyExposure } = useCheckoutTipExperimentCopy();
-		return { experimentCopy, trackCopyExposure };
+		// The amount on screen, which a successful save updates before the basket is read again
+		const amount = ref(formatUsd(props.donation.price));
+		const isNewUsersCheckoutVariant = inject(NEW_USERS_CHECKOUT_EXP_INJECT_KEY, false);
+		const showPresetButtons = computed(() => toValue(isNewUsersCheckoutVariant)
+			&& props.loanCount > 0
+			&& !props.donation?.metadata?.campaignId);
+		// The save runs through the component's own update, shared with control
+		const instance = getCurrentInstance();
+		const {
+			presets, selected: selectedPreset, saving: presetSaving, choose: chooseDonationTo,
+		} = useDonationPresets(
+			() => props.loanReservationTotal,
+			amount,
+			{
+				enabled: showPresetButtons,
+				isUserEdited: () => props.donation?.isUserEdited,
+				save: donationAmount => instance.proxy.updateDonationTo(donationAmount),
+			},
+		);
+		return {
+			experimentCopy,
+			trackCopyExposure,
+			amount,
+			presets,
+			selectedPreset,
+			presetSaving,
+			chooseDonationTo,
+			showPresetButtons,
+		};
 	},
 	emits: ['refreshtotals', 'updating-totals'],
 	props: {
@@ -365,7 +456,6 @@ export default {
 	data() {
 		return {
 			defaultLbVisible: false,
-			amount: numeral(this.donation.price).format('$0,0.00'),
 			cachedAmount: numeral(this.donation.price).format('$0,0.00'),
 			editDonation: false,
 			nudgeLightboxVisible: false,
@@ -511,7 +601,11 @@ export default {
 				return;
 			}
 			this.amount = numeral(amount).format('0.00');
-			this.updateDonation();
+			return this.updateDonation();
+		},
+		openOtherDonation() {
+			this.$kvTrackEvent('basket', 'Edit Donation');
+			this.enterEditDonation();
 		},
 		removeGivingFundDonation() {
 			this.amount = numeral(0).format('0.00');
@@ -536,7 +630,7 @@ export default {
 			// with amount 0
 			this.editDonation = false;
 			this.$emit('updating-totals', true);
-			this.apollo.mutate({
+			return this.apollo.mutate({
 				mutation: updateDonation,
 				variables: {
 					price: numeral(this.amount).format('0.00'),
