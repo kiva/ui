@@ -11,8 +11,10 @@ vi.mock('canvas-confetti', () => ({
 	default: vi.fn(),
 }));
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock('vue-router', () => ({
-	useRouter: () => ({}),
+	useRouter: () => router,
 }));
 
 vi.mock('@kiva/kv-components', () => ({
@@ -218,6 +220,36 @@ describe('NextYearGoalCard', () => {
 
 			expect(wrapper.findComponent({ name: 'GoalProgressRing' }).props('goalDateStarted'))
 				.toBe('2026-02-01T12:00:00.000Z');
+		});
+	});
+
+	describe('completed goal button', () => {
+		const clickContinue = wrapper => wrapper.findComponent({ name: 'GoalProgressRing' }).vm.$emit('button-click');
+
+		afterEach(() => {
+			document.body.innerHTML = '';
+			router.push.mockReset();
+		});
+
+		it('scrolls to the achievements section when the page has it', async () => {
+			const section = document.createElement('section');
+			section.id = 'mykiva-achievements';
+			section.scrollIntoView = vi.fn();
+			document.body.appendChild(section);
+			const { wrapper } = mountCard();
+
+			await clickContinue(wrapper);
+
+			expect(section.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+			expect(router.push).not.toHaveBeenCalled();
+		});
+
+		it('opens MyKiva\'s achievements from a page without them', async () => {
+			const { wrapper } = mountCard();
+
+			await clickContinue(wrapper);
+
+			expect(router.push).toHaveBeenCalledWith({ path: '/mykiva', query: { goTo: 'mykiva-achievements' } });
 		});
 	});
 });

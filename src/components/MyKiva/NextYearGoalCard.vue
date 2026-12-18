@@ -70,6 +70,8 @@ import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
 import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
 
+const ACHIEVEMENTS_SECTION_ID = 'mykiva-achievements';
+
 const props = defineProps({
 	userGoal: {
 		type: Object,
@@ -173,9 +175,11 @@ const handleContinueClick = () => {
 	$kvTrackEvent('portfolio', 'click', 'continue-towards-goal');
 	if (goalProgressPercentage.value === COMPLETED_GOAL_THRESHOLD) {
 		$kvTrackEvent('portfolio', 'click', 'goal-completed-cta');
-		const element = document.querySelector('#mykiva-achievements');
+		const element = document.querySelector(`#${ACHIEVEMENTS_SECTION_ID}`);
 		if (element) {
 			element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		} else {
+			router.push({ path: '/mykiva', query: { goTo: ACHIEVEMENTS_SECTION_ID } });
 		}
 
 		return;
