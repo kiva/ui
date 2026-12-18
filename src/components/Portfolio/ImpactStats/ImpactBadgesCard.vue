@@ -64,7 +64,7 @@
 								<img
 									v-if="lifetimeImage(badge)"
 									:src="lifetimeImage(badge)"
-									alt=""
+									:alt="lifetimeAlt(badge)"
 									class="tw-max-w-full tw-max-h-full"
 								>
 							</div>
@@ -105,7 +105,7 @@
 							<img
 								v-if="badge.contentfulData?.[0]?.imageUrl"
 								:src="badge.contentfulData[0].imageUrl"
-								alt=""
+								:alt="badgeAlt(badge)"
 								class="tw-max-w-full tw-max-h-full"
 							>
 						</div>
@@ -154,6 +154,10 @@ const showError = computed(() => !isEmpty.value && error.value);
 const showCount = computed(() => !isEmpty.value && (loading.value || !!counts.value));
 
 const lifetimeImage = badge => getTierBadgeDataByLevel(badge, badge.level || 1)?.contentfulData?.imageUrl;
+
+const badgeAlt = ({ challengeName }) => (/badge$/i.test(challengeName) ? challengeName : `${challengeName} badge`);
+
+const lifetimeAlt = badge => `${badgeAlt(badge)}, ${badge.level ? `level ${badge.level}` : 'not yet earned'}`;
 </script>
 
 <style lang="postcss" scoped>

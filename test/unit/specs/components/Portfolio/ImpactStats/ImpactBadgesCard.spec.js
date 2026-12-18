@@ -128,6 +128,30 @@ describe('ImpactBadgesCard', () => {
 		expect(getAllByTestId('impact-badges-lifetime-tile')[0].querySelector('img')).toBeNull();
 	});
 
+	it('describes each lifetime badge image by its topic and level', () => {
+		const { getAllByTestId } = renderCard();
+
+		const alts = getAllByTestId('impact-badges-lifetime-tile')
+			.map(tile => tile.querySelector('img').getAttribute('alt'));
+		expect(alts).toEqual([
+			'Women badge, level 3',
+			'Refugees badge, level 1',
+			'Basic Needs badge, not yet earned',
+			'U.S. Economic Empowerment badge, level 2',
+			'Climate badge, not yet earned',
+		]);
+	});
+
+	it('describes each event badge image by its topic without repeating "badge"', () => {
+		const { getAllByTestId } = renderCard({
+			events: [eventBadge('earth-day', 'Earth Day 2026'), eventBadge('equity', 'Equity Badge')],
+		});
+
+		const alts = getAllByTestId('impact-badges-event-tile')
+			.map(tile => tile.querySelector('img').getAttribute('alt'));
+		expect(alts).toEqual(['Earth Day 2026 badge', 'Equity Badge']);
+	});
+
 	it('shows every earned event badge with "Earned"', () => {
 		const { getAllByTestId } = renderCard();
 
