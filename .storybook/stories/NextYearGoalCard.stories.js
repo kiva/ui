@@ -5,6 +5,11 @@ import MyKivaNextYearGoalCard from '#src/components/MyKiva/NextYearGoalCard.vue'
 export default {
 	title: 'MyKiva/MyKivaNextYearGoalCard',
 	component: MyKivaNextYearGoalCard,
+	argTypes: {
+		showPill: { control: 'boolean' },
+		layout: { control: 'select', options: ['stacked', 'responsive'] },
+		width: { control: 'number' },
+	},
 };
 
 const story = (args = {}, { goalDate = null } = {}) => {
@@ -12,7 +17,7 @@ const story = (args = {}, { goalDate = null } = {}) => {
 		loading: false,
 		...args,
 	};
-	const template = () => ({
+	const template = storyArgs => ({
 		components: { MyKivaNextYearGoalCard },
 		setup() {
 			// The card reads the ?goalDate QA override from the route, so a story pins "today" by
@@ -23,19 +28,19 @@ const story = (args = {}, { goalDate = null } = {}) => {
 				.finally(() => { routeReady.value = true; });
 
 			const goalProgressPercentage = computed(() => {
-				const target = mergedArgs?.userGoal?.target || 0;
-				const progress = mergedArgs?.goalProgress || 0;
+				const target = storyArgs?.userGoal?.target || 0;
+				const progress = storyArgs?.goalProgress || 0;
 				if (!target) return 0;
 				return Math.min(Math.round((progress / target) * 100), 100);
 			});
 			const componentArgs = computed(() => {
-				const { height, width, ...nextArgs } = mergedArgs;
+				const { height, width, ...nextArgs } = storyArgs;
 				return nextArgs;
 			});
 			const cardStyle = computed(() => (
-				mergedArgs?.height ? { height: `${mergedArgs.height}px` } : {}
+				storyArgs?.height ? { height: `${storyArgs.height}px` } : {}
 			));
-			const wrapperStyle = computed(() => ({ width: `${mergedArgs?.width || 379}px` }));
+			const wrapperStyle = computed(() => ({ width: `${storyArgs?.width || 379}px` }));
 
 			provide('goalData', {
 				getCtaHref: () => '/lend/filter',

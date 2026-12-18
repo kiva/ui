@@ -202,6 +202,9 @@ const goalCopy = {
 	/** Short habit prompt used inside the goal selector title */
 	CARD_HABIT_PROMPT_SHORT: 'Make helping others a habit.',
 
+	/** Pill above the sign-up tile on the impact page */
+	CARD_PILL_LABEL: 'My impact goal',
+
 	// ─── GoalProgressRing — modal description text ───────────────────────────────
 
 	/** Modal: goal completed — "Thank you for supporting X [category]..." */

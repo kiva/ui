@@ -3,7 +3,7 @@
 		type="submit"
 		id="kiva-credit-submit"
 		class="tw-mb-2"
-		:state="updatingTotals ? 'disabled' : ''"
+		:state="updatingTotals || !basketTotal ? 'disabled' : ''"
 		v-kv-track-event="['payment.continueBtn']"
 		:title="titleText"
 		@click.prevent="validateCreditBasket"
@@ -44,6 +44,11 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		// Basket total on screen, compared at pay time; payment waits until it has loaded
+		basketTotal: {
+			type: [String, Number],
+			default: null,
+		},
 	},
 	computed: {
 		titleText() {
@@ -58,7 +63,7 @@ export default {
 				.then(validationStatus => {
 					if (validationStatus === true) {
 						// succesful validation
-						this.checkoutCreditBasket();
+						this.checkoutIfTotalCurrent();
 					} else {
 						// validation failed
 						this.$emit('updating-totals', false);
@@ -69,6 +74,16 @@ export default {
 					this.$emit('updating-totals', false);
 					this.showCheckoutError(errorResponse);
 				});
+		},
+		checkoutIfTotalCurrent() {
+			return this.confirmBasketTotal(this.basketTotal).then(isCurrent => {
+				if (isCurrent) {
+					this.checkoutCreditBasket();
+					return;
+				}
+				this.$emit('updating-totals', false);
+				this.$emit('refreshtotals');
+			});
 		},
 		checkoutCreditBasket() {
 			this.checkoutBasket(false, this.useAsyncCheckout)
