@@ -13,7 +13,7 @@ const LEFT = [
 	'impact-partner',
 ];
 const RIGHT = ['impact-goal', 'impact-percentile', 'impact-badges', 'impact-first-loan'];
-const SECTION_TITLES = ['Goal', 'Lending percentile', 'Badges', 'Your first loan on Kiva'];
+const SECTION_TITLES = ['Lending percentile', 'Badges', 'Your first loan on Kiva'];
 
 const mockState = {};
 
@@ -51,6 +51,10 @@ const renderLayout = ({ showGivingFund = false } = {}) => {
 					name: 'ImpactBreakdownCard',
 					props: ['type'],
 					template: '<div :data-testid="\'impact-\' + type"></div>',
+				},
+				ImpactGoalCard: {
+					name: 'ImpactGoalCard',
+					template: '<div data-testid="impact-goal"></div>',
 				},
 			},
 		},
@@ -131,6 +135,13 @@ describe('ImpactStatsLayout', () => {
 
 		getByTestId('impact-partner');
 		expect(queryByRole('heading', { level: 3, name: 'By Lending Partner' })).toBeNull();
+	});
+
+	it('shows the goal card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-goal');
+		expect(queryByRole('heading', { level: 3, name: 'Goal' })).toBeNull();
 	});
 
 	it('renders a card per section', () => {
