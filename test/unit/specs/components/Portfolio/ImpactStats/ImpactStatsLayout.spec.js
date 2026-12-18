@@ -13,7 +13,7 @@ const LEFT = [
 	'impact-partner',
 ];
 const RIGHT = ['impact-goal', 'impact-percentile', 'impact-badges', 'impact-first-loan'];
-const SECTION_TITLES = ['Goal', 'Lending percentile', 'Badges', 'Your first loan on Kiva'];
+const SECTION_TITLES = ['Goal', 'Lending percentile', 'Your first loan on Kiva'];
 
 const mockState = {};
 
@@ -46,6 +46,10 @@ const renderLayout = ({ showGivingFund = false } = {}) => {
 				GeographicReachCard: {
 					name: 'GeographicReachCard',
 					template: '<div data-testid="impact-geographic-reach"></div>',
+				},
+				ImpactBadgesCard: {
+					name: 'ImpactBadgesCard',
+					template: '<div data-testid="impact-badges"></div>',
 				},
 				ImpactBreakdownCard: {
 					name: 'ImpactBreakdownCard',
@@ -103,6 +107,13 @@ describe('ImpactStatsLayout', () => {
 
 		getByTestId('impact-geographic-reach');
 		expect(queryByRole('heading', { level: 3, name: 'Geographic Reach' })).toBeNull();
+	});
+
+	it('shows the badges card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-badges');
+		expect(queryByRole('heading', { level: 3, name: 'Badges' })).toBeNull();
 	});
 
 	it('shows the sector breakdown card in place of its placeholder', () => {
