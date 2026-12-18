@@ -156,6 +156,7 @@
 										<input type="hidden" name="js_loaded" value="false">
 										<kiva-credit-payment
 											:updating-totals="paymentBlocked"
+											:basket-total="totals.itemTotal"
 											@refreshtotals="refreshTotals"
 											@updating-totals="setUpdatingTotals"
 											@complete-transaction="completeTransaction"
