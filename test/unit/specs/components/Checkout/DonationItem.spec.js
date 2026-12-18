@@ -1,9 +1,21 @@
 /* eslint-disable import/no-extraneous-dependencies -- @vue/test-utils devDependency */
 import { flushPromises } from '@vue/test-utils';
 import DonationItem from '#src/components/Checkout/DonationItem';
+import { nextTick, ref } from 'vue';
+import { render, fireEvent } from '@testing-library/vue';
 import useCheckoutTipExperimentCopy from '#src/composables/useCheckoutTipExperimentCopy';
+import { NEW_USERS_CHECKOUT_EXP_INJECT_KEY } from '#src/util/newUsersCheckoutExp';
+import { globalOptions } from '../../../specUtils';
 
 vi.mock('#src/composables/useCheckoutTipExperimentCopy', () => ({ default: vi.fn() }));
+
+const seasonalSetting = ref({
+	general: { seasonalTipRateEnabled: { key: 'seasonal_tip_rate.enabled', value: 'false' } },
+});
+
+vi.mock('#src/composables/useApolloQuery', () => ({
+	default: () => ({ result: seasonalSetting, loading: ref(false), error: ref(null) }),
+}));
 
 // The named tip ask. Reads the borrowers out of the basket so the copy says who the money is
 // for, and falls back to the existing wording wherever there is no borrower to name.
@@ -237,7 +249,9 @@ describe('DonationItem checkout tip copy experiment', () => {
 		const trackExposure = vi.fn();
 		useCheckoutTipExperimentCopy.mockReturnValue({ copy, trackExposure });
 
-		expect(DonationItem.setup()).toEqual({ experimentCopy: copy, trackCopyExposure: trackExposure });
+		const setup = DonationItem.setup({ donation: { price: '5.00' }, loanReservationTotal: 25 });
+
+		expect(setup).toMatchObject({ experimentCopy: copy, trackCopyExposure: trackExposure });
 	});
 
 	it('asks for the headline with the plural placeholder for several loans', () => {
@@ -379,5 +393,158 @@ describe('DonationItem checkout tip copy experiment', () => {
 			// eslint-disable-next-line max-len
 			'100% of your Kiva Card money goes to the people you support — we never take a fee. As a nonprofit, we rely on donations to advance our mission.',
 		);
+	});
+});
+
+describe('DonationItem preset buttons in the new users checkout', () => {
+	const NudgeStub = {
+		name: 'DonationNudgeLightbox',
+		props: ['visible', 'updateDonationTo'],
+		methods: { expandNudgeLightbox() {} },
+		template: `<div data-testid="nudge-lightbox" :data-visible="String(visible)">
+			<button data-testid="nudge-no-donation" @click="updateDonationTo('0')">No donation</button>
+		</div>`,
+	};
+
+	const renderItem = ({
+		variant = true,
+		price = '5.00',
+		isUserEdited = true,
+		loanCount = 1,
+		campaignId = null,
+		mutationResult = { data: {} },
+	} = {}) => {
+		useCheckoutTipExperimentCopy.mockReturnValue({ copy: () => null, trackExposure: vi.fn() });
+		const kvTrackEvent = vi.fn();
+		const mutate = vi.fn().mockResolvedValue(mutationResult);
+		const utils = render(DonationItem, {
+			props: {
+				donation: {
+					price, isTip: true, isUserEdited, metadata: campaignId ? { campaignId } : null,
+				},
+				loanCount,
+				loanReservationTotal: 25,
+			},
+			global: {
+				...globalOptions,
+				provide: {
+					...globalOptions.provide,
+					apollo: { mutate },
+					[NEW_USERS_CHECKOUT_EXP_INJECT_KEY]: ref(variant),
+				},
+				mocks: { ...globalOptions.mocks, $kvTrackEvent: kvTrackEvent, $showTipMsg: vi.fn() },
+				stubs: { DonationNudgeLightbox: NudgeStub, KivaCreditTipToggle: true, DonateRepayments: true },
+			},
+		});
+		return { ...utils, kvTrackEvent, mutate };
+	};
+
+	it('replaces the edit pencil with the presets in the variant', () => {
+		const { queryByTestId } = renderItem();
+
+		expect(queryByTestId('basket-donation-preset-2')).not.toBeNull();
+		expect(queryByTestId('basket-donation-edit-button-combined')).toBeNull();
+		expect(queryByTestId('basket-donation-edit-button-mobile-amount')).toBeNull();
+	});
+
+	it('keeps the existing donation copy and links in the variant row', () => {
+		const { getByTestId } = renderItem();
+
+		expect(getByTestId('basket-donation-title').textContent.trim()).toBe('Help cover the cost of your loan');
+		expect(getByTestId('basket-donation-tagline').textContent).toContain('we never take a fee');
+		expect(getByTestId('basket-donation-info-lightbox').textContent.trim())
+			.toBe('Learn how Kiva uses your donation');
+	});
+
+	it.each([
+		['control', { variant: false }],
+		['a giving fund donation', { campaignId: 7 }],
+		['a basket without loans', { loanCount: 0 }],
+	])('keeps the current row for %s', (label, options) => {
+		const { queryByTestId } = renderItem(options);
+
+		expect(queryByTestId('basket-donation-preset-2')).toBeNull();
+	});
+
+	it('saves the preset the user picks and marks it selected', async () => {
+		const { getByTestId, mutate } = renderItem();
+
+		await fireEvent.click(getByTestId('basket-donation-preset-1'));
+		await flushPromises();
+
+		expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+			variables: expect.objectContaining({ price: '3.75' }),
+		}));
+		expect(getByTestId('basket-donation-preset-1').getAttribute('aria-pressed')).toBe('true');
+		expect(getByTestId('basket-donation-preset-1').disabled).toBe(false);
+	});
+
+	it('opens the donation modal from Other with the existing edit event', async () => {
+		const { getByTestId, kvTrackEvent } = renderItem();
+
+		await fireEvent.click(getByTestId('basket-donation-preset-other'));
+
+		expect(kvTrackEvent).toHaveBeenCalledWith('basket', 'Edit Donation');
+		expect(getByTestId('nudge-lightbox').dataset.visible).toBe('true');
+	});
+
+	it('defaults a tip the user has not set to the higher preset once', async () => {
+		const { mutate } = renderItem({ price: '3.00', isUserEdited: false });
+		await flushPromises();
+
+		expect(mutate).toHaveBeenCalledTimes(1);
+		expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+			variables: expect.objectContaining({ price: '5.00' }),
+		}));
+	});
+
+	it('disables the presets while the default is saving', async () => {
+		const { getByTestId } = renderItem({ price: '3.00', isUserEdited: false });
+		await nextTick();
+
+		expect(getByTestId('basket-donation-preset-1').disabled).toBe(true);
+		await flushPromises();
+		expect(getByTestId('basket-donation-preset-1').disabled).toBe(false);
+	});
+
+	it.each([
+		['a preset', 'basket-donation-preset-1', '3.75'],
+		['no donation in the modal', 'nudge-no-donation', '0.00'],
+	])('keeps %s the user chose when the loan amount changes', async (label, testId, price) => {
+		const { getByTestId, mutate, rerender } = renderItem({ price: '3.00', isUserEdited: false });
+		await flushPromises();
+
+		await fireEvent.click(getByTestId(testId));
+		await flushPromises();
+		expect(mutate).toHaveBeenLastCalledWith(expect.objectContaining({
+			variables: expect.objectContaining({ price }),
+		}));
+		mutate.mockClear();
+		await rerender({ loanReservationTotal: 50 });
+		await flushPromises();
+
+		expect(mutate).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['a zero tip the user chose', { price: '0.00', isUserEdited: true }],
+		['a tip already at the default', { price: '5.00', isUserEdited: false }],
+		['control', { price: '3.00', isUserEdited: false, variant: false }],
+	])('leaves %s alone', async (label, options) => {
+		const { mutate } = renderItem(options);
+		await flushPromises();
+
+		expect(mutate).not.toHaveBeenCalled();
+	});
+
+	it('re-enables the presets and keeps the amount when the save fails', async () => {
+		const { getByTestId, mutate } = renderItem({ mutationResult: { errors: [{ message: 'nope' }] } });
+
+		await fireEvent.click(getByTestId('basket-donation-preset-1'));
+		await flushPromises();
+
+		expect(mutate).toHaveBeenCalledTimes(1);
+		expect(getByTestId('basket-donation-preset-2').getAttribute('aria-pressed')).toBe('true');
+		expect(getByTestId('basket-donation-preset-1').disabled).toBe(false);
 	});
 });
