@@ -19,14 +19,14 @@
 			</div>
 		</template>
 
-		<div v-if="isEmpty" class="tw-flex tw-flex-col tw-items-center tw-gap-1 tw-py-2 tw-text-center">
-			<span class="tw-flex tw-items-center tw-justify-center tw-w-7 tw-h-7 tw-rounded-full tw-bg-tertiary">
-				<KvMaterialIcon :icon="mdiStar" class="tw-w-4 tw-h-4 tw-text-secondary" />
+		<div v-if="isEmpty" class="tw-flex tw-flex-col tw-items-center tw-gap-1 tw-py-3 tw-text-center">
+			<span class="tw-flex tw-items-center tw-justify-center tw-w-6 tw-h-6 tw-rounded-full tw-bg-gray-100">
+				<KvMaterialIcon :icon="mdiStar" class="tw-w-3 tw-h-3 tw-text-gray-500" />
 			</span>
-			<p class="tw-text-label tw-text-primary">
+			<p class="tw-text-base tw-text-primary">
 				No badges yet
 			</p>
-			<p class="tw-text-caption tw-text-secondary">
+			<p class="tw-text-small tw-text-secondary">
 				Make your first loan to earn your first badge.
 			</p>
 			<KvTextLink
@@ -157,7 +157,7 @@ const lifetimeImage = badge => getTierBadgeDataByLevel(badge, badge.level || 1)?
 }
 
 .badges__tile {
-	@apply tw-flex tw-flex-col tw-items-center tw-gap-0.5 tw-p-1 tw-rounded-md tw-bg-tertiary;
+	@apply tw-flex tw-flex-col tw-items-center tw-gap-0.5 tw-p-1 tw-rounded-md tw-bg-gray-100;
 }
 
 .badges__skeleton-tile {
