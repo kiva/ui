@@ -11,6 +11,17 @@
 		</div>
 		<template v-else>
 			<div v-if="!userHasGoal" class="tw-h-full tw-flex tw-flex-col tw-gap-2">
+				<p
+					v-if="showPill"
+					class="next-year-goal-card__pill tw-flex tw-items-center tw-gap-0.5 tw-w-fit tw-h-4 tw-px-1.5
+						tw-rounded-md tw-bg-eco-green-1 tw-text-label"
+					data-testid="goal-card-pill"
+				>
+					<span class="tw-flex tw-items-center tw-justify-center tw-w-2.5 tw-h-2.5">
+						<AnnualGoalFlag class="next-year-goal-card__flag" aria-hidden="true" />
+					</span>
+					{{ goalCopy.CARD_PILL_LABEL }}
+				</p>
 				<div
 					class="next-year-goal-card__panel tw-flex tw-justify-center tw-items-center tw-py-1 tw-rounded-md
 						tw-bg-secondary tw-flex-1"
@@ -69,6 +80,7 @@ import confetti from 'canvas-confetti';
 import GoalProgressRing from '#src/components/MyKiva/GoalProgressRing';
 import { getGoalYear } from '#src/util/goalInReview';
 import GoalIllustration from '#src/assets/images/goals/goal-signup-illustration.svg';
+import AnnualGoalFlag from '#src/assets/icons/inline/annual-goal-flag.svg';
 
 const ACHIEVEMENTS_SECTION_ID = 'mykiva-achievements';
 
@@ -100,6 +112,10 @@ const props = defineProps({
 	},
 	// Swaps the completed-goal CTA for the goal recap entry point.
 	showRecapCta: {
+		type: Boolean,
+		default: false,
+	},
+	showPill: {
 		type: Boolean,
 		default: false,
 	},
@@ -221,6 +237,11 @@ onMounted(showCompletedGoalConfetti);
 </script>
 
 <style lang="postcss" scoped>
+.next-year-goal-card__flag {
+	width: auto;
+	height: 0.9375rem;
+}
+
 /* The globe's top edge stays at the panel's vertical middle whatever the panel height (136.5px = half the globe). */
 .next-year-goal-card__panel {
 	background-image:

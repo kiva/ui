@@ -252,4 +252,24 @@ describe('NextYearGoalCard', () => {
 			expect(router.push).toHaveBeenCalledWith({ path: '/mykiva', query: { goTo: 'mykiva-achievements' } });
 		});
 	});
+
+	describe('pill', () => {
+		const noGoal = { userGoal: null, prevYearLoans: 0 };
+		const pill = wrapper => wrapper.find('[data-testid="goal-card-pill"]');
+
+		it('is absent by default', () => {
+			expect(pill(mountCard({ props: noGoal }).wrapper).exists()).toBe(false);
+		});
+
+		it('labels the sign-up tile when asked', () => {
+			const found = pill(mountCard({ props: { ...noGoal, showPill: true } }).wrapper);
+
+			expect(found.text()).toBe('My impact goal');
+			expect(found.find('svg').attributes('aria-hidden')).toBe('true');
+		});
+
+		it('stays off the progress ring', () => {
+			expect(pill(mountCard({ props: { showPill: true } }).wrapper).exists()).toBe(false);
+		});
+	});
 });
