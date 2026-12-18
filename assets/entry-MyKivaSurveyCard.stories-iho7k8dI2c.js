@@ -1,0 +1,5 @@
+import{M as p}from"./entry-MyKivaSurveyCard-BxuU_AljX1.js";import"./entry-vue.esm-bundler-k3qsG0Z92Z.js";import"./entry-KvButton-cw1m69HW-i.js";import"./entry-KvLoadingSpinner-DZNd_GWArT.js";import"./entry-_plugin-vue_export-helper-9uN0dvLoeT.js";import"./entry-KvMaterialIcon-D1Y-C2RAMq.js";import"./entry-mdi-CyCRaMRxIZ.js";import"./entry-myKivaUtils-Dz0V3T7G1o.js";import"./entry-_plugin-vue_export-helper-DlAUqK2UKH.js";const f={title:"MyKiva/MyKivaSurveyCard",component:p},m=(t={})=>{const e=(c,{argTypes:i})=>({props:Object.keys(i),components:{MyKivaSurveyCard:p},setup(){return{args:t}},template:`
+            <div style="width: 336px;">
+                <MyKivaSurveyCard v-bind="args" />
+            </div>
+        `});return e.args=t,e},r=m({});var o,a,s;r.parameters={...r.parameters,docs:{...(o=r.parameters)==null?void 0:o.docs,source:{originalSource:"story({})",...(s=(a=r.parameters)==null?void 0:a.docs)==null?void 0:s.source}}};const C=["Default"];export{r as Default,C as __namedExportsOrder,f as default};
