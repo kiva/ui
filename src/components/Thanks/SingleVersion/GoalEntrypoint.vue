@@ -9,6 +9,7 @@
 				ref="recommendLoanForGoalRef"
 				header-title="Goal set!"
 				:express-checkout-enabled="expressCheckoutEnabled"
+				hide-secondary-cta
 				class="recommended-goal-card-wrapper"
 				:header-details="recommendLoanHeaderDetails"
 				:content-card-props="recommendLoanCardProps"
