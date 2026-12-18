@@ -50,201 +50,208 @@
 				</div>
 
 				<div class="tw-relative">
-					<div class="basket-container tw-mx-auto tw-my-0">
-						<basket-items-list
-							:loans="loans"
-							:lender-loans-ids="lenderLoansIds"
-							:donations="donations"
-							:kiva-cards="kivaCards"
-							:teams="teams"
-							:loan-reservation-total="parseInt(totals.loanReservationTotal)"
-							:enable-five-dollars-notes="enableFiveDollarsNotes"
-							:is-logged-in="isLoggedIn"
-							:show-incentive-upsell="showIncentiveUpsell"
-							:incentive-goal="depositIncentiveAmountToLend"
-							:possible-achievement-progress="possibleAchievementProgress"
-							:lender-total-loans="lenderTotalLoans"
-							:has-ever-logged-in="hasEverLoggedIn"
-							@validateprecheckout="validatePreCheckout"
-							@refreshtotals="refreshTotals($event)"
-							@removed-loan="calculateProgressAchievement($event)"
-							@updating-totals="setUpdatingTotals"
-						/>
-						<div
-							v-if="showUpsell && showUpsellModule"
-							class="upsell-container md:tw-mb-2"
-						>
-							<kv-loading-placeholder v-if="!upsellLoan.name" class="tw-rounded" />
-							<upsell-module
-								v-if="upsellLoan.name"
-								:loan="upsellLoan"
-								:close-upsell-module="closeUpsellModule"
-								:add-to-basket="addToBasket"
-							/>
-						</div>
-					</div>
-					<div v-if="showKivaCardForm">
-						<hr class="tw-border-tertiary tw-my-3">
+					<component
+						:is="isNewUsersCheckoutVariant ? 'NewUsersCheckoutLayout' : 'div'"
+						v-bind="isNewUsersCheckoutVariant ? { totals } : {}"
+					>
 						<div class="basket-container tw-mx-auto tw-my-0">
-							<kiva-card-redemption
-								:credits="redemption_credits"
+							<basket-items-list
+								:loans="loans"
+								:lender-loans-ids="lenderLoansIds"
+								:donations="donations"
+								:kiva-cards="kivaCards"
+								:teams="teams"
+								:loan-reservation-total="parseInt(totals.loanReservationTotal)"
+								:enable-five-dollars-notes="enableFiveDollarsNotes"
+								:is-logged-in="isLoggedIn"
+								:show-incentive-upsell="showIncentiveUpsell"
+								:incentive-goal="depositIncentiveAmountToLend"
+								:possible-achievement-progress="possibleAchievementProgress"
+								:lender-total-loans="lenderTotalLoans"
+								:has-ever-logged-in="hasEverLoggedIn"
+								@validateprecheckout="validatePreCheckout"
+								@refreshtotals="refreshTotals($event)"
+								@removed-loan="calculateProgressAchievement($event)"
+								@updating-totals="setUpdatingTotals"
+							/>
+							<div
+								v-if="showUpsell && showUpsellModule"
+								class="upsell-container md:tw-mb-2"
+							>
+								<kv-loading-placeholder v-if="!upsellLoan.name" class="tw-rounded" />
+								<upsell-module
+									v-if="upsellLoan.name"
+									:loan="upsellLoan"
+									:close-upsell-module="closeUpsellModule"
+									:add-to-basket="addToBasket"
+								/>
+							</div>
+						</div>
+					</component>
+					<template v-if="!isNewUsersCheckoutVariant">
+						<div v-if="showKivaCardForm">
+							<hr class="tw-border-tertiary tw-my-3">
+							<div class="basket-container tw-mx-auto tw-my-0">
+								<kiva-card-redemption
+									:credits="redemption_credits"
+									:totals="totals"
+									@refreshtotals="refreshTotals"
+									@updating-totals="setUpdatingTotals"
+								/>
+							</div>
+						</div>
+						<hr class="tw-border-tertiary tw-my-3">
+
+						<div class="basket-container tw-mx-auto tw-my-0">
+							<checkout-holiday-promo
+								v-if="holidayModeEnabled"
+								@updating-totals="setUpdatingTotals"
+							/>
+
+							<order-totals
+								data-testid="order-totals-section"
 								:totals="totals"
+								:promo-fund="derivedPromoFund"
+								:open-lightbox="openMatchedLoansLightbox"
+								:is-kiva-credit-replacement-exp-enabled="isKivaCreditReplacementExpEnabled"
+								:apply-kiva-credit-to-donation="applyKivaCreditToDonation"
 								@refreshtotals="refreshTotals"
 								@updating-totals="setUpdatingTotals"
 							/>
-						</div>
-					</div>
-					<hr class="tw-border-tertiary tw-my-3">
 
-					<div class="basket-container tw-mx-auto tw-my-0">
-						<checkout-holiday-promo
-							v-if="holidayModeEnabled"
-							@updating-totals="setUpdatingTotals"
-						/>
+							<basket-verification
+								:is-kiva-credit-replacement-exp-enabled="isKivaCreditReplacementExpEnabled"
+							/>
 
-						<order-totals
-							data-testid="order-totals-section"
-							:totals="totals"
-							:promo-fund="derivedPromoFund"
-							:open-lightbox="openMatchedLoansLightbox"
-							:is-kiva-credit-replacement-exp-enabled="isKivaCreditReplacementExpEnabled"
-							:apply-kiva-credit-to-donation="applyKivaCreditToDonation"
-							@refreshtotals="refreshTotals"
-							@updating-totals="setUpdatingTotals"
-						/>
+							<div ref="checkoutActionsThreshold"></div>
 
-						<basket-verification
-							:is-kiva-credit-replacement-exp-enabled="isKivaCreditReplacementExpEnabled"
-						/>
-
-						<div ref="checkoutActionsThreshold"></div>
-
-						<div class="checkout-actions md:tw-text-right tw-my-6">
-							<div
-								v-if="totalsRefreshFailed"
-								data-testid="totals-refresh-failed"
-								class="tw-text-danger tw-text-small tw-mb-2"
-							>
-								We couldn't update your order total.
-								<kv-text-link
-									data-testid="totals-refresh-retry"
-									v-kv-track-event="['basket', 'click', 'totals-refresh-retry']"
-									@click.prevent="refreshTotals()"
+							<div class="checkout-actions md:tw-text-right tw-my-6">
+								<div
+									v-if="totalsRefreshFailed"
+									data-testid="totals-refresh-failed"
+									class="tw-text-danger tw-text-small tw-mb-2"
 								>
-									Try again
-								</kv-text-link>
-							</div>
-							<div v-if="isLoggedIn">
-								<form v-if="showKivaCreditButton" action="/checkout" method="GET">
-									<input type="hidden" name="js_loaded" value="false">
-									<kiva-credit-payment
+									We couldn't update your order total.
+									<kv-text-link
+										data-testid="totals-refresh-retry"
+										v-kv-track-event="['basket', 'click', 'totals-refresh-retry']"
+										@click.prevent="refreshTotals()"
+									>
+										Try again
+									</kv-text-link>
+								</div>
+								<div v-if="isLoggedIn">
+									<form v-if="showKivaCreditButton" action="/checkout" method="GET">
+										<input type="hidden" name="js_loaded" value="false">
+										<kiva-credit-payment
+											:updating-totals="paymentBlocked"
+											:basket-total="totals.itemTotal"
+											@refreshtotals="refreshTotals"
+											@updating-totals="setUpdatingTotals"
+											@complete-transaction="completeTransaction"
+											class="checkout-button tw-w-full md:tw-w-auto"
+											id="kiva-credit-payment-button"
+											data-testid="kiva-credit-payment-button"
+											:use-async-checkout="asyncCheckoutActive"
+										/>
+									</form>
+
+									<checkout-drop-in-payment-wrapper
 										:updating-totals="paymentBlocked"
-										:basket-total="totals.itemTotal"
+										v-if="!showKivaCreditButton && !pendingTipPreferenceReset"
+										:amount="creditNeeded"
+										:loans-in-basket="loanIdsInBasket.length"
+										:is-guest-checkout="checkingOutAsGuest"
 										@refreshtotals="refreshTotals"
 										@updating-totals="setUpdatingTotals"
 										@complete-transaction="completeTransaction"
-										class="checkout-button tw-w-full md:tw-w-auto"
-										id="kiva-credit-payment-button"
-										data-testid="kiva-credit-payment-button"
 										:use-async-checkout="asyncCheckoutActive"
+										@opt-in="($event) => userOptedIn = $event"
 									/>
-								</form>
+								</div>
 
-								<checkout-drop-in-payment-wrapper
-									:updating-totals="paymentBlocked"
-									v-if="!showKivaCreditButton && !pendingTipPreferenceReset"
-									:amount="creditNeeded"
-									:loans-in-basket="loanIdsInBasket.length"
-									:is-guest-checkout="checkingOutAsGuest"
-									@refreshtotals="refreshTotals"
-									@updating-totals="setUpdatingTotals"
-									@complete-transaction="completeTransaction"
-									:use-async-checkout="asyncCheckoutActive"
-									@opt-in="($event) => userOptedIn = $event"
-								/>
-							</div>
+								<div v-else-if="!isLoggedIn && showLoginContinueButton">
+									<!-- Guest checkout button shown when the uiexp.guest_checkout and
+										feature.guest_checkout are enabled to users in the test group
+										without a 'kvu' cookie which indicates if a user has logged
+										into Kiva on current browser -->
+									<kv-button
+										v-if="eligibleForGuestCheckout && !guestCheckoutCTAExpActive"
+										class="guest-checkout-button checkout-button
+											tw-w-full md:tw-w-auto md:tw-mr-2 tw-mb-2 md:tw-mb-0"
+										variant="secondary"
+										id="guest-checkout-button"
+										data-testid="guest-checkout-button"
+										v-kv-track-event="[
+											'basket',
+											'click-guest-checkout-cta',
+											'Checkout as guest'
+										]"
+										:state="continueButtonState"
+										@click="guestCheckout"
+									>
+										Continue as guest
+									</kv-button>
 
-							<div v-else-if="!isLoggedIn && showLoginContinueButton">
-								<!-- Guest checkout button shown when the uiexp.guest_checkout and
-									feature.guest_checkout are enabled to users in the test group
-									without a 'kvu' cookie which indicates if a user has logged
-									into Kiva on current browser -->
-								<kv-button
-									v-if="eligibleForGuestCheckout && !guestCheckoutCTAExpActive"
-									class="guest-checkout-button checkout-button
-										tw-w-full md:tw-w-auto md:tw-mr-2 tw-mb-2 md:tw-mb-0"
-									variant="secondary"
-									id="guest-checkout-button"
-									data-testid="guest-checkout-button"
-									v-kv-track-event="[
-										'basket',
-										'click-guest-checkout-cta',
-										'Checkout as guest'
-									]"
-									:state="continueButtonState"
-									@click="guestCheckout"
+									<kv-button
+										v-if="!guestCheckoutCTAExpActive"
+										class="checkout-button tw-w-full md:tw-w-auto"
+										id="login-to-continue-button"
+										data-testid="login-to-continue-button"
+										v-kv-track-event="['basket', 'click-register-cta', 'Continue']"
+										:href="'/ui-login?autoPage=true&force=true&doneUrl=/checkout'"
+										:state="continueButtonState"
+									>
+										Continue
+									</kv-button>
+
+									<kv-button
+										v-if="eligibleForGuestCheckout && guestCheckoutCTAExpActive"
+										class="checkout-button tw-w-full md:tw-w-auto"
+										variant="secondary"
+										id="create-account-continue-button"
+										data-testid="create-account-continue-button"
+										v-kv-track-event="['basket', 'click-register-cta', 'Create an account']"
+										:href="'/ui-login?loginHint=signUp&force=true&doneUrl=/checkout'"
+										:state="continueButtonState"
+									>
+										Create an account
+									</kv-button>
+
+									<kv-button
+										v-if="eligibleForGuestCheckout && guestCheckoutCTAExpActive"
+										class="checkout-button tw-w-full md:tw-w-auto"
+										id="guest-checkout-exp-button"
+										data-testid="guest-checkout-exp-button"
+										v-kv-track-event="[
+											'basket',
+											'click-guest-checkout-cta',
+											'Continue as guest'
+										]"
+										@click="guestCheckout"
+										:state="continueButtonState"
+									>
+										Continue as guest
+									</kv-button>
+								</div>
+								<div
+									v-if="!isLoggedIn
+										&& showLoginContinueButton
+										&& eligibleForGuestCheckout
+										&& guestCheckoutCTAExpActive"
+									class="tw-text-right"
 								>
-									Continue as guest
-								</kv-button>
-
-								<kv-button
-									v-if="!guestCheckoutCTAExpActive"
-									class="checkout-button tw-w-full md:tw-w-auto"
-									id="login-to-continue-button"
-									data-testid="login-to-continue-button"
-									v-kv-track-event="['basket', 'click-register-cta', 'Continue']"
-									:href="'/ui-login?autoPage=true&force=true&doneUrl=/checkout'"
-									:state="continueButtonState"
-								>
-									Continue
-								</kv-button>
-
-								<kv-button
-									v-if="eligibleForGuestCheckout && guestCheckoutCTAExpActive"
-									class="checkout-button tw-w-full md:tw-w-auto"
-									variant="secondary"
-									id="create-account-continue-button"
-									data-testid="create-account-continue-button"
-									v-kv-track-event="['basket', 'click-register-cta', 'Create an account']"
-									:href="'/ui-login?loginHint=signUp&force=true&doneUrl=/checkout'"
-									:state="continueButtonState"
-								>
-									Create an account
-								</kv-button>
-
-								<kv-button
-									v-if="eligibleForGuestCheckout && guestCheckoutCTAExpActive"
-									class="checkout-button tw-w-full md:tw-w-auto"
-									id="guest-checkout-exp-button"
-									data-testid="guest-checkout-exp-button"
-									v-kv-track-event="[
-										'basket',
-										'click-guest-checkout-cta',
-										'Continue as guest'
-									]"
-									@click="guestCheckout"
-									:state="continueButtonState"
-								>
-									Continue as guest
-								</kv-button>
-							</div>
-							<div
-								v-if="!isLoggedIn
-									&& showLoginContinueButton
-									&& eligibleForGuestCheckout
-									&& guestCheckoutCTAExpActive"
-								class="tw-text-right"
-							>
-								<span>Already have an account?</span>
-								<a
-									href="/ui-login?force=true&amp;doneUrl=%2Fcheckout"
-									v-kv-track-event="['basket', 'click-sign—in-cta', 'Sign in here']"
-									title="Sign in here"
-									data-testid="sign-in-button"
-								>Sign in here</a>
+									<span>Already have an account?</span>
+									<a
+										href="/ui-login?force=true&amp;doneUrl=%2Fcheckout"
+										v-kv-track-event="['basket', 'click-sign—in-cta', 'Sign in here']"
+										title="Sign in here"
+										data-testid="sign-in-button"
+									>Sign in here</a>
+								</div>
 							</div>
 						</div>
-					</div>
+					</template>
 
 					<kv-loading-overlay
 						v-if="updatingTotals"
@@ -372,6 +379,7 @@ import CheckoutDropInPaymentWrapper from '#src/components/Checkout/CheckoutDropI
 import EmptyBasketCarousel from '#src/components/Checkout/EmptyBasketCarousel';
 import VerifyRemovePromoCredit from '#src/components/Checkout/VerifyRemovePromoCredit';
 import UpsellModule from '#src/components/Checkout/UpsellModule';
+import NewUsersCheckoutLayout from '#src/components/Checkout/NewUsersCheckoutLayout';
 import updateLoanReservation from '#src/graphql/mutation/updateLoanReservation.graphql';
 import * as Sentry from '@sentry/vue';
 import _forEach from 'lodash/forEach';
@@ -394,6 +402,12 @@ import { fetchPostCheckoutAchievements } from '#src/util/myKivaUtils';
 import postCheckoutAchievementsQuery from '#src/graphql/query/postCheckoutAchievements.graphql';
 import getCheckoutAlmostFundedRecommendationQuery from '#src/graphql/query/checkout/getCheckoutAlmostFundedRecommendation.graphql'; // eslint-disable-line max-len
 import { initializeExperiment } from '#src/util/experiment/experimentUtils';
+import {
+	NEW_USERS_CHECKOUT_EXP_KEY,
+	NEW_USERS_CHECKOUT_EXP_EVENT_ACTION,
+	NEW_USERS_CHECKOUT_EXP_INJECT_KEY,
+	isNewUsersCheckoutEligible,
+} from '#src/util/newUsersCheckoutExp';
 import { mdiGiftOutline } from '@mdi/js';
 import {
 	clearPromoCreditBannerCookie,
@@ -424,6 +438,7 @@ const PREFETCH_EXPERIMENT_IDS = [
 	KIVA_CREDIT_REPLACEMENT_EXP_KEY,
 	CUSTOM_TIP_DEFAULT_EXP_KEY,
 	CHECKOUT_TIP_COPY_EXP_KEY,
+	NEW_USERS_CHECKOUT_EXP_KEY,
 	BANDIT_UPSELL_EXP_KEY,
 ];
 
@@ -465,6 +480,7 @@ export default {
 	},
 	components: {
 		WwwPage,
+		NewUsersCheckoutLayout,
 		KivaCreditPayment,
 		KvButton,
 		KvTextLink,
@@ -495,6 +511,7 @@ export default {
 			tipFromBalanceVersion: computed(() => this.tipFromBalanceVersion),
 			tipToggleBasketState: computed(() => this.tipToggleBasketState),
 			tipFromBalanceEligible: computed(() => this.showTipFromBalanceVariant),
+			[NEW_USERS_CHECKOUT_EXP_INJECT_KEY]: computed(() => this.isNewUsersCheckoutVariant),
 			compactItemTitles: true,
 		};
 	},
@@ -556,10 +573,13 @@ export default {
 			mdiGiftOutline,
 			banditUpsellVersion: undefined,
 			banditUpsellExposureTracked: false,
+			newUsersCheckoutExposureTracked: false,
 			isKivaCreditReplacementExpEnabled: false,
 			enableAdminRewardTipFlag: false,
 			stopHidingTip: false,
 			customTipDefaultVersion: null,
+			newUsersCheckoutVersion: null,
+			newUsersCheckoutEligible: false,
 			tipFromBalanceVersion: null,
 			applyKivaCreditToDonation: null,
 			basketId: null,
@@ -623,6 +643,7 @@ export default {
 			this.lifetimeDeposits = numeral(_get(data, 'my.lendingStats.totalAmountDeposited') ?? 0).value();
 			this.hasEverLoggedIn = _get(data, 'hasEverLoggedIn', false);
 			this.lenderTotalLoans = data?.my?.loans?.totalCount ?? 0;
+			this.newUsersCheckoutEligible = isNewUsersCheckoutEligible(data);
 			// basket data
 			this.totals = _get(data, 'shop.basket.totals') || {};
 			this.loans = _filter(_get(data, 'shop.basket.items.values'), { __typename: 'LoanReservation' });
@@ -769,6 +790,7 @@ export default {
 		);
 
 		this.initializeCustomTipDefaultExperiment();
+		this.initializeNewUsersCheckoutExperiment();
 	},
 	watch: {
 		applyKivaCreditToDonation: 'resetTipPreferenceOutsideVariant',
@@ -783,6 +805,12 @@ export default {
 		},
 		isUpsellShown(shown) {
 			if (shown) this.trackBanditUpsellExposure();
+		},
+		// Fire once per page load, when both eligibility and version are known
+		newUsersCheckoutExposureVersion(version) {
+			if (!version || this.newUsersCheckoutExposureTracked) return;
+			this.newUsersCheckoutExposureTracked = true;
+			this.$kvTrackEvent('basket', NEW_USERS_CHECKOUT_EXP_EVENT_ACTION, version);
 		},
 	},
 	async mounted() {
@@ -819,6 +847,16 @@ export default {
 		this.getPromoInformationFromBasket();
 	},
 	computed: {
+		isNewUsersCheckoutVariant() {
+			return this.newUsersCheckoutEligible && this.newUsersCheckoutVersion === 'b';
+		},
+		newUsersCheckoutExposureVersion() {
+			const version = this.newUsersCheckoutVersion;
+			if (!this.newUsersCheckoutEligible || this.emptyBasket || (version !== 'a' && version !== 'b')) {
+				return null;
+			}
+			return version;
+		},
 		isUpsellUnder100() {
 			const loanAmount = this.upsellLoan?.loanAmount ?? 0;
 			const fundedAmount = this.upsellLoan?.loanFundraisingInfo?.fundedAmount ?? 0;
@@ -1564,6 +1602,18 @@ export default {
 					this.setUpdatingTotals(false);
 					logReadQueryError(error, 'CheckoutPage ensureTipDonationExists');
 				});
+		},
+		initializeNewUsersCheckoutExperiment() {
+			// Assignment only; exposure is tracked for eligible visitors
+			initializeExperiment(
+				this.cookieStore,
+				this.apollo,
+				this.$route,
+				NEW_USERS_CHECKOUT_EXP_KEY,
+				version => {
+					this.newUsersCheckoutVersion = version ?? null;
+				},
+			);
 		},
 		initializeCustomTipDefaultExperiment() {
 			// Assignment only; exposure is tracked separately when the tip modal is viewed

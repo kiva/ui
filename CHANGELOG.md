@@ -1,3 +1,83 @@
+## [3.106.0](https://github.com/kiva/ui/compare/v3.105.0...v3.106.0) (2026-12-17)
+
+### 🎉 New Features
+
+* [CIT-5833] link the impact activity breakdown to the new search ([629bdfe](https://github.com/kiva/ui/commit/629bdfe4f5d259a8f3ce410132900bfe3619f04e))
+* [CP-3536] stop asking guests for a name when they start claiming their account ([5b50e7a](https://github.com/kiva/ui/commit/5b50e7ad06fc32642bc0a6de8a0107ccb06e0922))
+* [MP-3634] - almost funded card reordering ([#7475](https://github.com/kiva/ui/issues/7475)) ([c08fc1f](https://github.com/kiva/ui/commit/c08fc1f26c101929cd8cf816f98468790df4825a))
+* [MP-3643] add a live-loan link that splits ad visitors between … ([#7479](https://github.com/kiva/ui/issues/7479)) ([4a1912f](https://github.com/kiva/ui/commit/4a1912f3435f8bc29f5a081e51ab1bf6cbb88630))
+* [MP-3650] add a live-loan link that splits ad visitors between … ([#7470](https://github.com/kiva/ui/issues/7470)) ([da9658d](https://github.com/kiva/ui/commit/da9658d3a559b7fd4180d53d3d1f81b726a94cb4))
+* [MP-3672] set up the new users checkout experiment flag ([#7476](https://github.com/kiva/ui/issues/7476)) ([0f18d20](https://github.com/kiva/ui/commit/0f18d20b3988e7251fe3625668a2573287e0bb54))
+* [MP-3673] build the new users checkout variant layout ([#7484](https://github.com/kiva/ui/issues/7484)) ([d08c633](https://github.com/kiva/ui/commit/d08c633590db300f028d6466fd96de900a176801))
+
+### 🐛 Bugfixes
+
+* [MP-3659] - fix goal recommend footer ([#7478](https://github.com/kiva/ui/issues/7478)) ([7616738](https://github.com/kiva/ui/commit/7616738cd2da5c26695ecca3c80dc1f04079227a))
+* mp-3660 remove the box around the goal recap close button ([#7477](https://github.com/kiva/ui/issues/7477)) ([f79d14c](https://github.com/kiva/ui/commit/f79d14c24955e891d8914ba82e4b5d6f1441b701))
+
+### 🧹 Chores
+
+* **release:** 3.106.0-rc.1 [skip ci] ([c0feff8](https://github.com/kiva/ui/commit/c0feff81a1fda548cd758074dafd4f38f611aa59)), closes [#7475](https://github.com/kiva/ui/issues/7475) [#7479](https://github.com/kiva/ui/issues/7479) [#7470](https://github.com/kiva/ui/issues/7470) [#7476](https://github.com/kiva/ui/issues/7476) [#7484](https://github.com/kiva/ui/issues/7484) [#7478](https://github.com/kiva/ui/issues/7478) [#7477](https://github.com/kiva/ui/issues/7477)
+
+## [3.106.0-rc.1](https://github.com/kiva/ui/compare/v3.105.0...v3.106.0-rc.1) (2026-12-17)
+
+### 🎉 New Features
+
+* [CIT-5833] link the impact activity breakdown to the new search ([629bdfe](https://github.com/kiva/ui/commit/629bdfe4f5d259a8f3ce410132900bfe3619f04e))
+* [CP-3536] stop asking guests for a name when they start claiming their account ([5b50e7a](https://github.com/kiva/ui/commit/5b50e7ad06fc32642bc0a6de8a0107ccb06e0922))
+* [MP-3634] - almost funded card reordering ([#7475](https://github.com/kiva/ui/issues/7475)) ([c08fc1f](https://github.com/kiva/ui/commit/c08fc1f26c101929cd8cf816f98468790df4825a))
+* [MP-3643] add a live-loan link that splits ad visitors between … ([#7479](https://github.com/kiva/ui/issues/7479)) ([4a1912f](https://github.com/kiva/ui/commit/4a1912f3435f8bc29f5a081e51ab1bf6cbb88630))
+* [MP-3650] add a live-loan link that splits ad visitors between … ([#7470](https://github.com/kiva/ui/issues/7470)) ([da9658d](https://github.com/kiva/ui/commit/da9658d3a559b7fd4180d53d3d1f81b726a94cb4))
+* [MP-3672] set up the new users checkout experiment flag ([#7476](https://github.com/kiva/ui/issues/7476)) ([0f18d20](https://github.com/kiva/ui/commit/0f18d20b3988e7251fe3625668a2573287e0bb54))
+* [MP-3673] build the new users checkout variant layout ([#7484](https://github.com/kiva/ui/issues/7484)) ([d08c633](https://github.com/kiva/ui/commit/d08c633590db300f028d6466fd96de900a176801))
+
+### 🐛 Bugfixes
+
+* [MP-3659] - fix goal recommend footer ([#7478](https://github.com/kiva/ui/issues/7478)) ([7616738](https://github.com/kiva/ui/commit/7616738cd2da5c26695ecca3c80dc1f04079227a))
+* mp-3660 remove the box around the goal recap close button ([#7477](https://github.com/kiva/ui/issues/7477)) ([f79d14c](https://github.com/kiva/ui/commit/f79d14c24955e891d8914ba82e4b5d6f1441b701))
+
+## [3.105.0](https://github.com/kiva/ui/compare/v3.104.0...v3.105.0) (2026-12-17)
+
+### 🎉 New Features
+
+* (MP-3611) show the progress ring icon on the goal in progress thank you card ([#7453](https://github.com/kiva/ui/issues/7453)) ([c15c962](https://github.com/kiva/ui/commit/c15c962ee6e06eaf91e1a7623bdf983a5fc33448))
+* [MP-3335] - goals 2027 icon updates and CTA copy ([#7445](https://github.com/kiva/ui/issues/7445)) ([f138208](https://github.com/kiva/ui/commit/f13820886ebc75297dbf987cd2ec618698ccf4a7))
+* [MP-3335] - new product changes for goal card ([#7461](https://github.com/kiva/ui/issues/7461)) ([455d1ca](https://github.com/kiva/ui/commit/455d1caf01d434b3ceda9eb9cccea80944f81f06))
+* [MP-3609] - goals layout updates ([#7452](https://github.com/kiva/ui/issues/7452)) ([73db0d9](https://github.com/kiva/ui/commit/73db0d97cfb4db276942561577201157083114f1))
+* [MP-3624] show the parents link in the header lend menu and track its views ([#7466](https://github.com/kiva/ui/issues/7466)) ([06e3a7e](https://github.com/kiva/ui/commit/06e3a7ec1fd1a7aaec2f10cc1fdb95a4444c4f6e))
+* [MP-3625] show the parents next step on MyKiva ([#7467](https://github.com/kiva/ui/issues/7467)) ([135b2b0](https://github.com/kiva/ui/commit/135b2b0ac9366fb96a7ef347ecb5e8bdf5ab67f3))
+* [MP-3640] set up the parents entrypoint experiment in the header and MyKiva ([#7462](https://github.com/kiva/ui/issues/7462)) ([fa01e59](https://github.com/kiva/ui/commit/fa01e59a735feb1fadb3656a381a1e93c718c333))
+* add more space below the my loans content ([8e02f16](https://github.com/kiva/ui/commit/8e02f165c7dcd5328cae0dc6f705d5c9f83683ba))
+* draw up to 14 slices in impact breakdown charts ([fe9a9f5](https://github.com/kiva/ui/commit/fe9a9f5642d01d93af07de648ae4fb43ff8e2dfd))
+* draw up to 30 thinner, faster slices in activity and partner charts ([f7ca5a2](https://github.com/kiva/ui/commit/f7ca5a266abfb3c1c8d3f2273f858b72470ca7a7))
+* mp-3488 block payment until totals current ([#7438](https://github.com/kiva/ui/issues/7438)) ([e188798](https://github.com/kiva/ui/commit/e1887982ae0845ed8cc0da0e1852be6cb0106187))
+* open and remember the my loans tab with ?tab= ([c02d3d6](https://github.com/kiva/ui/commit/c02d3d6e92da0d54166ffc70927d045cf6b4af58))
+* refine the my loans tab spacing and mobile cards ([ff6e30d](https://github.com/kiva/ui/commit/ff6e30d9bdc3fc47925dcb688c15c62a0ab42a2a))
+* show a placeholder under the my loans tabs until the page loads ([89e98c0](https://github.com/kiva/ui/commit/89e98c03006600d6473f61bc0b0403a27f31e9b4))
+* split the my loans page into stats and list tabs ([8981e93](https://github.com/kiva/ui/commit/8981e93658f719e2938f0a2f4eb63ed571c065a2))
+
+### 🐛 Bugfixes
+
+* [CIT-5926] add request duration buckets between 1.5s and 10s ([40dcaf4](https://github.com/kiva/ui/commit/40dcaf45504b716ed1d0256f6ee9e76d344d9c09))
+* [MP-3337] reword the goal renewal toast to 'keep growing your impact' ([#7458](https://github.com/kiva/ui/issues/7458)) ([ee49060](https://github.com/kiva/ui/commit/ee49060cef621ea96db010c0d74845c3fc6632eb))
+* [MP-3606] show the category loan question when the goal category is changed ([#7454](https://github.com/kiva/ui/issues/7454)) ([44819ff](https://github.com/kiva/ui/commit/44819ffbdd4285bf0661604f985b1e3972ae274a))
+* [MP-3631] let the X close the goal setting modal on desktop ([#7460](https://github.com/kiva/ui/issues/7460)) ([d59cb88](https://github.com/kiva/ui/commit/d59cb88152bed494495a16440590ef19e699daa6))
+* [MP-3640] leave parents entrypoint exposure tracking to the header ([#7463](https://github.com/kiva/ui/issues/7463)) ([381b27c](https://github.com/kiva/ui/commit/381b27c1f7cacc321b8570f1fa2a118891277bdc))
+* [MP-3644] prefetch the goal recap so the email link opens it sooner ([#7464](https://github.com/kiva/ui/issues/7464)) ([396a4f3](https://github.com/kiva/ui/commit/396a4f3e6892db7575537343819e80e5aa493384))
+* [MP-3649] show the goal recap without waiting for preferences an… ([#7465](https://github.com/kiva/ui/issues/7465)) ([b0b719c](https://github.com/kiva/ui/commit/b0b719c8b0e051dee89591882b78d80f841168ba))
+* [MP-3654] remove the white box behind the goal recap sectors legend ([#7472](https://github.com/kiva/ui/issues/7472)) ([5367fae](https://github.com/kiva/ui/commit/5367fae3685b48b0bff0bbb42f46609ce0738577))
+* mp-3334 match the upsell banner left padding and close icon color to the design ([#7459](https://github.com/kiva/ui/issues/7459)) ([5d95ef2](https://github.com/kiva/ui/commit/5d95ef2d6c4b3e138e2e200e08549a6799505894))
+* **MP-3628:** update footer copy to remove office locations ([#7471](https://github.com/kiva/ui/issues/7471)) ([c7cd6b2](https://github.com/kiva/ui/commit/c7cd6b256f266535f3553651a2c739e75ffdc9fd))
+
+### 🪚 Refactors
+
+* **MP-3652:** remove dead header code ([#7468](https://github.com/kiva/ui/issues/7468)) ([4088185](https://github.com/kiva/ui/commit/40881855232d1cfa1298e0aa924e0cfcc4272166))
+
+### 🧹 Chores
+
+* **release:** 3.105.0-rc.1 [skip ci] ([5f0edd1](https://github.com/kiva/ui/commit/5f0edd16152a1e6e595daba7869ceac026141a02)), closes [#7453](https://github.com/kiva/ui/issues/7453) [#7445](https://github.com/kiva/ui/issues/7445) [#7461](https://github.com/kiva/ui/issues/7461) [#7452](https://github.com/kiva/ui/issues/7452) [#7466](https://github.com/kiva/ui/issues/7466) [#7467](https://github.com/kiva/ui/issues/7467) [#7462](https://github.com/kiva/ui/issues/7462) [#7438](https://github.com/kiva/ui/issues/7438) [#7458](https://github.com/kiva/ui/issues/7458) [#7454](https://github.com/kiva/ui/issues/7454) [#7460](https://github.com/kiva/ui/issues/7460) [#7463](https://github.com/kiva/ui/issues/7463) [#7464](https://github.com/kiva/ui/issues/7464) [#7465](https://github.com/kiva/ui/issues/7465) [#7459](https://github.com/kiva/ui/issues/7459)
+* **release:** 3.105.0-rc.2 [skip ci] ([da7b53a](https://github.com/kiva/ui/commit/da7b53adf12314c922dac70a1854806cb2baaed4)), closes [#7472](https://github.com/kiva/ui/issues/7472) [#7471](https://github.com/kiva/ui/issues/7471) [#7468](https://github.com/kiva/ui/issues/7468)
+
 ## [3.105.0-rc.2](https://github.com/kiva/ui/compare/v3.105.0-rc.1...v3.105.0-rc.2) (2026-12-15)
 
 ### 🐛 Bugfixes
