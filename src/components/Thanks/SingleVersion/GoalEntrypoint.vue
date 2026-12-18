@@ -235,5 +235,9 @@ const handleAddToBasket = () => {
 	.recommended-goal-card-header {
 		@apply !tw-rounded-b-none;
 	}
+
+	.recommended-loan-footer {
+		@apply tw-px-2.5 md:tw-px-0;
+	}
 }
 </style>
