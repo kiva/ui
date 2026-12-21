@@ -2,7 +2,7 @@
 	<div class="tw-flex tw-flex-col tw-items-center tw-gap-1">
 		<kv-button
 			class="goal-footer-button"
-			:class="{'tw-pb-3': expressCheckoutEnabled}"
+			:class="{'tw-pb-3': expressCheckoutEnabled || hideSecondaryCta}"
 			:to="primaryTo"
 			:variant="primaryButtonVariant"
 			:state="primaryButtonState"
@@ -16,7 +16,7 @@
 			/>
 		</kv-button>
 		<kv-button
-			v-if="!expressCheckoutEnabled"
+			v-if="!expressCheckoutEnabled && !hideSecondaryCta"
 			class="goal-footer-button md:tw-pb-1"
 			variant="ghost"
 			:state="isAdding ? 'disabled' : ''"
@@ -65,6 +65,13 @@ const props = defineProps({
 	 * page is about to redirect to /basket (basket already has other items).
 	 */
 	showRedirectingLoading: {
+		type: Boolean,
+		default: false,
+	},
+	/**
+	 * When true, the “Explore more options” button is not shown.
+	 */
+	hideSecondaryCta: {
 		type: Boolean,
 		default: false,
 	},

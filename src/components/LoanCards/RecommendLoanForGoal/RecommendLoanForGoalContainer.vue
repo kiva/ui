@@ -22,6 +22,7 @@
 			:is-in-basket="isInBasket"
 			:express-checkout-enabled="expressCheckoutEnabled"
 			:show-redirecting-loading="showRedirectingLoading"
+			:hide-secondary-cta="hideSecondaryCta"
 			@primary-cta-click="$emit('primary-cta-click', $event)"
 			@checkout-click="$emit('checkout-click', $event)"
 			@secondary-cta-click="$emit('secondary-cta-click', $event)"
@@ -91,6 +92,13 @@ const props = defineProps({
 	 * When we're redirecting to /basket instead of opening the express checkout modal.
 	 */
 	isRedirecting: {
+		type: Boolean,
+		default: false,
+	},
+	/**
+	 * When true, the footer does not show the “Explore more options” button.
+	 */
+	hideSecondaryCta: {
 		type: Boolean,
 		default: false,
 	},
