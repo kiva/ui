@@ -191,8 +191,8 @@ export default {
 								numeral(updatedPrice).value(),
 								numeral(updatedPrice).value()
 							);
+							// The refresh ends the updating state once the new totals are in
 							this.$emit('refreshtotals');
-							this.$emit('updating-totals', false);
 							this.cachedSelection = this.selectedOption;
 						}
 					}).catch(error => {
@@ -228,7 +228,6 @@ export default {
 								numeral(updatedPrice).value()
 							);
 							this.$emit('refreshtotals');
-							this.$emit('updating-totals', false);
 							this.cachedSelection = this.selectedOption;
 						}
 					}).catch(error => {

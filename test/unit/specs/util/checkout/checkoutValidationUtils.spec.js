@@ -1,4 +1,5 @@
 import {
+	confirmBasketTotal,
 	formatPreCheckoutValidationErrors,
 	validatePreCheckoutBasket,
 } from '#src/util/checkout/checkoutValidationUtils';
@@ -58,6 +59,47 @@ describe('checkoutValidationUtils.js', () => {
 			};
 
 			await expect(validatePreCheckoutBasket({ apollo })).rejects.toThrow('network down');
+		});
+	});
+
+	describe('confirmBasketTotal', () => {
+		const queryReturning = totals => vi.fn().mockResolvedValue({ data: { shop: { basket: { totals } } } });
+		const confirm = (apollo, renderedTotal) => confirmBasketTotal({
+			apollo,
+			query: 'totalsQuery',
+			variables: { basketId: 'basket-123' },
+			renderedTotal,
+		});
+
+		it('returns true when the server total matches the rendered one', async () => {
+			const apollo = { query: queryReturning({ itemTotal: '28.75' }) };
+
+			await expect(confirm(apollo, 28.75)).resolves.toBe(true);
+			expect(apollo.query).toHaveBeenCalledWith({
+				query: 'totalsQuery',
+				variables: { basketId: 'basket-123' },
+				fetchPolicy: 'network-only',
+			});
+		});
+
+		it('returns the total changed message when the server total differs', async () => {
+			const apollo = { query: queryReturning({ itemTotal: '57.50' }) };
+
+			await expect(confirm(apollo, '28.75'))
+				.resolves.toBe('Your order total changed. Please review it and try again.');
+		});
+
+		it('returns the could not confirm message when the response has no totals', async () => {
+			const apollo = { query: queryReturning(null) };
+
+			await expect(confirm(apollo, '28.75'))
+				.resolves.toBe('We couldn\'t confirm your order total. Please try again.');
+		});
+
+		it('propagates query errors', async () => {
+			const apollo = { query: vi.fn().mockRejectedValue(new Error('network down')) };
+
+			await expect(confirm(apollo, '28.75')).rejects.toThrow('network down');
 		});
 	});
 

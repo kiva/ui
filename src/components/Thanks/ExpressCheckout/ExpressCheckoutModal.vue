@@ -92,6 +92,7 @@ import { KvButton, KvLightbox, KvLoadingPlaceholder } from '@kiva/kv-components'
 import ExpressCheckoutTotals from '#src/components/Thanks/ExpressCheckout/ExpressCheckoutTotals';
 import useTipMessage from '#src/composables/useTipMessage';
 import {
+	confirmBasketTotal,
 	formatPreCheckoutValidationErrors,
 	validatePreCheckoutBasket,
 } from '#src/util/checkout/checkoutValidationUtils';
@@ -121,6 +122,7 @@ const dropInName = 'express-checkout';
 const lightboxOpen = ref(false);
 const ready = ref(false);
 const paying = ref(false);
+const itemTotal = ref('0.00');
 const totalDue = ref('0.00');
 const transactionsEnabled = ref(false);
 // A credit or promotion change is in flight in the totals; payment waits for the new figure
@@ -149,6 +151,7 @@ const subscribeTotals = () => {
 	totalsSubscription?.unsubscribe();
 	totalsSubscription = watchBasketTotals(apollo).subscribe({
 		next: ({ data }) => {
+			itemTotal.value = data?.shop?.basket?.totals?.itemTotal || '0.00';
 			totalDue.value = data?.shop?.basket?.totals?.creditAmountNeeded || '0.00';
 		},
 		error: e => {
@@ -240,6 +243,19 @@ const onSubmit = async () => {
 			paying.value = false;
 			closeLightbox();
 			router.push('/basket');
+			return;
+		}
+
+		// The pay call charges whatever the server holds, so a basket changed elsewhere must stop here
+		const totalStatus = await confirmBasketTotal({
+			apollo,
+			query: basketTotalsQuery,
+			variables: { basketId: getBasketID() },
+			renderedTotal: itemTotal.value,
+		});
+		if (totalStatus !== true) {
+			paying.value = false;
+			$showTipMsg(totalStatus, 'error');
 			return;
 		}
 

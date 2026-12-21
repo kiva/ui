@@ -1,5 +1,4 @@
 import _get from 'lodash/get';
-import numeral from 'numeral';
 import * as Sentry from '@sentry/vue';
 import shopBasketUpdate from '#src/graphql/query/checkout/shopBasketUpdate.graphql';
 import shopValidateGuestBasket from '#src/graphql/mutation/shopValidateGuestPreCheckout.graphql';
@@ -9,7 +8,11 @@ import shopCheckoutAsync from '#src/graphql/mutation/shopCheckoutAsync.graphql';
 import showVerificationLightbox from '#src/graphql/mutation/checkout/showVerificationLightbox.graphql';
 import logFormatter from '#src/util/logFormatter';
 import checkInjections from '#src/util/injectionCheck';
-import { validatePreCheckoutBasket } from '#src/util/checkout/checkoutValidationUtils';
+import {
+	BASKET_TOTAL_UNCONFIRMED_MESSAGE,
+	confirmBasketTotal,
+	validatePreCheckoutBasket,
+} from '#src/util/checkout/checkoutValidationUtils';
 import { CHECKOUT_IN_PROGRESS_MESSAGE, isCheckoutInProgress } from '#src/util/basketUtils';
 
 const injections = ['apollo', 'cookieStore'];
@@ -45,28 +48,17 @@ export default {
 		confirmBasketTotal(renderedTotal) {
 			checkInjections(this, injections);
 
-			// Formatted before the refetch: its cache write can update the caller's prop
-			const expectedTotal = numeral(renderedTotal).format('0.00');
-			return this.apollo.query({
-				query: shopBasketUpdate,
-				fetchPolicy: 'network-only',
-			})
-				.then(({ data }) => data?.shop?.basket?.totals?.itemTotal ?? null)
+			return confirmBasketTotal({ apollo: this.apollo, query: shopBasketUpdate, renderedTotal })
 				.catch(errorResponse => {
 					logFormatter(errorResponse, 'error');
 					Sentry.captureException(errorResponse);
-					return null;
+					return BASKET_TOTAL_UNCONFIRMED_MESSAGE;
 				})
-				.then(currentTotal => {
-					if (currentTotal !== null && numeral(currentTotal).format('0.00') === expectedTotal) {
+				.then(totalStatus => {
+					if (totalStatus === true) {
 						return true;
 					}
-					this.$showTipMsg(
-						currentTotal === null
-							? 'We couldn\'t confirm your order total. Please try again.'
-							: 'Your order total changed. Please review it and try again.',
-						'error'
-					);
+					this.$showTipMsg(totalStatus, 'error');
 					return false;
 				});
 		},
