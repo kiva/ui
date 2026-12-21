@@ -1,136 +1,146 @@
 <template>
-	<div v-show="loanVisible" class="basket-item-wrapper tw-flex tw-flex-col md:tw-flex-row tw-pb-5">
-		<div class="tw-hidden md:tw-block tw-flex-none md:tw-mr-3 lg:tw-mr-4.5">
+	<div
+		v-show="loanVisible"
+		class="basket-item-wrapper tw-flex"
+		:class="isNewUsersCheckoutVariant ? 'tw-pt-1 tw-pb-2 lg:tw-py-2' : 'tw-flex-col md:tw-flex-row tw-pb-5'"
+	>
+		<div
+			class="tw-flex-none"
+			:class="isNewUsersCheckoutVariant ? 'tw-mr-2 lg:tw-mr-3' : 'tw-hidden md:tw-block md:tw-mr-3 lg:tw-mr-4.5'"
+		>
 			<checkout-item-img
 				data-testid="basket-loan-image"
+				:small="isNewUsersCheckoutVariant"
 				:disable-link="disableRedirects"
 				:loan-id="loan.id"
 				:name="loan.loan.name"
 				:image-url="loan.loan.image.url"
 			/>
 		</div>
-		<div class="tw-flex-auto borrower-info-wrapper">
-			<div class="borrower-info" data-testid="basket-loan-info">
-				<div class="tw-flex tw-mb-1">
-					<h2
-						class="tw-flex-grow"
-						:class="{ 'tw-text-h4 tw-text-primary': compactItemTitles }"
-						data-testid="basket-loan-name"
+		<!-- Variant: stacks the amount under the name below lg. Control: tw-contents, so no box -->
+		<div
+			:class="isNewUsersCheckoutVariant
+				? 'tw-flex tw-flex-col lg:tw-flex-row tw-flex-1 tw-min-w-0'
+				: 'tw-contents'"
+		>
+			<div class="tw-flex-auto borrower-info-wrapper">
+				<div class="borrower-info" data-testid="basket-loan-info">
+					<div class="tw-flex tw-mb-1">
+						<h2
+							class="tw-flex-grow"
+							:class="{ 'tw-text-h4 tw-text-primary': compactItemTitles }"
+							data-testid="basket-loan-name"
+						>
+							{{ loan.loan.name }} in {{ loan.loan.geocode.country.name }}
+						</h2>
+						<remove-basket-item
+							v-if="!isNewUsersCheckoutVariant"
+							class="md:tw-hidden tw-flex-none tw-ml-1 tw-mt-0.5 tw-h-1.5"
+							:loan-id="loan.id"
+							type="loan"
+							@refreshtotals="onLoanUpdate($event)"
+							@updating-totals="$emit('updating-totals', $event)"
+						/>
+					</div>
+					<KvCartPill
+						v-if="showPill && !loadingGoalData && !isNewUsersCheckoutVariant"
+						show-bg
+						:custom-message="pillMessage"
+						style="height: 32px;"
 					>
-						{{ loan.loan.name }} in {{ loan.loan.geocode.country.name }}
-					</h2>
-					<remove-basket-item
-						class="md:tw-hidden tw-flex-none tw-ml-1 tw-mt-0.5 tw-h-1.5"
+						<template #icon>
+							<EquityBadge
+								v-if="isFirstLoan && !pillMessage.length"
+								class="tw-h-3 tw-w-4 tw--mx-0.5"
+							/>
+							<IconChoice v-else />
+						</template>
+					</KvCartPill>
+					<loan-matcher
+						class="tw-my-1"
+						data-testid="basket-loan-matching-text"
+						v-if="loan.loan.matchingText
+							|| (enableMultiMatching && loan.loan.simultaneousMatching?.length > 0)"
+						:matching-text="loan.loan.matchingText"
+						:simultaneous-matching="loan.loan.simultaneousMatching || []"
+						:enable-multi-matching="enableMultiMatching"
+					/>
+					<loan-reservation
+						class="tw-mb-1"
+						data-testid="basket-loan-reservation-text"
+						:is-expiring-soon="loan.loan.loanFundraisingInfo.isExpiringSoon"
+						:is-funded="loan.isFunded"
+						:expiry-time="loan.expiryTime"
+					/>
+					<team-attribution
+						class="tw-mb-1 tw-mt-0.5"
+						v-if="combinedTeams.length"
+						:teams="combinedTeams"
 						:loan-id="loan.id"
-						type="loan"
-						@refreshtotals="onLoanUpdate($event)"
-						@updating-totals="$emit('updating-totals', $event)"
+						:team-id="loanTeamAttributionId"
+					/>
+					<loan-promo-credits
+						:applied-promo-credits="appliedPromoCredits"
 					/>
 				</div>
-				<KvCartPill
-					v-if="showPill && !loadingGoalData"
-					show-bg
-					:custom-message="pillMessage"
-					style="height: 32px;"
-				>
-					<template #icon>
-						<EquityBadge
-							v-if="isFirstLoan && !pillMessage.length"
-							class="tw-h-3 tw-w-4 tw--mx-0.5"
-						/>
-						<IconChoice v-else />
-					</template>
-				</KvCartPill>
-				<loan-matcher
-					class="tw-my-1"
-					data-testid="basket-loan-matching-text"
-					v-if="loan.loan.matchingText
-						|| (enableMultiMatching && loan.loan.simultaneousMatching?.length > 0)"
-					:matching-text="loan.loan.matchingText"
-					:simultaneous-matching="loan.loan.simultaneousMatching || []"
-					:enable-multi-matching="enableMultiMatching"
-				/>
-				<loan-reservation
-					class="tw-mb-1"
-					data-testid="basket-loan-reservation-text"
-					:is-expiring-soon="loan.loan.loanFundraisingInfo.isExpiringSoon"
-					:is-funded="loan.isFunded"
-					:expiry-time="loan.expiryTime"
-				/>
-				<team-attribution
-					class="tw-mb-1 tw-mt-0.5"
-					v-if="combinedTeams.length"
-					:teams="combinedTeams"
-					:loan-id="loan.id"
-					:team-id="loanTeamAttributionId"
-				/>
-				<loan-promo-credits
-					:applied-promo-credits="appliedPromoCredits"
-				/>
 			</div>
-		</div>
-		<div
-			v-if="leftoverCreditAllocationLoanId === String(loan.id) && isCorporateCampaign"
-			class="tw-w-full
-					md:tw-w-auto
-					md:tw-ml-3
-					lg:tw-ml-6
-					tw-mt-1.5
-					md:tw-mt-0"
-		>
 			<div
-				class="
-					tw-bg-brand-50
-					tw-rounded
-					tw-p-2
-			"
+				v-if="leftoverCreditAllocationLoanId === String(loan.id) && isCorporateCampaign"
+				class="tw-w-full"
+				:class="isNewUsersCheckoutVariant
+					? 'lg:tw-w-auto lg:tw-ml-3 tw-mt-2 lg:tw-mt-0'
+					: 'md:tw-w-auto md:tw-ml-3 lg:tw-ml-6 tw-mt-1.5 md:tw-mt-0'"
 			>
-				<span
-					class="tw-text-action
-							tw-block"
+				<div
+					class="
+						tw-bg-brand-50
+						tw-rounded
+						tw-p-2
+				"
 				>
-					The remaining ${{ loan.price }} will be lent to this borrower.
-				</span>
-				<span
-					class="tw-text-primary
-							tw-block"
-				>
-					<u
-						class="tw-cursor-pointer"
-						@click="$emit('jump-to-loans')"
+					<span
+						class="tw-text-action
+								tw-block"
 					>
-						Choose another borrower
-					</u>
-				</span>
+						The remaining ${{ loan.price }} will be lent to this borrower.
+					</span>
+					<span
+						class="tw-text-primary
+								tw-block"
+					>
+						<u
+							class="tw-cursor-pointer"
+							@click="$emit('jump-to-loans')"
+						>
+							Choose another borrower
+						</u>
+					</span>
+				</div>
 			</div>
-		</div>
-		<div
-			v-else
-			class="
-				tw-flex-none
-				tw-w-full
-				md:tw-w-auto
-				md:tw-ml-3
-				lg:tw-ml-4.5
-				tw-mt-1.5
-				md:tw-mt-0
-				loan-res-price-wrapper"
-		>
-			<loan-price
-				data-testid="basket-loan-price-selector"
-				:price="loan.price"
-				:loan-id="loan.id"
-				type="loan"
-				:loan-amount="loan.loan.loanAmount"
-				:min-amount="loan.loan.minNoteSize"
-				:funded-amount="loan.loan.loanFundraisingInfo.fundedAmount"
-				:reserved-amount="loan.loan.loanFundraisingInfo.reservedAmount"
-				:is-expiring-soon="loan.loan.loanFundraisingInfo.isExpiringSoon"
-				:enable-five-dollars-notes="enableFiveDollarsNotes"
-				:is-logged-in="isLoggedIn"
-				@refreshtotals="onLoanUpdate($event)"
-				@updating-totals="$emit('updating-totals', $event)"
-			/>
+			<div
+				v-else
+				class="tw-flex-none tw-w-full loan-res-price-wrapper"
+				:class="isNewUsersCheckoutVariant
+					? 'lg:tw-w-auto lg:tw-ml-3 tw-mt-2 lg:tw-mt-0'
+					: 'md:tw-w-auto md:tw-ml-3 lg:tw-ml-4.5 tw-mt-1.5 md:tw-mt-0'"
+			>
+				<loan-price
+					data-testid="basket-loan-price-selector"
+					:price="loan.price"
+					:loan-id="loan.id"
+					type="loan"
+					:loan-amount="loan.loan.loanAmount"
+					:min-amount="loan.loan.minNoteSize"
+					:funded-amount="loan.loan.loanFundraisingInfo.fundedAmount"
+					:reserved-amount="loan.loan.loanFundraisingInfo.reservedAmount"
+					:is-expiring-soon="loan.loan.loanFundraisingInfo.isExpiringSoon"
+					:enable-five-dollars-notes="enableFiveDollarsNotes"
+					:is-logged-in="isLoggedIn"
+					:remove-as-link="isNewUsersCheckoutVariant"
+					@refreshtotals="onLoanUpdate($event)"
+					@updating-totals="$emit('updating-totals', $event)"
+				/>
+			</div>
 		</div>
 	</div>
 </template>
@@ -148,7 +158,9 @@ import { getForcedTeamId, removeLoansFromChallengeCookie } from '#src/util/teamC
 import { KvCartPill } from '@kiva/kv-components';
 import IconChoice from '#src/assets/icons/inline/achievements/icon_choice.svg';
 import EquityBadge from '#src/assets/icons/inline/achievements/equity-badge.svg';
+import { inject } from 'vue';
 import useMultiMatching from '#src/composables/useMultiMatching';
+import { NEW_USERS_CHECKOUT_EXP_INJECT_KEY } from '#src/util/newUsersCheckoutExp';
 
 export default {
 	name: 'BasketItem',
@@ -172,7 +184,8 @@ export default {
 	},
 	setup() {
 		const { enableMultiMatching } = useMultiMatching();
-		return { enableMultiMatching };
+		const isNewUsersCheckoutVariant = inject(NEW_USERS_CHECKOUT_EXP_INJECT_KEY, false);
+		return { enableMultiMatching, isNewUsersCheckoutVariant };
 	},
 	emits: [
 		'refreshtotals',

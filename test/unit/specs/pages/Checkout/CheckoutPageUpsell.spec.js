@@ -231,6 +231,125 @@ describe('CheckoutPage upsell', () => {
 		});
 	});
 
+	describe('loadUpsell', () => {
+		let context;
+
+		beforeEach(() => {
+			context = {
+				isNewUsersCheckoutVariant: false,
+				upsellLoan: {},
+				continueButtonState: 'loading',
+				initializeBanditUpsellExperiment: vi.fn(),
+				getUpsellModuleData: vi.fn(),
+			};
+		});
+
+		it('fetches the upsell outside the variant', () => {
+			CheckoutPage.methods.loadUpsell.call(context);
+
+			expect(context.initializeBanditUpsellExperiment).toHaveBeenCalledTimes(1);
+			expect(context.getUpsellModuleData).toHaveBeenCalledTimes(1);
+			expect(context.continueButtonState).toBe('loading');
+		});
+
+		it('does not fetch again once an upsell loan is loaded', () => {
+			context.upsellLoan = { id: 1 };
+
+			CheckoutPage.methods.loadUpsell.call(context);
+
+			expect(context.getUpsellModuleData).not.toHaveBeenCalled();
+		});
+
+		it('skips the upsell and its assignment in the variant', () => {
+			context.isNewUsersCheckoutVariant = true;
+
+			CheckoutPage.methods.loadUpsell.call(context);
+
+			expect(context.initializeBanditUpsellExperiment).not.toHaveBeenCalled();
+			expect(context.getUpsellModuleData).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('checkoutButtonState', () => {
+		it('waits for the upsell outside the variant', () => {
+			const context = { isNewUsersCheckoutVariant: false, continueButtonState: 'loading' };
+
+			expect(CheckoutPage.computed.checkoutButtonState.call(context)).toBe('loading');
+		});
+
+		it('is active in the variant without the upsell fetch', () => {
+			const context = { isNewUsersCheckoutVariant: true, continueButtonState: 'loading' };
+
+			expect(CheckoutPage.computed.checkoutButtonState.call(context)).toBe('active');
+		});
+	});
+
+	describe('basket and variant watchers', () => {
+		let context;
+
+		beforeEach(() => {
+			context = {
+				emptyBasket: false,
+				upsellLoan: {},
+				stopHidingTip: false,
+				loadUpsell: vi.fn(),
+			};
+		});
+
+		it('loads the upsell when the basket fills', () => {
+			CheckoutPage.watch.emptyBasket.call(context, false);
+
+			expect(context.loadUpsell).toHaveBeenCalledTimes(1);
+		});
+
+		it('reloads the upsell state when the variant changes', () => {
+			CheckoutPage.watch.isNewUsersCheckoutVariant.call(context, true);
+
+			expect(context.loadUpsell).toHaveBeenCalledTimes(1);
+		});
+
+		it('ignores a variant change while the basket is empty', () => {
+			context.emptyBasket = true;
+
+			CheckoutPage.watch.isNewUsersCheckoutVariant.call(context, false);
+
+			expect(context.loadUpsell).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('showUpsell', () => {
+		it('is off in the new users checkout variant', () => {
+			const context = {
+				isNewUsersCheckoutVariant: true,
+				showIncentiveUpsell: false,
+				cookieStore: { get: () => undefined },
+				loans: [{ id: 1 }],
+				kivaCards: [],
+				emptyBasket: false,
+			};
+
+			expect(CheckoutPage.computed.showUpsell.call(context)).toBe(false);
+			expect(CheckoutPage.computed.showUpsell.call({ ...context, isNewUsersCheckoutVariant: false })).toBe(true);
+		});
+	});
+
+	describe('showIncentiveUpsell', () => {
+		const base = {
+			depositIncentiveExperimentEnabled: true,
+			depositIncentiveAmountToLend: 100,
+			totals: { loanReservationTotal: '25.00' },
+		};
+
+		it('shows below the incentive goal', () => {
+			expect(CheckoutPage.computed.showIncentiveUpsell.call(base)).toBe(true);
+		});
+
+		it('is hidden in the new users checkout variant', () => {
+			expect(CheckoutPage.computed.showIncentiveUpsell.call({ ...base, isNewUsersCheckoutVariant: true }))
+				.toBe(false);
+		});
+	});
+
 	describe('initializeBanditUpsellExperiment', () => {
 		beforeEach(() => {
 			initializeExperiment.mockReset();

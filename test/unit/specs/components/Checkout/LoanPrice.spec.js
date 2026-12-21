@@ -1,6 +1,8 @@
 /* eslint-disable import/no-extraneous-dependencies -- @vue/test-utils devDependency */
 import { flushPromises } from '@vue/test-utils';
+import { render } from '@testing-library/vue';
 import LoanPrice from '#src/components/Checkout/LoanPrice';
+import { globalOptions } from '../../../specUtils';
 
 // Exercised at the method level, matching the sibling RemoveBasketItem spec: the point is the
 // error branch, not the rendered price selector.
@@ -48,5 +50,29 @@ describe('LoanPrice.vue resizing an item while a checkout is running', () => {
 		await flushPromises();
 
 		expect(context.$showTipMsg).toHaveBeenCalledWith('something else went wrong', 'error');
+	});
+});
+
+describe('LoanPrice.vue remove control', () => {
+	const renderPrice = props => render(LoanPrice, {
+		props: {
+			loanId: 123, type: 'loan', loanAmount: '1000', fundedAmount: '0', reservedAmount: '0', ...props,
+		},
+		global: globalOptions,
+	});
+
+	it.each([
+		['an amount selector', '25.00'],
+		['a fixed amount', '15.00'],
+	])('shows Remove as text beside %s', (_, price) => {
+		const { getByTestId } = renderPrice({ price, removeAsLink: true });
+
+		expect(getByTestId('removeBasketItem').textContent.trim()).toBe('Remove');
+	});
+
+	it('keeps the close icon by default', () => {
+		const { getByTestId } = renderPrice({ price: '25.00' });
+
+		expect(getByTestId('removeBasketItem').textContent.trim()).toBe('Close');
 	});
 });
