@@ -226,7 +226,27 @@ describe('CheckoutDropInPaymentWrapper in the support summary', () => {
 		const wrapper = mountWrapper({ props: { inSummary: true } });
 		await flushPromises();
 
-		expect(wrapper.emitted('transactions-enabled')).toEqual([[true]]);
+		expect(wrapper.emitted('ready-to-pay')).toEqual([[true]]);
+	});
+
+	it('reports a guest ready only once the email and terms are filled in', async () => {
+		const wrapper = mountWrapper({
+			props: { inSummary: true, isGuestCheckout: true },
+			mocks: { $kvTrackEvent: vi.fn(), $appConfig: { host: 'www.kiva.org' } },
+		});
+		await flushPromises();
+		expect(wrapper.emitted('ready-to-pay')).toBeUndefined();
+
+		await wrapper.find('input#email').setValue('guest@example.com');
+		expect(wrapper.emitted('ready-to-pay')).toBeUndefined();
+
+		await wrapper.find('[data-testid="basket-guest-terms-agreement"]').setValue(true);
+		await flushPromises();
+		expect(wrapper.emitted('ready-to-pay')).toEqual([[true]]);
+
+		await wrapper.find('input#email').setValue('not-an-email');
+		await flushPromises();
+		expect(wrapper.emitted('ready-to-pay')).toEqual([[true], [false]]);
 	});
 });
 
@@ -283,5 +303,57 @@ describe('CheckoutDropInPaymentWrapper guest email focus', () => {
 			'click-email-receipt-field',
 			'Where should we email your receipt?',
 		);
+	});
+});
+
+describe('CheckoutDropInPaymentWrapper guest errors in the summary', () => {
+	let wrapper;
+	afterEach(() => wrapper?.unmount());
+
+	const mountGuest = (props = {}) => {
+		wrapper = mountWrapper({
+			props: { inSummary: true, isGuestCheckout: true, ...props },
+			mocks: { $kvTrackEvent: vi.fn(), $appConfig: { host: 'www.kiva.org' } },
+			attachTo: document.body,
+		});
+	};
+	const TERMS = '[data-testid="basket-guest-terms-agreement"]';
+	const field = id => wrapper.find(id === 'email' ? 'input#email' : TERMS).element;
+
+	it('brings the guest to the email field when it is missing', async () => {
+		mountGuest();
+		await flushPromises();
+		const scrollIntoView = vi.fn();
+		field('email').scrollIntoView = scrollIntoView;
+
+		wrapper.vm.submit();
+		await flushPromises();
+
+		expect(document.activeElement).toBe(field('email'));
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+	});
+
+	it('brings the guest to the terms box when only that is missing', async () => {
+		mountGuest();
+		await flushPromises();
+		await wrapper.find('input#email').setValue('guest@example.com');
+		const scrollIntoView = vi.fn();
+		field('termsAgreement').scrollIntoView = scrollIntoView;
+
+		wrapper.vm.submit();
+		await flushPromises();
+
+		expect(document.activeElement).toBe(field('termsAgreement'));
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+	});
+
+	it('leaves focus alone outside the summary', async () => {
+		mountGuest({ inSummary: false });
+		await flushPromises();
+
+		wrapper.vm.submit();
+		await flushPromises();
+
+		expect(document.activeElement).not.toBe(field('email'));
 	});
 });

@@ -14,7 +14,7 @@
 				:payment-types="paymentTypes"
 				:preselect-vaulted-payment-method="!isGuestCheckout"
 				:auth="isGuestCheckout ? 'token-key' : 'client-token'"
-				@transactions-enabled="setTransactionsEnabled"
+				@transactions-enabled="enableCheckoutButton = $event"
 				@ready="onDropInReady"
 			/>
 			<div v-if="isGuestCheckout" id="guest-checkout">
@@ -176,7 +176,7 @@ export default {
 	},
 	inject: ['apollo', 'cookieStore'],
 	mixins: [checkoutUtils, braintreeDropInError],
-	emits: ['complete-transaction', 'updating-totals', 'refreshtotals', 'opt-in', 'transactions-enabled'],
+	emits: ['complete-transaction', 'updating-totals', 'refreshtotals', 'opt-in', 'ready-to-pay'],
 	props: {
 		amount: {
 			type: String,
@@ -243,17 +243,25 @@ export default {
 		this.isClientReady = typeof window !== 'undefined';
 	},
 	methods: {
-		setTransactionsEnabled(enabled) {
-			this.enableCheckoutButton = enabled;
-			this.$emit('transactions-enabled', enabled);
-		},
 		// Brings the guest straight to the email field; a focus we cause is not a visitor click
 		focusEmail() {
+			this.focusEmailField();
+			this.centerEmailOnReady = true;
+		},
+		focusEmailField() {
 			this.focusingEmail = true;
 			this.$refs.email?.focus();
 			this.focusingEmail = false;
-			this.centerEmailOnReady = true;
 			this.centerEmail();
+		},
+		showFirstGuestError() {
+			if (this.v$.email?.$error) {
+				this.focusEmailField();
+				return;
+			}
+			const terms = this.$el.querySelector('[data-testid="basket-guest-terms-agreement"]');
+			terms?.scrollIntoView?.({ block: 'center' });
+			terms?.focus();
 		},
 		centerEmail() {
 			this.$el.querySelector('#email')?.scrollIntoView?.({ block: 'center' });
@@ -274,6 +282,9 @@ export default {
 				this.v$.$touch();
 				if (!this.v$.$invalid) {
 					this.validateGuestBasketAndCheckout();
+				} else if (this.inSummary) {
+					// The page's order button can sit far from the fields, so take the guest to the first error
+					this.$nextTick(this.showFirstGuestError);
 				}
 			} else {
 				this.validateBasketAndCheckout();
@@ -547,7 +558,16 @@ export default {
 			this.$emit('refreshtotals');
 		},
 	},
+	watch: {
+		readyToPay(ready) {
+			this.$emit('ready-to-pay', ready);
+		},
+	},
 	computed: {
+		// A guest also needs a valid email and the terms accepted before the page's order button turns on
+		readyToPay() {
+			return this.enableCheckoutButton && (!this.isGuestCheckout || !this.v$.$invalid);
+		},
 		emailUpdatesCopy() {
 			return this.enableCommsExperiment
 				? 'Send me updates from people I\'ve funded, my impact, and other ways I can help.'

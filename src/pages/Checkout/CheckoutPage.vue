@@ -110,7 +110,7 @@
 								@complete-transaction="completeTransaction"
 								:use-async-checkout="asyncCheckoutActive"
 								@opt-in="($event) => userOptedIn = $event"
-								@transactions-enabled="dropInPaymentReady = $event"
+								@ready-to-pay="dropInPaymentReady = $event"
 							/>
 						</template>
 						<template v-if="isNewUsersCheckoutVariant && showNewUsersFooter" #footer>

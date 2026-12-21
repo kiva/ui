@@ -158,7 +158,7 @@ describe('CheckoutPage new users checkout actions', () => {
 
 		expect(confirmOrder(wrapper).attributes('state')).toBe('disabled');
 
-		dropIn(wrapper).vm.$emit('transactions-enabled', true);
+		dropIn(wrapper).vm.$emit('ready-to-pay', true);
 		await wrapper.vm.$nextTick();
 
 		expect(confirmOrder(wrapper).attributes('state')).toBe('');
@@ -171,7 +171,7 @@ describe('CheckoutPage new users checkout actions', () => {
 
 	it('waits for the payment form again after it is rebuilt', async () => {
 		const wrapper = await mountPage(loggedIn);
-		dropIn(wrapper).vm.$emit('transactions-enabled', true);
+		dropIn(wrapper).vm.$emit('ready-to-pay', true);
 
 		await wrapper.setData({ resettingTipPreference: true });
 		await wrapper.setData({ resettingTipPreference: false });
