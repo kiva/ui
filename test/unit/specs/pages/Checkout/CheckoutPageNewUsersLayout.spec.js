@@ -95,6 +95,13 @@ describe('CheckoutPage new users checkout actions', () => {
 	const confirmOrder = wrapper => wrapper.find('[data-testid="new-users-confirm-order"]');
 	const dropIn = wrapper => wrapper.findComponent({ name: 'CheckoutDropInPaymentWrapper' });
 	const choice = wrapper => wrapper.findComponent({ name: 'NewUsersCheckoutChoice' });
+	// Stands in for the payment form with the methods the page calls on it
+	const dropInStub = (methods = { focusEmail: vi.fn() }) => ({
+		name: 'CheckoutDropInPaymentWrapper',
+		props: { inSummary: Boolean, isGuestCheckout: Boolean },
+		methods,
+		template: '<div></div>',
+	});
 
 	it.each([true, false])('offers logged-out visitors an account or guest (guest allowed: %s)', async eligible => {
 		const wrapper = await mountPage({
@@ -110,7 +117,10 @@ describe('CheckoutPage new users checkout actions', () => {
 	});
 
 	it('opens guest payment in the summary when the visitor checks out as a guest', async () => {
-		const wrapper = await mountPage({ ...variant, isGuestCheckoutEnabled: true, hasEverLoggedIn: false });
+		const wrapper = await mountPage(
+			{ ...variant, isGuestCheckoutEnabled: true, hasEverLoggedIn: false },
+			{ CheckoutDropInPaymentWrapper: dropInStub() },
+		);
 
 		choice(wrapper).vm.$emit('guest-checkout');
 		await wrapper.vm.$nextTick();
@@ -124,12 +134,7 @@ describe('CheckoutPage new users checkout actions', () => {
 	it('moves focus to the guest email field after the guest choice', async () => {
 		const focusEmail = vi.fn();
 		const wrapper = await mountPage({ ...variant, isGuestCheckoutEnabled: true, hasEverLoggedIn: false }, {
-			CheckoutDropInPaymentWrapper: {
-				name: 'CheckoutDropInPaymentWrapper',
-				props: ['inSummary', 'isGuestCheckout'],
-				methods: { focusEmail },
-				template: '<div></div>',
-			},
+			CheckoutDropInPaymentWrapper: dropInStub({ focusEmail }),
 		});
 
 		choice(wrapper).vm.$emit('guest-checkout');
@@ -177,12 +182,7 @@ describe('CheckoutPage new users checkout actions', () => {
 	it('pays through the payment form when Confirm order is clicked', async () => {
 		const submit = vi.fn();
 		const wrapper = await mountPage(loggedIn, {
-			CheckoutDropInPaymentWrapper: {
-				name: 'CheckoutDropInPaymentWrapper',
-				props: ['inSummary', 'isGuestCheckout'],
-				methods: { submit },
-				template: '<div></div>',
-			},
+			CheckoutDropInPaymentWrapper: dropInStub({ submit }),
 		});
 
 		await confirmOrder(wrapper).trigger('click');
