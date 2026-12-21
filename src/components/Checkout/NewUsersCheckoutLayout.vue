@@ -26,14 +26,15 @@
 				<slot name="summary"></slot>
 			</section>
 
+			<!-- iOS Safari floats a pinned footer mid-screen above the keyboard, so it unpins while typing -->
 			<div
-				class="new-users-checkout-footer tw-sticky tw-bottom-0 tw-z-sticky tw-bg-primary
+				class="new-users-checkout-footer tw-bottom-0 tw-z-sticky tw-bg-primary
 					tw-mt-3 -tw-mx-2.5 tw-px-2.5 tw-pt-2 tw-pb-3
 					md:-tw-mx-4 md:tw-px-4
 					lg:tw-static lg:tw-mt-0 lg:tw-mx-0 lg:tw-px-3 lg:tw-pt-0 lg:tw-pb-4
 					lg:tw-bg-gray-50 lg:tw-border lg:tw-border-t-0 lg:tw-border-gray-100 lg:tw-rounded-b
 					print:tw-hidden"
-				:class="{ 'lg:tw-hidden': !$slots.footer }"
+				:class="{ 'lg:tw-hidden': !$slots.footer, 'tw-sticky': !typing, 'tw-static': typing }"
 				data-testid="new-users-checkout-footer"
 			>
 				<div class="tw-flex tw-flex-col tw-gap-2 md:tw-w-3/4 md:tw-mx-auto lg:tw-w-auto">
@@ -53,6 +54,7 @@
 
 <script setup>
 import useNewUsersCheckout from '#src/composables/useNewUsersCheckout';
+import useTouchTyping from '#src/composables/useTouchTyping';
 
 const props = defineProps({
 	totals: {
@@ -62,6 +64,7 @@ const props = defineProps({
 });
 
 const { formattedTotal } = useNewUsersCheckout(() => props.totals);
+const { typing } = useTouchTyping();
 </script>
 
 <style lang="postcss" scoped>

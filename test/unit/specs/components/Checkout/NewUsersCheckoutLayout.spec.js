@@ -1,3 +1,4 @@
+import { nextTick } from 'vue';
 import { render } from '@testing-library/vue';
 import NewUsersCheckoutLayout from '#src/components/Checkout/NewUsersCheckoutLayout';
 
@@ -57,5 +58,63 @@ describe('NewUsersCheckoutLayout', () => {
 		const { queryByText } = renderComponent();
 
 		expect(queryByText('Thanks to PayPal, Kiva receives free payment processing for all loans.')).toBeNull();
+	});
+});
+
+describe('NewUsersCheckoutLayout footer while typing', () => {
+	let view;
+	const mockPointer = coarse => {
+		vi.stubGlobal('matchMedia', query => ({
+			matches: coarse && query === '(pointer: coarse)',
+			media: query,
+			addEventListener() {},
+			removeEventListener() {},
+		}));
+	};
+	const renderWithField = () => {
+		view = render(NewUsersCheckoutLayout, {
+			slots: { summary: '<input data-testid="field"><input type="checkbox" data-testid="box">' },
+			container: document.body.appendChild(document.createElement('div')),
+		});
+		return view;
+	};
+	const footerClasses = () => view.getByTestId('new-users-checkout-footer').classList;
+
+	afterEach(() => {
+		view?.unmount();
+		vi.unstubAllGlobals();
+	});
+
+	it('lets go of the bottom of the screen while a touch visitor types, and pins again after', async () => {
+		mockPointer(true);
+		renderWithField();
+		expect(footerClasses()).toContain('tw-sticky');
+
+		view.getByTestId('field').focus();
+		await nextTick();
+		expect(footerClasses()).toContain('tw-static');
+		expect(footerClasses()).not.toContain('tw-sticky');
+
+		view.getByTestId('field').blur();
+		await new Promise(resolve => { setTimeout(resolve); });
+		expect(footerClasses()).toContain('tw-sticky');
+	});
+
+	it('stays pinned when a touch visitor ticks a box', async () => {
+		mockPointer(true);
+		renderWithField();
+
+		view.getByTestId('box').focus();
+		await nextTick();
+		expect(footerClasses()).toContain('tw-sticky');
+	});
+
+	it('stays pinned while typing with a mouse and keyboard', async () => {
+		mockPointer(false);
+		renderWithField();
+
+		view.getByTestId('field').focus();
+		await nextTick();
+		expect(footerClasses()).toContain('tw-sticky');
 	});
 });
