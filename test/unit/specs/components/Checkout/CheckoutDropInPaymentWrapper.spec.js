@@ -22,7 +22,7 @@ const requestPaymentMethod = vi.fn();
 const BraintreeDropInInterfaceStub = {
 	name: 'BraintreeDropInInterface',
 	props: ['amount'],
-	emits: ['transactions-enabled'],
+	emits: ['transactions-enabled', 'ready'],
 	data() {
 		return { btDropinInstance: { requestPaymentMethod } };
 	},
@@ -32,7 +32,10 @@ const BraintreeDropInInterfaceStub = {
 	template: '<div data-testid="dropin-stub" />',
 };
 
-const mountWrapper = ({ props = {}, apollo = {} } = {}) => mount(CheckoutDropInPaymentWrapper, {
+const mountWrapper = ({
+	props = {}, apollo = {}, mocks = {}, attachTo
+} = {}) => mount(CheckoutDropInPaymentWrapper, {
+	attachTo,
 	props: {
 		amount: PAGE_AMOUNT,
 		...props,
@@ -49,6 +52,7 @@ const mountWrapper = ({ props = {}, apollo = {} } = {}) => mount(CheckoutDropInP
 		mocks: {
 			...globalOptions.mocks,
 			$showTipMsg: vi.fn(),
+			...mocks,
 		},
 		stubs: {
 			BraintreeDropInInterface: BraintreeDropInInterfaceStub,
@@ -184,5 +188,100 @@ describe('CheckoutDropInPaymentWrapper refetches the amount before paying', () =
 		expect(mutate).not.toHaveBeenCalled();
 		// The refresh swaps the page over to the credit button
 		expect(wrapper.emitted('refreshtotals')).toHaveLength(1);
+	});
+});
+
+describe('CheckoutDropInPaymentWrapper in the support summary', () => {
+	it('leaves its pay button and PayPal note to the page', async () => {
+		const wrapper = mountWrapper({ props: { inSummary: true } });
+		await flushPromises();
+
+		expect(wrapper.find('[data-testid="basket-dropin-submit"]').exists()).toBe(false);
+		expect(wrapper.find('.dropin-wrapper-attribution-text').exists()).toBe(false);
+	});
+
+	it('lifts the width cap so the form fills the panel', async () => {
+		const wrapper = mountWrapper({ props: { inSummary: true } });
+		await flushPromises();
+
+		expect(wrapper.find('.dropin-payment-holder').element.style.maxWidth).toBe('none');
+	});
+
+	it('keeps the narrow width by default', async () => {
+		const wrapper = mountWrapper();
+		await flushPromises();
+
+		expect(wrapper.find('.dropin-payment-holder').element.style.maxWidth).toBe('20rem');
+	});
+
+	it('keeps its pay button and PayPal note by default', async () => {
+		const wrapper = mountWrapper();
+		await flushPromises();
+
+		expect(wrapper.find('[data-testid="basket-dropin-submit"]').exists()).toBe(true);
+		expect(wrapper.find('.dropin-wrapper-attribution-text').exists()).toBe(true);
+	});
+
+	it('reports when the drop-in is ready to pay', async () => {
+		const wrapper = mountWrapper({ props: { inSummary: true } });
+		await flushPromises();
+
+		expect(wrapper.emitted('transactions-enabled')).toEqual([[true]]);
+	});
+});
+
+describe('CheckoutDropInPaymentWrapper guest email focus', () => {
+	let wrapper;
+	afterEach(() => wrapper?.unmount());
+
+	const mountGuest = () => {
+		const $kvTrackEvent = vi.fn();
+		wrapper = mountWrapper({
+			props: { inSummary: true, isGuestCheckout: true },
+			mocks: { $kvTrackEvent, $appConfig: { host: 'www.kiva.org' } },
+			attachTo: document.body,
+		});
+		return { $kvTrackEvent };
+	};
+	const emailInput = () => wrapper.find('input#email').element;
+
+	it('moves focus to the email field without counting it as a click', async () => {
+		const { $kvTrackEvent } = mountGuest();
+		await flushPromises();
+
+		wrapper.vm.focusEmail();
+
+		expect(document.activeElement).toBe(emailInput());
+		expect($kvTrackEvent).not.toHaveBeenCalledWith(
+			'basket',
+			'click-email-receipt-field',
+			expect.anything(),
+		);
+	});
+
+	it('brings the email field back into view once the payment options finish loading', async () => {
+		mountGuest();
+		await flushPromises();
+		const scrollIntoView = vi.fn();
+		emailInput().scrollIntoView = scrollIntoView;
+		wrapper.vm.focusEmail();
+		scrollIntoView.mockClear();
+
+		wrapper.findComponent({ name: 'BraintreeDropInInterface' }).vm.$emit('ready');
+
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+	});
+
+	it('still tracks when the visitor focuses the email field', async () => {
+		const { $kvTrackEvent } = mountGuest();
+		await flushPromises();
+
+		emailInput().dispatchEvent(new FocusEvent('focus'));
+
+		expect($kvTrackEvent).toHaveBeenCalledWith(
+			'basket',
+			'click-email-receipt-field',
+			'Where should we email your receipt?',
+		);
 	});
 });

@@ -53,10 +53,9 @@ describe('NewUsersCheckoutLayout', () => {
 		expect(getByTestId('new-users-checkout-summary').classList).toContain('lg:tw-rounded-b-none');
 	});
 
-	it('thanks PayPal for the free payment processing', () => {
-		const { getByTestId } = renderComponent();
+	it('leaves the PayPal note to the order button', () => {
+		const { queryByText } = renderComponent();
 
-		expect(getByTestId('new-users-checkout-secured-by').textContent.trim())
-			.toBe('Thanks to PayPal, Kiva receives free payment processing for all loans.');
+		expect(queryByText('Thanks to PayPal, Kiva receives free payment processing for all loans.')).toBeNull();
 	});
 });

@@ -26,13 +26,6 @@
 				<slot name="summary"></slot>
 			</section>
 
-			<p
-				class="tw-mt-2 tw-text-center tw-text-label tw-text-gray-400"
-				data-testid="new-users-checkout-secured-by"
-			>
-				Thanks to PayPal, Kiva receives free payment processing for all loans.
-			</p>
-
 			<div
 				class="new-users-checkout-footer tw-sticky tw-bottom-0 tw-z-sticky tw-bg-primary
 					tw-mt-3 -tw-mx-2.5 tw-px-2.5 tw-pt-2 tw-pb-3
