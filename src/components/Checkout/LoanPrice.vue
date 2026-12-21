@@ -1,6 +1,13 @@
 <template>
-	<div class="loan-price-wrapper tw-flex">
-		<div v-if="price > 24 || enableFiveDollarsNotes" class="loan-price-select tw-flex-grow">
+	<div
+		class="loan-price-wrapper tw-flex"
+		:class="{ 'tw-items-center tw-justify-between lg:tw-flex-col lg:tw-items-end lg:tw-gap-3': removeAsLink }"
+	>
+		<div
+			v-if="price > 24 || enableFiveDollarsNotes"
+			class="loan-price-select"
+			:class="removeAsLink ? 'tw-flex-none tw-w-16 lg:tw-w-12' : 'tw-flex-grow'"
+		>
 			<label for="loan-price" class="tw-sr-only">Loan Price</label>
 			<kv-select
 				v-model="selectedOption"
@@ -22,7 +29,9 @@
 			${{ price }}
 		</p>
 		<remove-basket-item
-			class="tw-hidden tw-flex-none tw-ml-2 tw-py-0.5 md:tw-py-1 md:tw-flex tw-items-center"
+			class="tw-flex-none tw-ml-2"
+			:class="removeAsLink ? 'lg:tw-ml-0' : 'tw-hidden tw-py-0.5 md:tw-py-1 md:tw-flex tw-items-center'"
+			:as-link="removeAsLink"
 			:loan-id="loanId"
 			:ids-in-group="idsInGroup"
 			:type="type"
@@ -51,6 +60,11 @@ export default {
 	inject: ['apollo'],
 	emits: ['refreshtotals', 'updating-totals'],
 	props: {
+		// Remove as text: beside the amount below lg, under it from lg
+		removeAsLink: {
+			type: Boolean,
+			default: false,
+		},
 		price: {
 			type: String,
 			default: ''

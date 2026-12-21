@@ -1,7 +1,11 @@
 <template>
 	<div class="basket-items-list" data-testid="basket-items-list">
 		<ul>
-			<li v-for="(loan, index) in loans" :key="loan.id">
+			<li
+				v-for="(loan, index) in loans"
+				:key="loan.id"
+				:class="{ 'tw-border-b tw-border-tertiary tw-mb-1': isNewUsersCheckoutVariant }"
+			>
 				<basket-item
 					:data-testid="`basket-loan-${index}`"
 					:disable-redirects="disableRedirects"
@@ -31,7 +35,11 @@
 				@adding-loan="$emit('updating-totals', true)"
 				@done-adding="$emit('refreshtotals')"
 			/>
-			<li v-for="(kivaCard, index) in kivaCards" :key="kivaCard.id">
+			<li
+				v-for="(kivaCard, index) in kivaCards"
+				:key="kivaCard.id"
+				:class="{ 'tw-border-b tw-border-tertiary tw-mb-1': isNewUsersCheckoutVariant }"
+			>
 				<kiva-card-item
 					:data-testid="`basket-kiva-card-${index}`"
 					:kiva-card="kivaCard"
@@ -58,6 +66,7 @@
 <script>
 import { inject } from 'vue';
 import { ID_SUPPORT_ALL, getJourneysByLoan } from '#src/composables/useBadgeData';
+import { NEW_USERS_CHECKOUT_EXP_INJECT_KEY } from '#src/util/newUsersCheckoutExp';
 import BasketItem from '#src/components/Checkout/BasketItem';
 import DonationItem from '#src/components/Checkout/DonationItem';
 import KivaCardItem from '#src/components/Checkout/KivaCardItem';
@@ -253,8 +262,10 @@ export default {
 			suppressAchievementNudges,
 		} = useGoalData({ apollo });
 		const { getGoalNow } = useGoalNow();
+		const isNewUsersCheckoutVariant = inject(NEW_USERS_CHECKOUT_EXP_INJECT_KEY, false);
 
 		return {
+			isNewUsersCheckoutVariant,
 			getGoalNow,
 			loadGoalData,
 			userGoal,

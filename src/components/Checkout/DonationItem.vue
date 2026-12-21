@@ -4,7 +4,7 @@
 		<!-- Preset tip buttons; the copy and its links are the existing ones -->
 		<div
 			v-if="showPresetButtons"
-			class="tw-flex tw-flex-col tw-gap-2 lg:tw-flex-row lg:tw-gap-4 tw-pb-5"
+			class="tw-flex tw-flex-col tw-gap-2 lg:tw-flex-row lg:tw-gap-4 tw-pt-2 tw-pb-5"
 			data-testid="basket-donation-presets-row"
 		>
 			<div class="tw-flex tw-gap-2 tw-min-w-0 lg:tw-flex-1">

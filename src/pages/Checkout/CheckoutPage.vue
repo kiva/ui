@@ -198,7 +198,7 @@
 											'click-guest-checkout-cta',
 											'Checkout as guest'
 										]"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 										@click="guestCheckout"
 									>
 										Continue as guest
@@ -211,7 +211,7 @@
 										data-testid="login-to-continue-button"
 										v-kv-track-event="['basket', 'click-register-cta', 'Continue']"
 										:href="'/ui-login?autoPage=true&force=true&doneUrl=/checkout'"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 									>
 										Continue
 									</kv-button>
@@ -224,7 +224,7 @@
 										data-testid="create-account-continue-button"
 										v-kv-track-event="['basket', 'click-register-cta', 'Create an account']"
 										:href="'/ui-login?loginHint=signUp&force=true&doneUrl=/checkout'"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 									>
 										Create an account
 									</kv-button>
@@ -240,7 +240,7 @@
 											'Continue as guest'
 										]"
 										@click="guestCheckout"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 									>
 										Continue as guest
 									</kv-button>
@@ -808,13 +808,16 @@ export default {
 	watch: {
 		applyKivaCreditToDonation: 'resetTipPreferenceOutsideVariant',
 		async emptyBasket(newValue) {
-			if (!newValue && !this.upsellLoan?.id) {
-				this.initializeBanditUpsellExperiment();
-				this.getUpsellModuleData();
+			if (!newValue) {
+				this.loadUpsell();
 			}
 			if (!newValue && this.stopHidingTip) {
 				this.ensureTipDonationExists();
 			}
+		},
+		// The variant flag can settle after the basket loads
+		isNewUsersCheckoutVariant() {
+			if (!this.emptyBasket) this.loadUpsell();
 		},
 		isUpsellShown(shown) {
 			if (shown) this.trackBanditUpsellExposure();
@@ -879,13 +882,21 @@ export default {
 		},
 		showIncentiveUpsell() {
 			// only show the incentive upsell if the user has not reached the goal MP-72
-			return this.depositIncentiveExperimentEnabled
+			return !this.isNewUsersCheckoutVariant
+				&& this.depositIncentiveExperimentEnabled
 				&& this.depositIncentiveAmountToLend > parseFloat(this.totals.loanReservationTotal);
+		},
+		// The checkout buttons wait for the upsell fetch, which the variant never runs
+		checkoutButtonState() {
+			return this.isNewUsersCheckoutVariant ? 'active' : this.continueButtonState;
 		},
 		isBanditUpsellExpEnabled() {
 			return this.banditUpsellVersion === 'b';
 		},
 		showUpsell() {
+			if (this.isNewUsersCheckoutVariant) {
+				return false;
+			}
 			// hide regular upsell if the incentive upsell is shown MP-72
 			if (this.showIncentiveUpsell) {
 				return false;
@@ -1340,6 +1351,11 @@ export default {
 					origin: FLSS_ORIGIN_CHECKOUT_UPSELL,
 				},
 			);
+		},
+		loadUpsell() {
+			if (this.isNewUsersCheckoutVariant || this.upsellLoan?.id) return;
+			this.initializeBanditUpsellExperiment();
+			this.getUpsellModuleData();
 		},
 		getUpsellModuleData(loanId = 0) {
 			this.addedUpsellLoans.push(loanId);

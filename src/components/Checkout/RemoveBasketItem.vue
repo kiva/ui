@@ -4,12 +4,15 @@
 		data-testid="removeBasketItem"
 		@click="removeBasketItem()"
 	>
-		<kv-material-icon
-			class="tw-w-2 tw-h-2"
-			:icon="mdiClose"
-			title="Remove from cart"
-		/>
-		<span class="tw-sr-only">Close</span>
+		<span v-if="asLink" class="tw-text-small tw-text-tertiary tw-underline">Remove</span>
+		<template v-else>
+			<kv-material-icon
+				class="tw-w-2 tw-h-2"
+				:icon="mdiClose"
+				title="Remove from cart"
+			/>
+			<span class="tw-sr-only">Close</span>
+		</template>
 	</button>
 </template>
 
@@ -39,6 +42,10 @@ export default {
 		idsInGroup: {
 			type: Array,
 			default: () => []
+		},
+		asLink: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	data() {
