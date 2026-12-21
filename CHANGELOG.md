@@ -1,3 +1,13 @@
+## [3.106.1](https://github.com/kiva/ui/compare/v3.106.0...v3.106.1) (2026-12-21)
+
+### 🐛 Bugfixes
+
+* [MP-3711] remove the explore more options button from the thank you page goal card ([#7486](https://github.com/kiva/ui/issues/7486)) ([d0add37](https://github.com/kiva/ui/commit/d0add3798ac8c70833aff53934303af7f1525a88))
+
+### 🧹 Chores
+
+* **release:** 3.106.1-rc.1 [skip ci] ([de4ee04](https://github.com/kiva/ui/commit/de4ee04314e94523d81922f3ca862c0bbd435364)), closes [#7486](https://github.com/kiva/ui/issues/7486)
+
 ## [3.106.1-rc.1](https://github.com/kiva/ui/compare/v3.106.0...v3.106.1-rc.1) (2026-12-18)
 
 ### 🐛 Bugfixes
