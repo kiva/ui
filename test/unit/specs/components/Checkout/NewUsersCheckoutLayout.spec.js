@@ -104,6 +104,7 @@ describe('NewUsersCheckoutLayout footer while typing', () => {
 		mockPointer(true);
 		renderWithField();
 		const cardField = document.createElement('iframe');
+		cardField.name = 'braintree-hosted-field-number';
 		document.body.appendChild(cardField);
 		cardField.focus();
 		window.dispatchEvent(new Event('blur'));
@@ -113,6 +114,36 @@ describe('NewUsersCheckoutLayout footer while typing', () => {
 		cardField.remove();
 		window.dispatchEvent(new Event('focus'));
 		await new Promise(resolve => { setTimeout(resolve); });
+		expect(footerClasses()).toContain('tw-sticky');
+	});
+
+	it('stays pinned when a touch visitor opens a wallet button', async () => {
+		mockPointer(true);
+		renderWithField();
+		const walletButton = document.createElement('iframe');
+		document.body.appendChild(walletButton);
+		walletButton.focus();
+		window.dispatchEvent(new Event('blur'));
+		await new Promise(resolve => { setTimeout(resolve); });
+
+		expect(footerClasses()).toContain('tw-sticky');
+		walletButton.remove();
+	});
+
+	it('pins again when the keyboard closes while the field keeps focus', async () => {
+		mockPointer(true);
+		const viewport = new EventTarget();
+		viewport.height = 400;
+		vi.stubGlobal('visualViewport', viewport);
+		renderWithField();
+		view.getByTestId('field').focus();
+		await nextTick();
+		expect(footerClasses()).toContain('tw-static');
+
+		viewport.height = 700;
+		viewport.dispatchEvent(new Event('resize'));
+		await nextTick();
+
 		expect(footerClasses()).toContain('tw-sticky');
 	});
 
@@ -142,7 +173,7 @@ describe('NewUsersCheckoutLayout footer shadow', () => {
 
 	beforeEach(() => {
 		vi.stubGlobal('IntersectionObserver', vi.fn(callback => {
-			reportVisibility = ratio => callback([{ intersectionRatio: ratio }]);
+			reportVisibility = ratios => callback([ratios].flat().map(intersectionRatio => ({ intersectionRatio })));
 			return { observe: vi.fn(), disconnect: vi.fn() };
 		}));
 		vi.stubGlobal('matchMedia', query => ({ matches: query === '(pointer: coarse)', media: query }));
@@ -170,6 +201,13 @@ describe('NewUsersCheckoutLayout footer shadow', () => {
 		reportVisibility(0.98);
 		await nextTick();
 		reportVisibility(1);
+		await nextTick();
+
+		expect(footerClasses()).not.toContain(SHADOW);
+	});
+
+	it('goes by the latest report when several arrive at once', async () => {
+		reportVisibility([0.98, 1]);
 		await nextTick();
 
 		expect(footerClasses()).not.toContain(SHADOW);
