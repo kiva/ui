@@ -568,7 +568,7 @@ describe('DonationItem preset buttons in the new users checkout', () => {
 
 			const row = getByTestId('basket-giving-fund-row');
 			expect(row.textContent).toContain('Donate to a giving fund');
-			expect(row.textContent).toContain('Your donation will be lent out to a critical impact area');
+			expect(row.textContent).toContain('Your donation will be lent out to a critical impact area.');
 			expect(row.textContent).toContain('Learn more about giving funds');
 			expect(row.textContent).toContain('$25.00');
 			expect(getByTestId('basket-giving-fund-remove').textContent.trim()).toBe('Remove');

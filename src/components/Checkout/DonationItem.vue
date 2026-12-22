@@ -30,7 +30,7 @@
 						>
 					</div>
 					<p class="tw-mt-1 tw-text-base data-hj-suppress" data-testid="basket-donation-tagline">
-						{{ newUsersTagline }}
+						{{ basketDonationTagline }}
 					</p>
 					<a
 						v-if="isCampaignDonation"
@@ -662,11 +662,6 @@ export default {
 					: `Help cover the cost of your ${this.loanNoun}`;
 			}
 			return 'Donate to Kiva';
-		},
-		newUsersTagline() {
-			return this.isCampaignDonation
-				? 'Your donation will be lent out to a critical impact area'
-				: this.basketDonationTagline;
 		},
 		basketDonationTagline() {
 			if (this.isCampaignDonation) {
