@@ -23,7 +23,7 @@ export default {
 		KvLoadingSpinner,
 	},
 	inject: ['apollo'],
-	emits: ['transactions-enabled'],
+	emits: ['transactions-enabled', 'ready'],
 	props: {
 		amount: {
 			type: String,
@@ -215,6 +215,7 @@ export default {
 			}).then(btCreateInstance => {
 				this.btDropinInstance = btCreateInstance;
 				this.initializeDropInActions();
+				this.$emit('ready');
 			}).catch(btCreateError => {
 				console.error(btCreateError);
 				Sentry.withScope(scope => {

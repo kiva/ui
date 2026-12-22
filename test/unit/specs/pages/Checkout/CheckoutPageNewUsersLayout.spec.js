@@ -1,19 +1,21 @@
 /* eslint-disable import/no-extraneous-dependencies -- @vue/test-utils devDependency */
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount, flushPromises } from '@vue/test-utils';
 import CheckoutPage from '#src/pages/Checkout/CheckoutPage';
 import { globalOptions } from '../../../specUtils';
 
-const mountPage = async state => {
+const mountPage = async (state, stubs = {}) => {
 	const wrapper = shallowMount(CheckoutPage, {
 		global: {
 			...globalOptions,
 			renderStubDefaultSlot: true,
 			stubs: {
-				// Renders the summary slot too, which default stubs leave out
+				// Renders the summary and footer slots too, which default stubs leave out
 				NewUsersCheckoutLayout: {
 					name: 'NewUsersCheckoutLayout',
-					template: '<div><slot></slot><slot name="summary"></slot></div>',
+					template: `<div><slot></slot><slot name="summary"></slot>
+						<div v-if="$slots.footer" data-testid="footer-slot"><slot name="footer"></slot></div></div>`,
 				},
+				...stubs,
 			},
 			mocks: { ...globalOptions.mocks, $route: { query: {}, path: '/checkout' } },
 		},
@@ -83,5 +85,141 @@ describe('CheckoutPage new users checkout layout', () => {
 		const wrapper = await mountPage({ newUsersCheckoutEligible: true, newUsersCheckoutVersion: version });
 
 		expect(wrapper.find('.checkout-header hr').exists()).toBe(shown);
+	});
+});
+
+describe('CheckoutPage new users checkout actions', () => {
+	const variant = { newUsersCheckoutEligible: true, newUsersCheckoutVersion: 'b' };
+	const loggedIn = { ...variant, myId: 1, totals: { creditAmountNeeded: '30.00' } };
+	const PAYPAL_NOTE = 'Thanks to PayPal, Kiva receives free payment processing for all loans.';
+	const confirmOrder = wrapper => wrapper.find('[data-testid="new-users-confirm-order"]');
+	const dropIn = wrapper => wrapper.findComponent({ name: 'CheckoutDropInPaymentWrapper' });
+	const choice = wrapper => wrapper.findComponent({ name: 'NewUsersCheckoutChoice' });
+	// Stands in for the payment form with the methods the page calls on it
+	const dropInStub = (methods = { focusEmail: vi.fn() }) => ({
+		name: 'CheckoutDropInPaymentWrapper',
+		props: { inSummary: Boolean, isGuestCheckout: Boolean },
+		methods,
+		template: '<div></div>',
+	});
+
+	it.each([true, false])('offers logged-out visitors an account or guest (guest allowed: %s)', async eligible => {
+		const wrapper = await mountPage({
+			...variant,
+			isGuestCheckoutEnabled: eligible,
+			hasEverLoggedIn: false,
+		});
+		expect(choice(wrapper).exists()).toBe(true);
+		expect(choice(wrapper).props('showGuest')).toBe(eligible);
+		expect(dropIn(wrapper).exists()).toBe(false);
+		expect(confirmOrder(wrapper).exists()).toBe(false);
+		expect(wrapper.text()).not.toContain(PAYPAL_NOTE);
+	});
+
+	it('opens guest payment in the summary when the visitor checks out as a guest', async () => {
+		const wrapper = await mountPage(
+			{ ...variant, isGuestCheckoutEnabled: true, hasEverLoggedIn: false },
+			{ CheckoutDropInPaymentWrapper: dropInStub() },
+		);
+
+		choice(wrapper).vm.$emit('guest-checkout');
+		await wrapper.vm.$nextTick();
+
+		expect(choice(wrapper).exists()).toBe(false);
+		expect(dropIn(wrapper).props('inSummary')).toBe(true);
+		expect(dropIn(wrapper).props('isGuestCheckout')).toBe(true);
+		expect(confirmOrder(wrapper).exists()).toBe(true);
+	});
+
+	it('moves focus to the guest email field after the guest choice', async () => {
+		const focusEmail = vi.fn();
+		const wrapper = await mountPage({ ...variant, isGuestCheckoutEnabled: true, hasEverLoggedIn: false }, {
+			CheckoutDropInPaymentWrapper: dropInStub({ focusEmail }),
+		});
+
+		choice(wrapper).vm.$emit('guest-checkout');
+		await flushPromises();
+
+		expect(focusEmail).toHaveBeenCalledTimes(1);
+	});
+
+	it('goes straight to payment for logged-in new users', async () => {
+		const wrapper = await mountPage(loggedIn);
+
+		expect(choice(wrapper).exists()).toBe(false);
+		expect(dropIn(wrapper).props('inSummary')).toBe(true);
+		expect(dropIn(wrapper).props('isGuestCheckout')).toBe(false);
+		expect(confirmOrder(wrapper).text()).toBe('Confirm order');
+		expect(wrapper.text()).toContain(PAYPAL_NOTE);
+	});
+
+	it('enables Confirm order once a payment method is ready, and not while totals cannot refresh', async () => {
+		const wrapper = await mountPage(loggedIn);
+
+		expect(confirmOrder(wrapper).attributes('state')).toBe('disabled');
+
+		dropIn(wrapper).vm.$emit('ready-to-pay', true);
+		await wrapper.vm.$nextTick();
+
+		expect(confirmOrder(wrapper).attributes('state')).toBe('');
+
+		await wrapper.setData({ totalsRefreshFailed: true });
+
+		expect(confirmOrder(wrapper).attributes('state')).toBe('disabled');
+		expect(wrapper.find('[data-testid="totals-refresh-failed"]').exists()).toBe(true);
+	});
+
+	it('waits for the payment form again after it is rebuilt', async () => {
+		const wrapper = await mountPage(loggedIn);
+		dropIn(wrapper).vm.$emit('ready-to-pay', true);
+
+		await wrapper.setData({ resettingTipPreference: true });
+		await wrapper.setData({ resettingTipPreference: false });
+
+		expect(confirmOrder(wrapper).attributes('state')).toBe('disabled');
+	});
+
+	it('pays through the payment form when Confirm order is clicked', async () => {
+		const submit = vi.fn();
+		const wrapper = await mountPage(loggedIn, {
+			CheckoutDropInPaymentWrapper: dropInStub({ submit }),
+		});
+
+		await confirmOrder(wrapper).trigger('click');
+
+		expect(submit).toHaveBeenCalledTimes(1);
+	});
+
+	it('confirms with Kiva credit when it covers the total', async () => {
+		const wrapper = await mountPage({ ...loggedIn, totals: { creditAmountNeeded: '0.00' } });
+		const creditPayment = wrapper.findComponent({ name: 'KivaCreditPayment' });
+
+		expect(creditPayment.exists()).toBe(true);
+		expect(creditPayment.text()).toBe('Confirm order');
+		expect(creditPayment.classes()).toContain('!tw-mb-0');
+		expect(dropIn(wrapper).exists()).toBe(false);
+		expect(wrapper.text()).toContain(PAYPAL_NOTE);
+	});
+
+	it('waits to show payment while the tip preference resets', async () => {
+		const wrapper = await mountPage({ ...loggedIn, resettingTipPreference: true });
+
+		expect(dropIn(wrapper).exists()).toBe(false);
+		expect(confirmOrder(wrapper).exists()).toBe(false);
+		expect(wrapper.find('[data-testid="footer-slot"]').exists()).toBe(false);
+	});
+
+	it('checks basket verification in the variant', async () => {
+		const wrapper = await mountPage(loggedIn);
+
+		expect(wrapper.findComponent({ name: 'BasketVerification' }).exists()).toBe(true);
+	});
+
+	it('leaves all of this out for control', async () => {
+		const wrapper = await mountPage({ ...loggedIn, newUsersCheckoutVersion: 'a' });
+
+		expect(choice(wrapper).exists()).toBe(false);
+		expect(confirmOrder(wrapper).exists()).toBe(false);
+		expect(dropIn(wrapper).props('inSummary')).toBe(false);
 	});
 });

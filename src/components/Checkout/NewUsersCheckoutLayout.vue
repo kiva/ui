@@ -26,21 +26,21 @@
 				<slot name="summary"></slot>
 			</section>
 
-			<p
-				class="tw-mt-2 tw-text-center tw-text-label tw-text-gray-400"
-				data-testid="new-users-checkout-secured-by"
-			>
-				Thanks to PayPal, Kiva receives free payment processing for all loans.
-			</p>
-
+			<!-- iOS Safari floats a pinned footer mid-screen above the keyboard, so it unpins while typing -->
 			<div
-				class="new-users-checkout-footer tw-sticky tw-bottom-0 tw-z-sticky tw-bg-primary
+				class="new-users-checkout-footer tw-bottom-0 tw-z-sticky tw-bg-primary
 					tw-mt-3 -tw-mx-2.5 tw-px-2.5 tw-pt-2 tw-pb-3
 					md:-tw-mx-4 md:tw-px-4
 					lg:tw-static lg:tw-mt-0 lg:tw-mx-0 lg:tw-px-3 lg:tw-pt-0 lg:tw-pb-4
 					lg:tw-bg-gray-50 lg:tw-border lg:tw-border-t-0 lg:tw-border-gray-100 lg:tw-rounded-b
 					print:tw-hidden"
-				:class="{ 'lg:tw-hidden': !$slots.footer }"
+				:class="{
+					'lg:tw-hidden': !$slots.footer,
+					'tw-sticky': !typing,
+					'tw-static': typing,
+					'new-users-checkout-footer-shadow': pinned && !typing,
+				}"
+				ref="footer"
 				data-testid="new-users-checkout-footer"
 			>
 				<div class="tw-flex tw-flex-col tw-gap-2 md:tw-w-3/4 md:tw-mx-auto lg:tw-w-auto">
@@ -59,7 +59,10 @@
 </template>
 
 <script setup>
+import { useTemplateRef } from 'vue';
 import useNewUsersCheckout from '#src/composables/useNewUsersCheckout';
+import useTouchTyping from '#src/composables/useTouchTyping';
+import usePinnedToBottom from '#src/composables/usePinnedToBottom';
 
 const props = defineProps({
 	totals: {
@@ -69,12 +72,14 @@ const props = defineProps({
 });
 
 const { formattedTotal } = useNewUsersCheckout(() => props.totals);
+const { typing } = useTouchTyping();
+const { pinned } = usePinnedToBottom(useTemplateRef('footer'));
 </script>
 
 <style lang="postcss" scoped>
-/* No shadow token casts upward */
+/* No shadow token casts upward; only a pinned footer sits over content */
 @media (width < 64rem) {
-	.new-users-checkout-footer {
+	.new-users-checkout-footer-shadow {
 		box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
 	}
 }
