@@ -76,3 +76,26 @@ describe('LoanPrice.vue remove control', () => {
 		expect(getByTestId('removeBasketItem').textContent.trim()).toBe('Close');
 	});
 });
+
+describe('LoanPrice.vue after a successful resize', () => {
+	it.each(['loan', 'kivaCard'])('leaves a %s in the updating state for the totals refresh to end', async type => {
+		const context = {
+			apollo: { mutate: vi.fn().mockResolvedValue({}) },
+			type,
+			loanId: 123,
+			idsInGroup: [1, 2],
+			price: '25.00',
+			selectedOption: '50',
+			cachedSelection: '25',
+			$emit: vi.fn(),
+			$closeTipMsg: vi.fn(),
+			$kvTrackEvent: vi.fn(),
+		};
+
+		LoanPrice.methods.updateLoanReservation.call(context);
+		await flushPromises();
+
+		expect(context.$emit).toHaveBeenCalledWith('refreshtotals');
+		expect(context.$emit).not.toHaveBeenCalledWith('updating-totals', false);
+	});
+});

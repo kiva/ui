@@ -76,10 +76,10 @@ export default {
 			removeCredit(this.apollo, type)
 				.then(() => {
 					this.$kvTrackEvent('basket', 'Kiva Credit', 'Remove Credit Success');
+					// The parent refreshes the totals, which ends the updating state
 					this.$emit('credit-removed');
 				}).catch(error => {
 					logFormatter(error, 'error');
-				}).finally(() => {
 					this.setUpdating(false);
 				});
 		},
