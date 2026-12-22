@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { formatUsd } from '#src/util/numberUtils';
 
 defineOptions({ name: 'DonationPresetButtons' });
@@ -44,6 +44,8 @@ const props = defineProps({
 
 const emit = defineEmits(['select', 'other']);
 
+const $kvTrackEvent = inject('$kvTrackEvent', () => {});
+
 const options = computed(() => [
 	...props.presets.map((amount, index) => ({
 		id: index + 1,
@@ -56,7 +58,10 @@ const options = computed(() => [
 const choose = option => {
 	if (option.id === 'other') {
 		emit('other');
-	} else if (option.id !== props.selected) {
+		return;
+	}
+	$kvTrackEvent('basket', 'Edit Donation-preset', option.id);
+	if (option.id !== props.selected) {
 		emit('select', option.amount);
 	}
 };
