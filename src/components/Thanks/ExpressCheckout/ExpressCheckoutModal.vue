@@ -92,6 +92,7 @@ import { KvButton, KvLightbox, KvLoadingPlaceholder } from '@kiva/kv-components'
 import ExpressCheckoutTotals from '#src/components/Thanks/ExpressCheckout/ExpressCheckoutTotals';
 import useTipMessage from '#src/composables/useTipMessage';
 import {
+	BASKET_TOTAL_UNCONFIRMED_MESSAGE,
 	confirmBasketTotal,
 	formatPreCheckoutValidationErrors,
 	validatePreCheckoutBasket,
@@ -252,6 +253,10 @@ const onSubmit = async () => {
 			query: basketTotalsQuery,
 			variables: { basketId: getBasketID() },
 			renderedTotal: itemTotal.value,
+		}).catch(error => {
+			// A failed refetch is recoverable, so the form stays open for a retry
+			logFormatter('ExpressCheckoutModal could not confirm the basket total', 'error', { error });
+			return BASKET_TOTAL_UNCONFIRMED_MESSAGE;
 		});
 		if (totalStatus !== true) {
 			paying.value = false;

@@ -251,6 +251,26 @@ describe('ExpressCheckoutModal', () => {
 			);
 			expect(wrapper.find('form').exists()).toBe(true);
 		});
+
+		it('does not pay and keeps the modal open when the total check fails to load', async () => {
+			await mountComponent();
+			mockValidatePreCheckoutBasket.mockResolvedValue(true);
+			const error = new Error('Failed to fetch');
+			apollo.query.mockRejectedValue(error);
+
+			await wrapper.find('form').trigger('submit');
+			await flushPromises();
+
+			expect(mockExecuteOneTimeCheckout).not.toHaveBeenCalled();
+			expect(mockShowTipMsg).toHaveBeenCalledWith(
+				'We couldn\'t confirm your order total. Please try again.',
+				'error',
+			);
+			expect(mockLogFormatter).toHaveBeenCalledWith(expect.any(String), 'error', { error });
+			expect(wrapper.find('form').exists()).toBe(true);
+			expect(wrapper.emitted('close')).toBeUndefined();
+			expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined();
+		});
 	});
 
 	describe('while the totals are updating', () => {
