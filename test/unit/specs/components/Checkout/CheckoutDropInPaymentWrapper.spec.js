@@ -244,9 +244,29 @@ describe('CheckoutDropInPaymentWrapper in the support summary', () => {
 		await flushPromises();
 		expect(wrapper.emitted('ready-to-pay')).toEqual([[true]]);
 
-		await wrapper.find('input#email').setValue('not-an-email');
+		await wrapper.find('input#email').setValue('');
 		await flushPromises();
 		expect(wrapper.emitted('ready-to-pay')).toEqual([[true], [false]]);
+	});
+
+	it('lets a guest with a mistyped email click through to the email error', async () => {
+		const wrapper = mountWrapper({
+			props: { inSummary: true, isGuestCheckout: true },
+			mocks: { $kvTrackEvent: vi.fn(), $appConfig: { host: 'www.kiva.org' } },
+			attachTo: document.body,
+		});
+		await flushPromises();
+		await wrapper.find('input#email').setValue('jane@gmail');
+		await wrapper.find('[data-testid="basket-guest-terms-agreement"]').setValue(true);
+		await flushPromises();
+		expect(wrapper.emitted('ready-to-pay')).toEqual([[true]]);
+
+		wrapper.vm.submit();
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('Valid email required.');
+		expect(document.activeElement).toBe(wrapper.find('input#email').element);
+		wrapper.unmount();
 	});
 });
 

@@ -23,6 +23,8 @@ export default function useTouchTyping() {
 		document.addEventListener('focusin', update);
 		document.addEventListener('focusout', updateAfterFocusMoves);
 		window.addEventListener('blur', updateAfterFocusMoves);
+		// Leaving a card field for the page brings focus back without a focusin
+		window.addEventListener('focus', updateAfterFocusMoves);
 		update();
 	});
 
@@ -30,6 +32,7 @@ export default function useTouchTyping() {
 		document.removeEventListener('focusin', update);
 		document.removeEventListener('focusout', updateAfterFocusMoves);
 		window.removeEventListener('blur', updateAfterFocusMoves);
+		window.removeEventListener('focus', updateAfterFocusMoves);
 	});
 
 	return { typing };

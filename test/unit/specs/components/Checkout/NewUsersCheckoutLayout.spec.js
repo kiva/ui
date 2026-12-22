@@ -100,6 +100,22 @@ describe('NewUsersCheckoutLayout footer while typing', () => {
 		expect(footerClasses()).toContain('tw-sticky');
 	});
 
+	it('pins again when focus comes back to the page from a card field', async () => {
+		mockPointer(true);
+		renderWithField();
+		const cardField = document.createElement('iframe');
+		document.body.appendChild(cardField);
+		cardField.focus();
+		window.dispatchEvent(new Event('blur'));
+		await new Promise(resolve => { setTimeout(resolve); });
+		expect(footerClasses()).toContain('tw-static');
+
+		cardField.remove();
+		window.dispatchEvent(new Event('focus'));
+		await new Promise(resolve => { setTimeout(resolve); });
+		expect(footerClasses()).toContain('tw-sticky');
+	});
+
 	it('stays pinned when a touch visitor ticks a box', async () => {
 		mockPointer(true);
 		renderWithField();

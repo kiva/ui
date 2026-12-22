@@ -564,9 +564,14 @@ export default {
 		},
 	},
 	computed: {
-		// A guest also needs a valid email and the terms accepted before the page's order button turns on
+		// A guest's order button turns on once the fields are filled; a click then checks the email format
 		readyToPay() {
-			return this.enableCheckoutButton && (!this.isGuestCheckout || !this.v$.$invalid);
+			return this.enableCheckoutButton && (!this.isGuestCheckout || this.guestFieldsFilled);
+		},
+		guestFieldsFilled() {
+			return !this.v$.email?.required?.$invalid
+				&& !this.v$.termsAgreement?.$invalid
+				&& !this.v$.selectedComms?.$invalid;
 		},
 		emailUpdatesCopy() {
 			return this.enableCommsExperiment
