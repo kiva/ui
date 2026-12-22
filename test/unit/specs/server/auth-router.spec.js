@@ -106,6 +106,20 @@ describe('auth-router /ui-login', () => {
 		expect(params.has('screen_hint')).toBe(false);
 	});
 
+	it('tells Auth0 the visitor came from checkout only when the login request says so', async () => {
+		const fromCheckout = await authorizeParams('fromCheckout=1');
+
+		expect(fromCheckout.get('fromCheckout')).toBe('true');
+		expect(fromCheckout.get('ext-fromCheckout')).toBe('true');
+		expect(fromCheckout.has('screen_hint')).toBe(false);
+		expect(fromCheckout.has('ext-kiva_login_hint')).toBe(false);
+
+		const fromElsewhere = await authorizeParams('autoPage=true&force=true&doneUrl=/checkout');
+
+		expect(fromElsewhere.has('fromCheckout')).toBe(false);
+		expect(fromElsewhere.has('ext-fromCheckout')).toBe(false);
+	});
+
 	it('sends no ext- params when no Kiva login options are set', async () => {
 		const params = await authorizeParams('force=true');
 
