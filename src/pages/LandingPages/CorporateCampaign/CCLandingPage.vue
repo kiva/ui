@@ -1244,6 +1244,10 @@ export default {
 				this.basketCredits = data.shop?.basket?.credits?.values ?? [];
 				this.hasFreeCredits = data.shop?.basket?.hasFreeCredits ?? false;
 				this.lendingRewardOffered = data.shop?.lendingRewardOffered ?? false;
+			}).catch(errorResponse => {
+				console.error(errorResponse);
+				// A failed refresh must not leave the checkout overlay up
+				this.basketUpdating = false;
 			});
 		},
 		validatePromoBasketState(basketState) {
@@ -1327,6 +1331,7 @@ export default {
 					this.balanceLeftoverCredits();
 				}).catch(errorResponse => {
 					console.error(errorResponse);
+					this.basketUpdating = false;
 				}).finally(() => {
 					this.loadingPage = false;
 					if (this.$route.hash === '#show-basket') {
