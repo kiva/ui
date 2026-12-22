@@ -1,13 +1,6 @@
 import { createHash } from 'crypto';
 
-/*
- * Builds the Content-Security-Policy-Report-Only header, with the same rules and report endpoint as the monolith's
- * Kv\Security\ContentSecurityPolicy. To allow a new third-party host (including one a GTM tag loads), add it to the
- * matching directive below with the vendor and the reason, never as a wildcard unless the vendor requires one.
- *
- * Chrome repeats the whole policy in every report and sends all of a page's reports as one request, which the
- * monolith drops if it is over 256 KB, so keep the policy short.
- */
+// Same rules as the monolith's Kv\Security\ContentSecurityPolicy; keep it short, as Chrome repeats it in every report
 
 const NONCE_BYTES = 16;
 
@@ -148,8 +141,7 @@ function getConfigSources(config) {
 	};
 }
 
-// Derived from the path, so that a page and its ESI fragments get the same nonce from separate requests.
-// Predictable, so only good for Report-Only: enforcing the policy needs a nonce that is random for each response.
+// Hash of the path, so a page and its ESI fragments match; predictable, so enforcing needs a random nonce instead
 export function getPageNonce(url) {
 	const [path] = url.split('?');
 	return createHash('sha256').update(path).digest().subarray(0, NONCE_BYTES)
