@@ -982,12 +982,12 @@ export const RecommendedLoanGoalAndExpressCheckoutModal = story({
 
 RecommendedLoanGoalAndExpressCheckoutModal.play = async ({ canvasElement }) => {
 	const canvas = within(canvasElement);
-	// GoalSelector renders the primary CTA labeled `Set <year> goal`. Clicking
+	// GoalSelector renders the primary CTA labeled `Set my <year> goal`. Clicking
 	// it dispatches the `set-goal` event handled by Single's `setGoal`, which
 	// in turn calls `enterRecommendedLoanStepAfterGoalSave()` — flipping the
 	// composable's `showRecommendLoanAfterGoalView` to true. The watcher then
 	// fetches recommended loans from the mocked Apollo response and the
 	// RecommendLoanForGoalContainer renders.
-	const setGoalButton = await canvas.findByRole('button', { name: /^Set \d{4} goal$/ });
+	const setGoalButton = await canvas.findByRole('button', { name: /^Set my \d{4} goal$/ });
 	await userEvent.click(setGoalButton);
 };
