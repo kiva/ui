@@ -153,3 +153,42 @@ describe('auth-router /ui-login', () => {
 		expect(params.has('connection')).toBe(false);
 	});
 });
+
+describe('auth-router /process-ssr-auth', () => {
+	beforeEach(() => {
+		vi.stubEnv('UI_AUTH0_CLIENT_SECRET', 'secret');
+	});
+
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it('returns a visitor to checkout logged out when they finish on an older login page', async () => {
+		const app = express();
+		app.use(session({ secret: 'test', resave: false, saveUninitialized: true }));
+		app.use(authRouter(config));
+
+		const server = await new Promise(resolve => {
+			const listening = app.listen(0, () => resolve(listening));
+		});
+		try {
+			const origin = `http://localhost:${server.address().port}`;
+			const loginFromCheckout = `${origin}/ui-login?autoPage=true&force=true&doneUrl=/checkout&fromCheckout=1`;
+
+			const olderLogin = await fetch(loginFromCheckout, { redirect: 'manual' });
+			const cookie = olderLogin.headers.getSetCookie()[0].split(';')[0];
+			const olderState = new URL(olderLogin.headers.get('location')).searchParams.get('state');
+			await fetch(loginFromCheckout, { headers: { cookie }, redirect: 'manual' });
+
+			const finished = await fetch(
+				`${origin}/process-ssr-auth?code=code&state=${olderState}`,
+				{ headers: { cookie }, redirect: 'manual' },
+			);
+
+			expect(finished.headers.get('location')).toBe('/checkout');
+			expect(finished.headers.getSetCookie().join()).toContain('kvls=deleted');
+		} finally {
+			server.close();
+		}
+	});
+});
