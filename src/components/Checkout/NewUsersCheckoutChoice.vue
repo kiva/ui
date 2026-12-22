@@ -43,7 +43,7 @@
 import { inject } from 'vue';
 import { KvButton } from '@kiva/kv-components';
 
-const REGISTER_URL = '/ui-login?autoPage=true&force=true&doneUrl=/checkout';
+const REGISTER_URL = '/ui-login?autoPage=true&force=true&doneUrl=/checkout&fromCheckout=1';
 
 defineProps({
 	// Guest checkout follows the page's eligibility rules

@@ -39,7 +39,7 @@ describe('NewUsersCheckoutChoice', () => {
 		const { getByTestId, kvTrackEvent } = renderChoice();
 		const link = getByTestId('new-users-continue-email');
 
-		expect(link.getAttribute('href')).toBe('/ui-login?autoPage=true&force=true&doneUrl=/checkout');
+		expect(link.getAttribute('href')).toBe('/ui-login?autoPage=true&force=true&doneUrl=/checkout&fromCheckout=1');
 
 		await fireEvent.click(link);
 
