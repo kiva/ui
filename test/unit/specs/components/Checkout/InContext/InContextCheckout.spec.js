@@ -1,5 +1,7 @@
+import { fireEvent, render } from '@testing-library/vue';
 import InContextCheckout from '#src/components/Checkout/InContext/InContextCheckout';
 import { getTransactionAnalyticsData } from '#src/util/checkoutUtils';
+import { globalOptions } from '../../../../specUtils';
 
 vi.mock('#src/util/checkoutUtils', async importOriginal => ({
 	...await importOriginal(),
@@ -49,5 +51,50 @@ describe('InContextCheckout completeTransaction', () => {
 		vi.runAllTimers();
 		expect(context.redirectToThanks).toHaveBeenCalledWith('12345');
 		vi.useRealTimers();
+	});
+});
+
+describe('InContextCheckout failed totals refresh', () => {
+	const KivaCreditPaymentStub = {
+		name: 'KivaCreditPayment',
+		props: ['updatingTotals'],
+		template: '<button data-testid="pay" :disabled="updatingTotals">Pay</button>',
+	};
+
+	const renderCheckout = props => render(InContextCheckout, {
+		props: {
+			isLoggedIn: true,
+			totals: { itemTotal: '25.00', creditAmountNeeded: '0.00' },
+			promoFund: {},
+			...props,
+		},
+		global: {
+			...globalOptions,
+			mocks: { ...globalOptions.mocks, $route: { path: '/cc/test' } },
+			stubs: {
+				BasketItemsList: true,
+				OrderTotals: true,
+				KivaCreditPayment: KivaCreditPaymentStub,
+			},
+		},
+	});
+
+	it('leaves payment open and shows no retry when the totals are current', () => {
+		const { getByTestId, queryByTestId } = renderCheckout();
+
+		expect(queryByTestId('totals-refresh-failed')).toBeNull();
+		expect(getByTestId('pay').disabled).toBe(false);
+	});
+
+	it('blocks payment without the loading overlay and retries the refresh on request', async () => {
+		const { container, emitted, getByTestId } = renderCheckout({ totalsRefreshFailed: true });
+
+		expect(getByTestId('totals-refresh-failed').textContent).toContain('We couldn\'t update your order total.');
+		expect(getByTestId('pay').disabled).toBe(true);
+		expect(container.querySelector('#updating-overlay')).toBeNull();
+
+		await fireEvent.click(getByTestId('totals-refresh-retry'));
+
+		expect(emitted().refreshtotals).toHaveLength(1);
 	});
 });
