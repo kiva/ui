@@ -84,13 +84,25 @@ const mockComments = [
 
 const mockLenders = [
 	{
-		id: 201, name: 'Sarah', publicId: 'sarah123', image: { hash: 'abc123' }, lenderPage: { whereabouts: 'Portland, OR' }
+		id: 201,
+		name: 'Sarah',
+		publicId: 'sarah123',
+		image: { hash: 'abc123', url: avatarUrl(PHOTO_HASH_ALT) },
+		lenderPage: { whereabouts: 'Portland, OR' },
 	},
 	{
-		id: 202, name: 'Mike', publicId: 'mike456', image: { hash: 'def456' }, lenderPage: { whereabouts: 'Austin, TX' }
+		id: 202,
+		name: 'Mike',
+		publicId: 'mike456',
+		image: { hash: 'def456', url: avatarUrl(PHOTO_HASH) },
+		lenderPage: { whereabouts: 'Austin, TX' },
 	},
 	{
-		id: 203, name: 'Emma', publicId: 'emma789', image: { hash: 'ghi789' }, lenderPage: { whereabouts: 'London, UK' }
+		id: 203,
+		name: 'Emma',
+		publicId: 'emma789',
+		image: { hash: 'ghi789', url: avatarUrl(LEGACY_PLACEHOLDER_HASH) },
+		lenderPage: { whereabouts: 'London, UK' },
 	},
 ];
 
