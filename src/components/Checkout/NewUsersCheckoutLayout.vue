@@ -68,9 +68,9 @@ const { typing } = useTouchTyping();
 </script>
 
 <style lang="postcss" scoped>
-/* No shadow token casts upward */
+/* No shadow token casts upward; only a pinned footer sits over content */
 @media (width < 64rem) {
-	.new-users-checkout-footer {
+	.new-users-checkout-footer.tw-sticky {
 		box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
 	}
 }
