@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import ExpressCheckoutModal from '#src/components/Thanks/ExpressCheckout/ExpressCheckoutModal';
 
 const {
+	mockCaptureException,
 	mockCreateBasket,
 	mockExecuteOneTimeCheckout,
 	mockFormatPreCheckoutValidationErrors,
@@ -16,6 +17,7 @@ const {
 	mockValidatePreCheckoutBasket,
 	mockWatchBasketTotals,
 } = vi.hoisted(() => ({
+	mockCaptureException: vi.fn(),
 	mockCreateBasket: vi.fn(),
 	mockExecuteOneTimeCheckout: vi.fn(),
 	mockFormatPreCheckoutValidationErrors: vi.fn(),
@@ -85,6 +87,10 @@ vi.mock('#src/util/checkout/checkoutValidationUtils', async importOriginal => ({
 	...await importOriginal(),
 	formatPreCheckoutValidationErrors: mockFormatPreCheckoutValidationErrors,
 	validatePreCheckoutBasket: mockValidatePreCheckoutBasket,
+}));
+
+vi.mock('@sentry/vue', () => ({
+	captureException: mockCaptureException,
 }));
 
 vi.mock('#src/util/logFormatter', () => ({
@@ -267,6 +273,7 @@ describe('ExpressCheckoutModal', () => {
 				'error',
 			);
 			expect(mockLogFormatter).toHaveBeenCalledWith(expect.any(String), 'error', { error });
+			expect(mockCaptureException).toHaveBeenCalledWith(error);
 			expect(wrapper.find('form').exists()).toBe(true);
 			expect(wrapper.emitted('close')).toBeUndefined();
 			expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined();

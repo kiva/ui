@@ -77,6 +77,7 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 import numeral from 'numeral';
+import * as Sentry from '@sentry/vue';
 import {
 	basketTotalsQuery,
 	createBasket,
@@ -256,6 +257,7 @@ const onSubmit = async () => {
 		}).catch(error => {
 			// A failed refetch is recoverable, so the form stays open for a retry
 			logFormatter('ExpressCheckoutModal could not confirm the basket total', 'error', { error });
+			Sentry.captureException(error);
 			return BASKET_TOTAL_UNCONFIRMED_MESSAGE;
 		});
 		if (totalStatus !== true) {
