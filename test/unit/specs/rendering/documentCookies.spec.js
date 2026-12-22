@@ -14,6 +14,12 @@ describe('renderDocumentCookies', () => {
 		expect(result).toBe(expected);
 	});
 
+	it('puts the nonce on its own script tag only, since cookie values can hold markup', () => {
+		const cookieStore = { getSetCookies: () => ['foo=</script><script>a()</script>'] };
+		expect(renderDocumentCookies(cookieStore, 'abc'))
+			.toBe('<script nonce="abc">document.cookie=\'foo=</script><script>a()</script>\';</script>');
+	});
+
 	it('returns an empty string if there are no cookies', () => {
 		const cookieStore = { getSetCookies: () => [] };
 		const result = renderDocumentCookies(cookieStore);

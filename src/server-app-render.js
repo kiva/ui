@@ -9,6 +9,7 @@ import { renderExternals } from '#src/rendering/externals';
 import renderGlobals from '#src/rendering/globals';
 import renderConfigGlobal from '#src/rendering/kvConfig';
 import { renderPreloadLinks } from '#src/rendering/preloadLinks';
+import { addScriptNonce } from '#src/rendering/scriptNonce';
 import { preFetchAll } from '#src/util/apolloPreFetch';
 import { authenticationGuard } from '#src/util/authenticationGuard';
 import setBasketCookie from '#src/util/basketCookie';
@@ -36,6 +37,7 @@ export default async function renderPage({
 		ssrManifest,
 		template,
 		forceHeader,
+		nonce,
 	} = context;
 
 	// Create a new router instance. This will set the initial route and potentially redirect or 404.
@@ -132,9 +134,9 @@ export default async function renderPage({
 			appHtml: isDev ? '' : appHtml,
 			// Inject Teleport markup collected during SSR into the #teleports container
 			teleports: isDev ? '' : (context.teleports?.['#teleports'] ?? ''),
-			appState,
-			appConfig: renderConfigGlobal(config),
-			externals: renderExternals(config),
+			appState: addScriptNonce(appState, nonce),
+			appConfig: addScriptNonce(renderConfigGlobal(config), nonce),
+			externals: addScriptNonce(renderExternals(config), nonce),
 			googleTagmanagerId: config.googleTagmanagerId,
 			preloadLinks,
 			// Do not add manifest for local development, as the urls in the manifest do not match their
