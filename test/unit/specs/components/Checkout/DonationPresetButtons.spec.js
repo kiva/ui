@@ -3,11 +3,18 @@ import DonationPresetButtons from '#src/components/Checkout/DonationPresetButton
 
 const presets = ['3.75', '5.00'];
 
+const kvTrackEvent = vi.fn();
+
 const renderButtons = (props = {}) => render(DonationPresetButtons, {
 	props: { presets, selected: 2, ...props },
+	global: { provide: { $kvTrackEvent: kvTrackEvent } },
 });
 
 describe('DonationPresetButtons', () => {
+	beforeEach(() => {
+		kvTrackEvent.mockClear();
+	});
+
 	it('shows both presets and Other, marking the selected one', () => {
 		const { getByTestId } = renderButtons();
 
@@ -34,17 +41,49 @@ describe('DonationPresetButtons', () => {
 		expect(emitted().other).toHaveLength(1);
 	});
 
-	it('ignores a click on the preset already selected', async () => {
-		const { getByTestId, emitted } = renderButtons();
-
-		await fireEvent.click(getByTestId('basket-donation-preset-2'));
-
-		expect(emitted().select).toBeUndefined();
-	});
-
 	it('disables every button while saving', () => {
 		const { getAllByRole } = renderButtons({ disabled: true });
 
 		expect(getAllByRole('button').every(button => button.disabled)).toBe(true);
+	});
+
+	describe('tracking', () => {
+		it('tracks a click on each preset by its position', async () => {
+			const { getByTestId } = renderButtons({ selected: 'other' });
+
+			await fireEvent.click(getByTestId('basket-donation-preset-1'));
+			await fireEvent.click(getByTestId('basket-donation-preset-2'));
+
+			expect(kvTrackEvent.mock.calls).toEqual([
+				['basket', 'Edit Donation-preset', 1],
+				['basket', 'Edit Donation-preset', 2],
+			]);
+		});
+
+		it('tracks a tap on the selected preset without saving it again', async () => {
+			const { getByTestId, emitted } = renderButtons();
+
+			await fireEvent.click(getByTestId('basket-donation-preset-2'));
+
+			expect(kvTrackEvent.mock.calls).toEqual([['basket', 'Edit Donation-preset', 2]]);
+			expect(emitted().select).toBeUndefined();
+		});
+
+		it('leaves Other to its existing tracking', async () => {
+			const { getByTestId, emitted } = renderButtons();
+
+			await fireEvent.click(getByTestId('basket-donation-preset-other'));
+
+			expect(kvTrackEvent).not.toHaveBeenCalled();
+			expect(emitted().other).toHaveLength(1);
+		});
+
+		it('sends nothing while a save is running', async () => {
+			const { getByTestId } = renderButtons({ disabled: true });
+
+			await fireEvent.click(getByTestId('basket-donation-preset-1'));
+
+			expect(kvTrackEvent).not.toHaveBeenCalled();
+		});
 	});
 });
