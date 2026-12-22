@@ -34,7 +34,13 @@
 					lg:tw-static lg:tw-mt-0 lg:tw-mx-0 lg:tw-px-3 lg:tw-pt-0 lg:tw-pb-4
 					lg:tw-bg-gray-50 lg:tw-border lg:tw-border-t-0 lg:tw-border-gray-100 lg:tw-rounded-b
 					print:tw-hidden"
-				:class="{ 'lg:tw-hidden': !$slots.footer, 'tw-sticky': !typing, 'tw-static': typing }"
+				:class="{
+					'lg:tw-hidden': !$slots.footer,
+					'tw-sticky': !typing,
+					'tw-static': typing,
+					'new-users-checkout-footer-shadow': pinned && !typing,
+				}"
+				ref="footer"
 				data-testid="new-users-checkout-footer"
 			>
 				<div class="tw-flex tw-flex-col tw-gap-2 md:tw-w-3/4 md:tw-mx-auto lg:tw-w-auto">
@@ -53,8 +59,10 @@
 </template>
 
 <script setup>
+import { useTemplateRef } from 'vue';
 import useNewUsersCheckout from '#src/composables/useNewUsersCheckout';
 import useTouchTyping from '#src/composables/useTouchTyping';
+import usePinnedToBottom from '#src/composables/usePinnedToBottom';
 
 const props = defineProps({
 	totals: {
@@ -65,12 +73,13 @@ const props = defineProps({
 
 const { formattedTotal } = useNewUsersCheckout(() => props.totals);
 const { typing } = useTouchTyping();
+const { pinned } = usePinnedToBottom(useTemplateRef('footer'));
 </script>
 
 <style lang="postcss" scoped>
 /* No shadow token casts upward; only a pinned footer sits over content */
 @media (width < 64rem) {
-	.new-users-checkout-footer.tw-sticky {
+	.new-users-checkout-footer-shadow {
 		box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
 	}
 }

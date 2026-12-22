@@ -118,3 +118,52 @@ describe('NewUsersCheckoutLayout footer while typing', () => {
 		expect(footerClasses()).toContain('tw-sticky');
 	});
 });
+
+describe('NewUsersCheckoutLayout footer shadow', () => {
+	let view;
+	let reportVisibility;
+	const SHADOW = 'new-users-checkout-footer-shadow';
+
+	beforeEach(() => {
+		vi.stubGlobal('IntersectionObserver', vi.fn(callback => {
+			reportVisibility = ratio => callback([{ intersectionRatio: ratio }]);
+			return { observe: vi.fn(), disconnect: vi.fn() };
+		}));
+		vi.stubGlobal('matchMedia', query => ({ matches: query === '(pointer: coarse)', media: query }));
+		view = render(NewUsersCheckoutLayout, {
+			slots: { summary: '<input data-testid="field">' },
+			container: document.body.appendChild(document.createElement('div')),
+		});
+	});
+
+	afterEach(() => {
+		view?.unmount();
+		vi.unstubAllGlobals();
+	});
+
+	const footerClasses = () => view.getByTestId('new-users-checkout-footer').classList;
+
+	it('casts a shadow while the footer is pinned over the page', async () => {
+		reportVisibility(0.98);
+		await nextTick();
+
+		expect(footerClasses()).toContain(SHADOW);
+	});
+
+	it('drops the shadow once the footer settles in place at the end of the page', async () => {
+		reportVisibility(0.98);
+		await nextTick();
+		reportVisibility(1);
+		await nextTick();
+
+		expect(footerClasses()).not.toContain(SHADOW);
+	});
+
+	it('drops the shadow while a touch visitor types', async () => {
+		reportVisibility(0.98);
+		view.getByTestId('field').focus();
+		await nextTick();
+
+		expect(footerClasses()).not.toContain(SHADOW);
+	});
+});
