@@ -40,6 +40,7 @@ const story = (args) => {
 	const template = (_args, { argTypes }) => ({
 		props: Object.keys(argTypes),
 		components: { GoalEntrypoint },
+		mixins: [apolloStoryMixin()],
 		setup() {
 			const kvTrackFunction = () => {};
 			return {
