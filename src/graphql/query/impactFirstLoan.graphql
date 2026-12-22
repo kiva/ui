@@ -1,0 +1,43 @@
+# Transactions must arrive oldest-first: getMyFirstLoan picks the first
+# non-refunded loan, so the card shows the lender's earliest loan.
+query impactFirstLoan {
+	my {
+		id
+		transactions(filter: { category: loan, sortBy: oldest }) {
+			values {
+				createTime
+				loan(resolveForAllLoanItems: true) {
+					id
+					name
+					status
+					anonymizationLevel
+					refundedDate
+					use
+					loanAmount
+					borrowerCount
+					distributionModel
+					whySpecial
+					image {
+						id
+						hash
+					}
+					geocode {
+						country {
+							id
+							name
+							isoCode
+						}
+					}
+					sector {
+						id
+						name
+					}
+					activity {
+						id
+						name
+					}
+				}
+			}
+		}
+	}
+}
