@@ -36,7 +36,7 @@
 				size="small"
 				class="!tw-rounded-sm !tw-text-action"
 			>
-				{{ formatUsd(promoCredit.amount) }} credit applied
+				{{ promoCredit.formattedAmount }} credit applied
 			</kv-pill>
 			<p v-if="promoCredit.displayName" class="tw-text-small lg:tw-text-base tw-text-secondary">
 				Sponsored by: <span class="tw-font-medium">{{ promoCredit.displayName }}</span>
@@ -62,14 +62,13 @@ export default {
 			default: () => []
 		}
 	},
-	methods: {
-		formatUsd,
-	},
 	computed: {
 		formattedPromoCredits() {
 			return this.appliedPromoCredits.map(credit => {
+				const amount = credit?.applied ?? credit?.amount ?? 0;
 				return {
-					amount: credit?.applied ?? credit?.amount ?? 0,
+					amount,
+					formattedAmount: formatUsd(amount),
 					displayName: credit?.promoFund?.displayName ?? null
 				};
 			});

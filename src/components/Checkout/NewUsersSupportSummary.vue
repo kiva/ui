@@ -200,7 +200,7 @@ const {
 
 const promoOptOutVisible = ref(false);
 
-// The promo link that applied the credit would apply it again on reload
+// Drops the promo query param from the url after opting out
 const handlePromotionRemoved = () => {
 	emit('refreshtotals');
 	router.push(router.currentRoute.value.path);
