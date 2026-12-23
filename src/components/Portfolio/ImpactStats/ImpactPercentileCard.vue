@@ -67,7 +67,11 @@
 			</KvPill>
 		</div>
 		<div v-if="isYear && (isTopPercentile || nextStep)" class="tw-flex tw-flex-col tw-gap-2 tw-p-2.5 md:tw-p-3">
-			<p v-if="isTopPercentile" class="tw-text-caption tw-text-secondary" data-testid="impact-percentile-thanks">
+			<p
+				v-if="isTopPercentile"
+				class="tw-text-caption tw-text-secondary tw-text-balance"
+				data-testid="impact-percentile-thanks"
+			>
 				You're in the top 1% of Kiva lenders this year. Thank you!
 			</p>
 			<template v-else>

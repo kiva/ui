@@ -187,7 +187,7 @@ describe('LendingInsights next percentile', () => {
 		},
 	});
 
-	const mountYearInsights = () => {
+	const mountYearInsights = ({ percentile = 94 } = {}) => {
 		const lifetime = lifetimeData({ deposited: 10000 });
 		const responses = {
 			lendingInsights: lifetime,
@@ -204,7 +204,7 @@ describe('LendingInsights next percentile', () => {
 			percentilePerYear: {
 				lend: {
 					percentilePerYear: {
-						percentile: 94, percentileNext25: 94, threshold: 900, nextPercentileThreshold: 1050,
+						percentile, percentileNext25: 94, threshold: 900, nextPercentileThreshold: 1050,
 					},
 				},
 			},
@@ -241,5 +241,14 @@ describe('LendingInsights next percentile', () => {
 
 		expect(wrapper.text()).toContain('$40 more to reach top 5%');
 		expect(wrapper.text()).not.toContain('$150');
+	});
+
+	it('rounds a fractional percentile down to match the next step', async () => {
+		const wrapper = mountYearInsights({ percentile: 94.6 });
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('94th');
+		expect(wrapper.text()).not.toContain('95th');
+		expect(wrapper.text()).toContain('$40 more to reach top 5%');
 	});
 });

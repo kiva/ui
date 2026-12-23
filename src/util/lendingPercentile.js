@@ -1,6 +1,6 @@
 export const MAX_PERCENTILE = 99;
 
-const SHARE_AMOUNT = 25;
+export const SHARE_AMOUNT = 25;
 
 export function getNextPercentileStep(amount, percentileData) {
 	if (!percentileData) return null;

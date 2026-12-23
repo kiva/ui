@@ -8,7 +8,7 @@ import {
 import loanStatsByYearQuery from '#src/graphql/query/loanStatsByYear.graphql';
 import impactLifetimePercentileQuery from '#src/graphql/query/portfolio/impactLifetimePercentile.graphql';
 import percentilePerYearQuery from '#src/graphql/query/percentilePerYear.graphql';
-import { getNextPercentileStep } from '#src/util/lendingPercentile';
+import { getNextPercentileStep, SHARE_AMOUNT } from '#src/util/lendingPercentile';
 import logReadQueryError from '#src/util/logReadQueryError';
 import { parseMoney } from '#src/util/numberUtils';
 import useApolloQuery from '#src/composables/useApolloQuery';
@@ -71,7 +71,7 @@ export default function useImpactPercentile() {
 
 		apollo.query({
 			query: percentilePerYearQuery,
-			variables: { amount: amount > 0 ? Math.floor(amount) : 25 },
+			variables: { amount: amount > 0 ? Math.floor(amount) : SHARE_AMOUNT },
 		}).then(({ data }) => {
 			const percentile = data?.lend?.percentilePerYear;
 			if (!percentile) {

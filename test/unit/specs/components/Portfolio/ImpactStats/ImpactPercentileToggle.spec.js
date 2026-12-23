@@ -14,11 +14,12 @@ describe('ImpactPercentileToggle', () => {
 		getByRole('group', { name: 'Percentile period' });
 	});
 
-	it('marks the selected period as pressed', () => {
-		const { getByRole } = renderToggle('year');
+	it.each(['year', 'lifetime'])('marks the selected period as pressed (%s)', period => {
+		const { getByRole } = renderToggle(period);
+		const pressed = name => getByRole('button', { name }).getAttribute('aria-pressed');
 
-		expect(getByRole('button', { name: 'This year' }).getAttribute('aria-pressed')).toBe('true');
-		expect(getByRole('button', { name: 'Lifetime' }).getAttribute('aria-pressed')).toBe('false');
+		expect(pressed('This year')).toBe(String(period === 'year'));
+		expect(pressed('Lifetime')).toBe(String(period === 'lifetime'));
 	});
 
 	it('emits the period picked', async () => {

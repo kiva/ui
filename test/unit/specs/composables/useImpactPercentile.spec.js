@@ -257,6 +257,26 @@ describe('useImpactPercentile', () => {
 		expect(fixture.yearPercentile()).toBe('97');
 	});
 
+	it('ignores a failure for an amount that has been superseded', async () => {
+		const fixture = renderFixture({
+			hold: 'percentilePerYear',
+			answers: {
+				percentilePerYear: (observer, { amount }) => (amount === 2000
+					? respondWith(percentileStats(defaultPercentile))
+					: failWith(new Error('Network error')))(observer),
+			},
+		});
+		await nearViewport();
+		await writeLoanStats(fixture.apollo, loanStats('2000.00'));
+
+		fixture.release();
+		await flushPromises();
+
+		expect(requests.percentilePerYear).toEqual([{ amount: 1010 }, { amount: 2000 }]);
+		expect(fixture.error()).toBe('false');
+		expect(logReadQueryError).not.toHaveBeenCalled();
+	});
+
 	it.each(['loanStatsByYear', 'impactLifetimePercentile', 'percentilePerYear'])(
 		'reports and logs a failed %s request, without loading',
 		async name => {

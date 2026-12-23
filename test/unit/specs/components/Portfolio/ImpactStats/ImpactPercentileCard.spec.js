@@ -46,6 +46,10 @@ describe('ImpactPercentileCard', () => {
 		renderCard().getByRole('heading', { level: 3, name: 'Lending percentile' });
 	});
 
+	it('keeps its test id on the card', () => {
+		renderCard().getByTestId('impact-percentile');
+	});
+
 	it('shows this year\'s percentile and how far the lender has out-lent others', () => {
 		const { getByText, text } = renderCard();
 
@@ -103,6 +107,14 @@ describe('ImpactPercentileCard', () => {
 		expect(result.text('impact-percentile-thanks'))
 			.toBe('You\'re in the top 1% of Kiva lenders this year. Thank you!');
 		expectNoNextStep(result);
+	});
+
+	it('shows the percentile alone when there is no next step below the top', () => {
+		const result = renderCard({ yearPercentile: 90, nextStep: null });
+
+		expect(result.text('impact-percentile-value')).toBe('90th percentile');
+		expectNoNextStep(result);
+		expect(result.queryByTestId('impact-percentile-thanks')).toBeNull();
 	});
 
 	it('shows the lifetime percentile without a next step', async () => {

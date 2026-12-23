@@ -580,7 +580,7 @@ export default {
 					});
 				}).then(({ lendingStatsData, percentileStatsData }) => {
 					const percentileData = percentileStatsData?.lend?.percentilePerYear || {};
-					this.currentYearPercentile = toNumber(percentileData.percentile);
+					this.currentYearPercentile = Math.floor(toNumber(percentileData.percentile));
 					this.formattedCurrentYearPercentile = numeral(this.currentYearPercentile).format('0o');
 
 					const updatedPercentile = () => {
