@@ -101,7 +101,9 @@ export function hasPromoSession(data) {
 	if (data?.shop?.promoCampaign?.managedAccount?.pageId) {
 		return true;
 	}
-	// 5. UPC Campaign Banner (promoCampaign.managedAccount.campaignInfo.upc, partnerName, upcCampaignLink)
+	// 5. UPC Campaign Banner (promoCampaign.managedAccount.campaignInfo.upc, partnerName, upcCampaignLink);
+	// the custom UPC bar needs the same upc plus the kvupcbanner cookie, and its basket credit
+	// already counts in 3
 	const managedAccount = data?.shop?.promoCampaign?.managedAccount;
 	const upc = managedAccount?.campaignInfo?.upc;
 	const partnerName = managedAccount?.strategicPartner?.partnerName;

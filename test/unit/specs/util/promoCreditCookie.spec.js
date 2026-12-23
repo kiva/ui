@@ -6,6 +6,9 @@ import {
 	getPromoCreditBannerCookie,
 	getKivaLendingCreditCookie,
 	clearKivaLendingCreditCookie,
+	getCustomUpcBannerCookie,
+	parseCustomUpcBanner,
+	CUSTOM_UPC_BANNER_COOKIE_NAME,
 } from '#src/util/promoCreditCookie';
 
 describe('promoCreditCookie util', () => {
@@ -150,6 +153,73 @@ describe('promoCreditCookie util', () => {
 			const result = getKivaLendingCreditCookie(cookieStore);
 
 			expect(result).toBe(0);
+		});
+	});
+
+	describe('custom upc banner cookie', () => {
+		const stored = { c: 'trykiva20', l: '/lp/try-kiva?upc=TryKiva20', t: 'Your $20 credit is waiting' };
+		const expected = { link: '/lp/try-kiva?upc=TryKiva20', copy: 'Your $20 credit is waiting' };
+
+		it('reads the raw cookie value', () => {
+			const cookieStore = {
+				get: vi.fn().mockReturnValue('raw'),
+			};
+
+			expect(getCustomUpcBannerCookie(cookieStore)).toBe('raw');
+			expect(cookieStore.get).toHaveBeenCalledWith(CUSTOM_UPC_BANNER_COOKIE_NAME);
+			expect(CUSTOM_UPC_BANNER_COOKIE_NAME).toBe('kvupcbanner');
+		});
+
+		it('parses the URL-encoded JSON the landing page writes', () => {
+			expect(parseCustomUpcBanner(encodeURIComponent(JSON.stringify(stored)), 'trykiva20')).toEqual(expected);
+		});
+
+		it('parses plain JSON and an already parsed object', () => {
+			expect(parseCustomUpcBanner(JSON.stringify(stored), 'trykiva20')).toEqual(expected);
+			expect(parseCustomUpcBanner(stored, 'trykiva20')).toEqual(expected);
+		});
+
+		it('keeps a percent sign in the copy of the decoded value the cookie store returns', () => {
+			const withPercent = { ...stored, t: 'Save 50% today' };
+			expect(parseCustomUpcBanner(JSON.stringify(withPercent), 'trykiva20'))
+				.toEqual({ ...expected, copy: 'Save 50% today' });
+		});
+
+		it('returns the link and copy when the code matches ignoring case', () => {
+			expect(parseCustomUpcBanner(stored, 'TryKiva20')).toEqual(expected);
+		});
+
+		it('returns null when the code differs', () => {
+			expect(parseCustomUpcBanner(stored, 'summer25')).toBeNull();
+			expect(parseCustomUpcBanner(stored, null)).toBeNull();
+		});
+
+		it('returns null for an absolute, protocol-relative or javascript link', () => {
+			// eslint-disable-next-line no-script-url -- the forged value the parser must refuse
+			['https://evil.example/', '//evil.example/', 'javascript:alert(1)', ''].forEach(l => {
+				expect(parseCustomUpcBanner({ ...stored, l }, 'trykiva20')).toBeNull();
+			});
+		});
+
+		it('returns null when the cookie is unparsable', () => {
+			expect(parseCustomUpcBanner('not json', 'trykiva20')).toBeNull();
+			expect(parseCustomUpcBanner('%E0%A4%A', 'trykiva20')).toBeNull();
+			expect(parseCustomUpcBanner(null, 'trykiva20')).toBeNull();
+			expect(parseCustomUpcBanner(undefined, 'trykiva20')).toBeNull();
+			expect(parseCustomUpcBanner(42, 'trykiva20')).toBeNull();
+		});
+
+		it('keeps a long copy', () => {
+			const copy = 'x'.repeat(400);
+			expect(parseCustomUpcBanner({ ...stored, t: copy }, 'trykiva20')).toEqual({ ...expected, copy });
+		});
+
+		it('returns copy null when the stored copy is missing, empty or not a string', () => {
+			expect(parseCustomUpcBanner({ c: stored.c, l: stored.l }, 'trykiva20'))
+				.toEqual({ ...expected, copy: null });
+			expect(parseCustomUpcBanner({ ...stored, t: '' }, 'trykiva20')).toEqual({ ...expected, copy: null });
+			expect(parseCustomUpcBanner({ ...stored, t: { rich: true } }, 'trykiva20'))
+				.toEqual({ ...expected, copy: null });
 		});
 	});
 });
