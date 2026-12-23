@@ -1,4 +1,4 @@
-import { render } from '@testing-library/vue';
+import { fireEvent, render } from '@testing-library/vue';
 import { computed } from 'vue';
 import ImpactStatsLayout from '#src/components/Portfolio/ImpactStats/ImpactStatsLayout';
 
@@ -13,7 +13,7 @@ const LEFT = [
 	'impact-partner',
 ];
 const RIGHT = ['impact-goal', 'impact-percentile', 'impact-badges', 'impact-first-loan'];
-const SECTION_TITLES = ['Lending percentile', 'Your first loan on Kiva'];
+const SECTION_TITLES = ['Lending percentile'];
 
 const mockState = {};
 
@@ -21,15 +21,19 @@ vi.mock('#src/composables/useImpactStats', () => ({
 	default: () => mockState,
 }));
 
-const renderLayout = ({ showGivingFund = false } = {}) => {
-	Object.assign(mockState, { showGivingFund: computed(() => showGivingFund) });
+const renderLayout = ({ showGivingFund = false, livesTouched = 12 } = {}) => {
+	Object.assign(mockState, {
+		showGivingFund: computed(() => showGivingFund),
+		livesTouched: computed(() => livesTouched),
+	});
 
 	return render(ImpactStatsLayout, {
 		global: {
 			stubs: {
 				ImpactJumpMenu: {
 					name: 'ImpactJumpMenu',
-					template: '<nav data-testid="impact-jump-menu"></nav>',
+					props: ['hideRememberThem'],
+					template: '<nav data-testid="impact-jump-menu">{{ hideRememberThem }}</nav>',
 				},
 				AccountOverviewCard: {
 					name: 'AccountOverviewCard',
@@ -59,6 +63,11 @@ const renderLayout = ({ showGivingFund = false } = {}) => {
 				ImpactGoalCard: {
 					name: 'ImpactGoalCard',
 					template: '<div data-testid="impact-goal"></div>',
+				},
+				ImpactFirstLoanCard: {
+					name: 'ImpactFirstLoanCard',
+					emits: ['empty'],
+					template: '<div data-testid="impact-first-loan" @click="$emit(\'empty\')"></div>',
 				},
 			},
 		},
@@ -176,6 +185,29 @@ describe('ImpactStatsLayout', () => {
 			.map(el => el.dataset.testid ?? el.textContent.trim());
 
 		expect(order.slice(-3)).toEqual(['impact-badges', 'Remember them?', 'impact-first-loan']);
+	});
+
+	it('hides "Remember them?" and its jump link when there is no first loan to show', async () => {
+		const { getByTestId, queryByTestId, queryByRole } = renderLayout();
+		expect(getByTestId('impact-jump-menu').textContent).toBe('false');
+
+		await fireEvent.click(getByTestId('impact-first-loan'));
+
+		expect(queryByRole('heading', { name: 'Remember them?' })).toBeNull();
+		expect(queryByTestId('impact-first-loan')).toBeNull();
+		expect(getByTestId('impact-jump-menu').textContent).toBe('true');
+	});
+
+	it('hides "Remember them?" from the start for a lender with no loans', () => {
+		const { getByTestId, queryByTestId, queryByRole } = renderLayout({ livesTouched: 0 });
+
+		expect(queryByRole('heading', { name: 'Remember them?' })).toBeNull();
+		expect(queryByTestId('impact-first-loan')).toBeNull();
+		expect(getByTestId('impact-jump-menu').textContent).toBe('true');
+	});
+
+	it('shows "Remember them?" when the lender\'s stats are unknown', () => {
+		renderLayout({ livesTouched: null }).getByTestId('impact-first-loan');
 	});
 
 	it('shows the giving fund card beside the account overview card for giving fund lenders', () => {
