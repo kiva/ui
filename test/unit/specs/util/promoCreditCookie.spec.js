@@ -7,6 +7,7 @@ import {
 	getKivaLendingCreditCookie,
 	clearKivaLendingCreditCookie,
 	getCustomUpcBannerCookie,
+	clearCustomUpcBannerCookie,
 	parseCustomUpcBanner,
 	CUSTOM_UPC_BANNER_COOKIE_NAME,
 } from '#src/util/promoCreditCookie';
@@ -168,6 +169,16 @@ describe('promoCreditCookie util', () => {
 			expect(getCustomUpcBannerCookie(cookieStore)).toBe('raw');
 			expect(cookieStore.get).toHaveBeenCalledWith(CUSTOM_UPC_BANNER_COOKIE_NAME);
 			expect(CUSTOM_UPC_BANNER_COOKIE_NAME).toBe('kvupcbanner');
+		});
+
+		it('clears the cookie on the site path once the code was spent', () => {
+			const cookieStore = {
+				remove: vi.fn(),
+			};
+
+			clearCustomUpcBannerCookie(cookieStore);
+
+			expect(cookieStore.remove).toHaveBeenCalledWith(CUSTOM_UPC_BANNER_COOKIE_NAME, { path: '/' });
 		});
 
 		it('parses the URL-encoded JSON the landing page writes', () => {

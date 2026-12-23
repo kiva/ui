@@ -55,6 +55,11 @@ export const clearKivaLendingCreditCookie = cookieStore => {
  */
 export const getCustomUpcBannerCookie = cookieStore => cookieStore.get(CUSTOM_UPC_BANNER_COOKIE_NAME);
 
+/** Forgets the way back to the landing page once the code has been spent at checkout. */
+export const clearCustomUpcBannerCookie = cookieStore => {
+	cookieStore.remove(CUSTOM_UPC_BANNER_COOKIE_NAME, { path: '/' });
+};
+
 /**
  * A cookie's JSON payload: the value as is when the store already parsed it, else the string parsed
  * as plain JSON or, failing that, URL-decoded first. Null when it holds no JSON at all.
