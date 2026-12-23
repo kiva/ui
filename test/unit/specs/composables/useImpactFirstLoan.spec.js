@@ -16,14 +16,9 @@ vi.mock('#src/util/logReadQueryError');
 
 const flushPromises = () => new Promise(resolve => { setTimeout(resolve); });
 
-// A loan transaction as the impactFirstLoan query shapes it. `overrides` lets a
-// test flip the fields getMyFirstLoan/shouldShowFirstLoan read (status,
-// refundedDate, anonymizationLevel).
 const loanTransaction = (id, createTime, overrides = {}) => ({
 	__typename: 'Transaction',
-	category: 'loan',
 	createTime,
-	effectiveTime: createTime,
 	loan: {
 		__typename: 'LoanDirect',
 		id,
@@ -32,15 +27,13 @@ const loanTransaction = (id, createTime, overrides = {}) => ({
 		anonymizationLevel: 'none',
 		refundedDate: null,
 		use: 'Started a small business',
-		loanAmount: 500,
-		borrowerCount: 1,
-		distributionModel: 'direct',
 		whySpecial: null,
 		image: { __typename: 'Image', id: `img-${id}`, hash: `hash-${id}` },
 		geocode: {
 			__typename: 'Geocode',
+			city: 'Nairobi',
 			country: {
-				__typename: 'Country', id: 1, name: 'Kenya', isoCode: 'KE'
+				__typename: 'Country', id: 1, name: 'Kenya'
 			},
 		},
 		sector: { __typename: 'Sector', id: 3, name: 'Arts' },
@@ -114,7 +107,7 @@ describe('useImpactFirstLoan', () => {
 		expect(fixture.loading()).toBe('true');
 	});
 
-	it('returns the first non-refunded loan and the date it was lent', async () => {
+	it('returns the first funded loan and the date it was lent', async () => {
 		const lentOn = '2020-03-13T12:00:00.000Z';
 		const fixture = renderFixture(respondWith(response([
 			loanTransaction(101, '2019-01-01T00:00:00.000Z', {
@@ -131,7 +124,7 @@ describe('useImpactFirstLoan', () => {
 		expect(fixture.error()).toBe('false');
 	});
 
-	it('hides the loan when the first eligible loan is anonymous', async () => {
+	it('returns no loan when the first funded loan is anonymous, even with later loans', async () => {
 		const fixture = renderFixture(respondWith(response([
 			loanTransaction(201, '2020-03-13T12:00:00.000Z', { anonymizationLevel: 'full' }),
 			loanTransaction(202, '2021-01-01T00:00:00.000Z'),

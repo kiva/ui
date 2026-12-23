@@ -1,39 +1,22 @@
-import { isLoanAnonymous } from '#src/util/myKiva/myKivaJourneyCardUtils';
+import {
+	DEFAULTED,
+	ENDED,
+	FUNDED,
+	PAYING_BACK,
+	RAISED,
+} from '#src/api/fixtures/LoanStatusEnum';
+
+const FUNDED_STATUSES = [FUNDED, RAISED, PAYING_BACK, ENDED, DEFAULTED];
 
 /**
- * Whether a loan transaction's loan no longer counts as a loan this lender has.
- * `status` is the API's verdict; `refundedDate` catches loans whose status has not caught up.
+ * The lender's first purchase of a loan that went on to be funded and wasn't refunded.
  *
- * @param {object|null} loan - the `loan` of a `Transaction`
- * @returns {boolean}
+ * @param {Array<object>|null} [transactions] - Loan purchases, oldest first
+ * @returns {object|null}
  */
-const isRefunded = loan => loan.status === 'refunded' || !!loan.refundedDate;
-
-/**
- * The loan behind this lender's first loan transaction, the one the "Your first loan on Kiva"
- * card tells the story of.
- *
- * Transactions arrive oldest first. Refunded loans are passed over, but an anonymous loan is
- * returned: the card hides rather than reaching past it for a later, public loan
- * (CIT-5655 requirement 3).
- *
- * @param {Array<{loan: object|null}>|null|undefined} transactions - `my.transactions.values`
- * @returns {object|null} the earliest non-refunded loan, or null when there is none
- */
-export function getMyFirstLoan(transactions) {
-	const first = (transactions ?? [])
-		.filter(transaction => !!transaction?.loan)
-		.find(transaction => !isRefunded(transaction.loan));
-
-	return first?.loan ?? null;
-}
-
-/**
- * Whether the card may name a borrower for this loan.
- *
- * @param {object|null} loan - the result of `getMyFirstLoan`
- * @returns {boolean}
- */
-export function shouldShowFirstLoan(loan) {
-	return !!loan && !isLoanAnonymous(loan);
+export default function getFirstFundedTransaction(transactions) {
+	return transactions?.find(transaction => {
+		const loan = transaction?.loan;
+		return FUNDED_STATUSES.includes(loan?.status) && !loan.refundedDate;
+	}) ?? null;
 }

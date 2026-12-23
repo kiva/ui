@@ -12,5 +12,7 @@ import useImpactFirstLoan from '#src/composables/useImpactFirstLoan';
 
 defineOptions({ name: 'UsesImpactFirstLoan' });
 
-const { loan, loanedOn, loading, error } = useImpactFirstLoan();
+const {
+	loan, loanedOn, loading, error
+} = useImpactFirstLoan();
 </script>
