@@ -149,7 +149,8 @@ watch(() => !loading.value && !error.value && !loan.value, isEmpty => {
 
 <style lang="postcss" scoped>
 .first-loan__photo {
-	height: 220px;
+	aspect-ratio: 2 / 1;
+	min-height: 220px;
 }
 
 /* The image server keeps the photo's own proportions, which KvBorrowerImage would letterbox */
