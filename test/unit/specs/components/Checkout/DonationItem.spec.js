@@ -1,4 +1,5 @@
 /* eslint-disable import/no-extraneous-dependencies -- @vue/test-utils devDependency */
+import { mdiPencilOutline } from '@mdi/js';
 import { flushPromises } from '@vue/test-utils';
 import DonationItem from '#src/components/Checkout/DonationItem';
 import { nextTick, ref } from 'vue';
@@ -546,5 +547,148 @@ describe('DonationItem preset buttons in the new users checkout', () => {
 		expect(mutate).toHaveBeenCalledTimes(1);
 		expect(getByTestId('basket-donation-preset-2').getAttribute('aria-pressed')).toBe('true');
 		expect(getByTestId('basket-donation-preset-1').disabled).toBe(false);
+	});
+
+	it('shows neither presets nor an edit pencil while the preset amounts load', () => {
+		const loaded = seasonalSetting.value;
+		seasonalSetting.value = null;
+		try {
+			const { queryByTestId } = renderItem();
+
+			expect(queryByTestId('basket-donation-preset-1')).toBeNull();
+			expect(queryByTestId('basket-donation-edit-button-combined')).toBeNull();
+		} finally {
+			seasonalSetting.value = loaded;
+		}
+	});
+
+	describe('giving fund row', () => {
+		it('shows the fixed giving fund donation with a Remove link and no presets', () => {
+			const { getByTestId, queryByTestId } = renderItem({ campaignId: 7, price: '25.00' });
+
+			const row = getByTestId('basket-giving-fund-row');
+			expect(row.textContent).toContain('Donate to a giving fund');
+			expect(row.textContent).toContain('Your donation will be lent out to a critical impact area.');
+			expect(row.textContent).toContain('Learn more about giving funds');
+			expect(row.textContent).toContain('$25.00');
+			expect(getByTestId('basket-giving-fund-remove').textContent.trim()).toBe('Remove');
+			expect(queryByTestId('basket-donation-preset-1')).toBeNull();
+		});
+
+		it('removes the giving fund donation as a $0 donation to Kiva', async () => {
+			const { getByTestId, mutate, emitted } = renderItem({ campaignId: 7, price: '25.00' });
+
+			await fireEvent.click(getByTestId('basket-giving-fund-remove'));
+			await flushPromises();
+
+			expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+				variables: expect.objectContaining({ price: '0.00', clearMetadata: true }),
+			}));
+			expect(emitted().refreshtotals).toHaveLength(1);
+		});
+
+		it('keeps the current giving fund row for control', () => {
+			const { queryByTestId } = renderItem({ variant: false, campaignId: 7 });
+
+			expect(queryByTestId('basket-giving-fund-row')).toBeNull();
+		});
+	});
+
+	describe('donation-only row', () => {
+		const donationOnly = { loanCount: 0, price: '100.00' };
+
+		it('shows the donation amount with a pencil to edit it', () => {
+			const { getByTestId, queryByTestId } = renderItem(donationOnly);
+
+			const row = getByTestId('basket-donation-only-row');
+			expect(getByTestId('basket-donation-title').textContent.trim()).toBe('Donate to Kiva');
+			expect(row.textContent).toContain('100% of loans support borrowers');
+			expect(getByTestId('basket-donation-edit-button-combined').textContent).toContain('$100.00');
+			expect(queryByTestId('basket-donation-edit-input')).toBeNull();
+		});
+
+		it('sets the amount in the regular weight with an outlined pencil', () => {
+			const { getByTestId } = renderItem(donationOnly);
+
+			const edit = getByTestId('basket-donation-edit-button-combined');
+			expect(edit.className).toContain('tw-font-light');
+			expect(edit.querySelector('path').getAttribute('d')).toBe(mdiPencilOutline);
+		});
+
+		it('edits the amount in place and saves it with Update', async () => {
+			const { getByTestId, mutate, kvTrackEvent } = renderItem(donationOnly);
+
+			await fireEvent.click(getByTestId('basket-donation-edit-button-combined'));
+			expect(kvTrackEvent).toHaveBeenCalledWith('basket', 'Edit Donation');
+
+			await fireEvent.update(getByTestId('basket-donation-edit-input'), '50');
+			await fireEvent.click(getByTestId('basket-donation-edit-submit'));
+			await flushPromises();
+
+			expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+				variables: expect.objectContaining({ price: '50.00' }),
+			}));
+			expect(getByTestId('basket-donation-edit-button-combined').textContent).toContain('$50.00');
+		});
+
+		it.each([
+			[1280, 'tw-min-h-4'],
+			[390, 'tw-min-h-6'],
+		])('sizes Update for a %ipx screen', async (width, heightClass) => {
+			const original = window.innerWidth;
+			window.innerWidth = width;
+			try {
+				const { getByTestId } = renderItem(donationOnly);
+
+				await fireEvent.click(getByTestId('basket-donation-edit-button-combined'));
+
+				expect(getByTestId('basket-donation-edit-submit').innerHTML).toContain(heightClass);
+			} finally {
+				window.innerWidth = original;
+			}
+		});
+
+		it('resizes Update when the window crosses the large breakpoint while editing', async () => {
+			const original = window.innerWidth;
+			window.innerWidth = 390;
+			try {
+				const { getByTestId } = renderItem(donationOnly);
+				await fireEvent.click(getByTestId('basket-donation-edit-button-combined'));
+
+				window.innerWidth = 1280;
+				window.dispatchEvent(new Event('resize'));
+				await nextTick();
+
+				expect(getByTestId('basket-donation-edit-submit').innerHTML).toContain('tw-min-h-4');
+			} finally {
+				window.innerWidth = original;
+			}
+		});
+
+		it('keeps the Kiva Card copy for a basket of Kiva Cards and a donation', () => {
+			const { getByTestId } = render(DonationItem, {
+				props: {
+					donation: {
+						price: '5.00', isTip: true, isUserEdited: true, metadata: null
+					},
+					loanCount: 0,
+					kivaCardsCount: 1,
+				},
+				global: {
+					...globalOptions,
+					provide: { ...globalOptions.provide, [NEW_USERS_CHECKOUT_EXP_INJECT_KEY]: ref(true) },
+					stubs: { DonationNudgeLightbox: true, KivaCreditTipToggle: true, DonateRepayments: true },
+				},
+			});
+
+			expect(getByTestId('basket-donation-only-row')).toBeTruthy();
+			expect(getByTestId('basket-donation-tagline').textContent).toContain('your Kiva Card money');
+		});
+
+		it('keeps the current row for control', () => {
+			const { queryByTestId } = renderItem({ ...donationOnly, variant: false });
+
+			expect(queryByTestId('basket-donation-only-row')).toBeNull();
+		});
 	});
 });

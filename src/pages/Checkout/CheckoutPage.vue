@@ -94,6 +94,8 @@
 								:show-kiva-card-form="showKivaCardForm"
 								:apply-kiva-credit-to-donation="applyKivaCreditToDonation"
 								:kiva-credit-label="isKivaCreditText"
+								:promo-fund="derivedPromoFund"
+								:giving-fund-donation="hasGivingFundDonation"
 								@refreshtotals="refreshTotals"
 								@updating-totals="setUpdatingTotals"
 							/>
@@ -1124,6 +1126,9 @@ export default {
 				? getKivaLendingCreditCookie(this.cookieStore)
 				: this.totals?.bonusAvailableTotal;
 			return numeral(amount).format('$0,0');
+		},
+		hasGivingFundDonation() {
+			return this.donations.some(donation => !!donation.metadata?.campaignId);
 		},
 		tipToggleBasketState() {
 			// What the tip toggle needs, so it does not run its own copy of the checkout query
