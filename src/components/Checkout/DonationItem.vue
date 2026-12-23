@@ -1,11 +1,10 @@
 <template>
 	<!-- DO NOT REMOVE basket-donation-item class -->
 	<div class="basket-donation-item">
-		<!-- Preset tip buttons; the copy and its links are the existing ones -->
 		<div
-			v-if="showPresetButtons"
+			v-if="showNewUsersRow"
 			class="tw-flex tw-flex-col tw-gap-2 lg:tw-flex-row lg:tw-gap-4 tw-pt-2 tw-pb-5"
-			data-testid="basket-donation-presets-row"
+			:data-testid="newUsersRowTestId"
 		>
 			<div class="tw-flex tw-gap-2 tw-min-w-0 lg:tw-flex-1">
 				<div
@@ -33,7 +32,18 @@
 					<p class="tw-mt-1 tw-text-base data-hj-suppress" data-testid="basket-donation-tagline">
 						{{ basketDonationTagline }}
 					</p>
+					<a
+						v-if="isCampaignDonation"
+						href="/lp/giving-fund#social-funds-rtc-12"
+						class="tw-inline-block tw-mt-0.5 tw-text-small tw-text-link tw-underline"
+						target="_blank"
+						rel="noopener"
+						v-kv-track-event="['basket', 'click', 'giving-fund-info-link']"
+					>
+						Learn more about giving funds
+					</a>
 					<button
+						v-else
 						class="tw-mt-0.5 tw-text-small tw-text-link tw-underline"
 						data-testid="basket-donation-info-lightbox"
 						@click="triggerDefaultLightbox"
@@ -49,16 +59,70 @@
 				</div>
 			</div>
 			<div class="tw-flex tw-flex-col tw-items-end lg:tw-flex-none">
-				<donation-preset-buttons
-					v-if="presets"
-					class="tw-w-full md:tw-w-auto lg:tw-w-full md:tw-self-start lg:tw-self-auto"
-					:presets="presets"
-					:selected="selectedPreset"
-					:disabled="presetSaving"
-					@select="chooseDonationTo"
-					@other="openOtherDonation"
-				/>
+				<template v-if="showPresetButtons">
+					<donation-preset-buttons
+						v-if="presets"
+						class="tw-w-full md:tw-w-auto lg:tw-w-full md:tw-self-start lg:tw-self-auto"
+						:presets="presets"
+						:selected="selectedPreset"
+						:disabled="presetSaving"
+						@select="chooseDonationTo"
+						@other="openOtherDonation"
+					/>
+				</template>
+				<div
+					v-else-if="isCampaignDonation"
+					class="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2
+						lg:tw-flex-1 lg:tw-flex-col lg:tw-items-end"
+				>
+					<span>{{ formattedAmount }}</span>
+					<button
+						class="tw-text-small tw-text-tertiary tw-underline"
+						data-testid="basket-giving-fund-remove"
+						v-kv-track-event="['basket', 'click', 'remove-giving-fund-donation']"
+						@click="removeGivingFundDonation"
+					>
+						Remove
+					</button>
+				</div>
+				<div
+					v-else-if="editDonation"
+					class="tw-flex tw-gap-2 lg:tw-flex-col"
+				>
+					<kv-text-input
+						class="tw-w-16"
+						data-testid="basket-donation-edit-input"
+						name="donation"
+						id="donation"
+						v-model="amount"
+						@blur="validateInput"
+						@keyup.enter.prevent="updateDonation()"
+					/>
+					<kv-button
+						variant="secondary"
+						:size="isLarge ? 'small' : 'default'"
+						class="lg:tw-w-16"
+						data-testid="basket-donation-edit-submit"
+						@click="updateDonation()"
+					>
+						Update
+					</kv-button>
+				</div>
+				<button
+					v-else
+					class="tw-flex tw-items-center tw-gap-1 tw-font-light"
+					data-testid="basket-donation-edit-button-combined"
+					title="Edit Donation"
+					@click="openOtherDonation"
+				>
+					{{ formattedAmount }}
+					<kv-material-icon
+						class="tw-w-2.5 tw-h-2.5 tw-text-action"
+						:icon="mdiPencilOutline"
+					/>
+				</button>
 				<donate-repayments
+					v-if="hasLoans"
 					compact
 					@updating-totals="$emit('updating-totals', $event)"
 					@refreshtotals="$emit('refreshtotals')"
@@ -361,7 +425,9 @@ import {
 	computed, getCurrentInstance, inject, ref, toValue,
 } from 'vue';
 import numeral from 'numeral';
-import { mdiPencil, mdiArrowRight, mdiClose } from '@mdi/js';
+import {
+	mdiPencil, mdiPencilOutline, mdiArrowRight, mdiClose,
+} from '@mdi/js';
 import { formatPossessiveName } from '#src/util/stringParserUtils';
 import updateDonation from '#src/graphql/mutation/updateDonation.graphql';
 import { getBasketErrorMessage } from '#src/util/basketUtils';
@@ -373,6 +439,7 @@ import DonateRepayments from '#src/components/Checkout/DonateRepaymentsToggle';
 import KivaCreditTipToggle from '#src/components/Checkout/KivaCreditTipToggle';
 import DonationPresetButtons from '#src/components/Checkout/DonationPresetButtons';
 import useDonationPresets from '#src/composables/useDonationPresets';
+import useBreakpoints from '#src/composables/useBreakpoints';
 import { NEW_USERS_CHECKOUT_EXP_INJECT_KEY } from '#src/util/newUsersCheckoutExp';
 import {
 	KvMaterialIcon, KvTextInput, KvButton, KvLightbox
@@ -407,9 +474,16 @@ export default {
 		// The amount on screen, which a successful save updates before the basket is read again
 		const amount = ref(formatUsd(props.donation.price));
 		const isNewUsersCheckoutVariant = inject(NEW_USERS_CHECKOUT_EXP_INJECT_KEY, false);
-		const showPresetButtons = computed(() => toValue(isNewUsersCheckoutVariant)
+		const isCampaignDonation = computed(() => !!props.donation?.metadata?.campaignId);
+		const showNewUsersRow = computed(() => !!toValue(isNewUsersCheckoutVariant));
+		const showPresetButtons = computed(() => showNewUsersRow.value
 			&& props.loanCount > 0
-			&& !props.donation?.metadata?.campaignId);
+			&& !isCampaignDonation.value);
+		const newUsersRowTestId = computed(() => {
+			if (showPresetButtons.value) return 'basket-donation-presets-row';
+			return isCampaignDonation.value ? 'basket-giving-fund-row' : 'basket-donation-only-row';
+		});
+		const { isLarge } = useBreakpoints();
 		// The save runs through the component's own update, shared with control
 		const instance = getCurrentInstance();
 		const {
@@ -432,6 +506,10 @@ export default {
 			presetSaving,
 			chooseDonationTo,
 			showPresetButtons,
+			isCampaignDonation,
+			showNewUsersRow,
+			newUsersRowTestId,
+			isLarge,
 		};
 	},
 	emits: ['refreshtotals', 'updating-totals'],
@@ -470,6 +548,7 @@ export default {
 			nudgeLightboxVisible: false,
 			loanHistoryCount: null,
 			mdiPencil,
+			mdiPencilOutline,
 			mdiArrowRight,
 			mdiClose,
 			leafHeartUrl,
@@ -492,9 +571,6 @@ export default {
 		},
 	},
 	computed: {
-		isCampaignDonation() {
-			return !!this.donation?.metadata?.campaignId;
-		},
 		canHostTipFromBalanceToggle() {
 			// Where the toggle may live at all. The component renders the switch in the variant
 			// only, but has to mount in both arms so control fires exposure from the same place

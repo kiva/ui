@@ -62,6 +62,34 @@ describe('CheckoutPage new users checkout layout', () => {
 		expect(summary.props('kivaCreditLabel')).toBe('Kiva Credit');
 	});
 
+	it('passes the summary the promo fund behind an applied sponsored credit', async () => {
+		const promoFund = { id: 3, displayName: 'Hamilton Family foundation' };
+		const wrapper = await mountPage({
+			newUsersCheckoutEligible: true,
+			newUsersCheckoutVersion: 'b',
+			loans: [{ id: 1, price: '25.00', creditsUsed: [{ promoFund }] }],
+		});
+
+		expect(wrapper.findComponent({ name: 'NewUsersSupportSummary' }).props('promoFund')).toEqual(promoFund);
+	});
+
+	it.each([
+		['a giving fund donation', [{ id: 2, price: '25.00', metadata: { campaignId: 9 } }], true],
+		['a giving fund donation after a tip', [
+			{ id: 3, price: '5.00', metadata: null },
+			{ id: 2, price: '25.00', metadata: { campaignId: 9 } },
+		], true],
+		['only a tip', [{ id: 3, price: '5.00', metadata: null }], false],
+	])('tells the summary whether a donation goes to a giving fund: %s', async (label, donations, expected) => {
+		const wrapper = await mountPage({
+			newUsersCheckoutEligible: true,
+			newUsersCheckoutVersion: 'b',
+			donations,
+		});
+
+		expect(wrapper.findComponent({ name: 'NewUsersSupportSummary' }).props('givingFundDonation')).toBe(expected);
+	});
+
 	it('hides the Kiva Card drawer in the summary for guest checkout', async () => {
 		const wrapper = await mountPage({
 			newUsersCheckoutEligible: true,

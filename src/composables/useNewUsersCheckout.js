@@ -6,9 +6,11 @@ import { formatUsdIfPositive, formatUsdIfPresent, parseMoney } from '#src/util/n
  *
  * @param {object|Function|import('vue').Ref} totals The basket totals, or a getter or ref of them
  * @param {boolean|Function|import('vue').Ref} applyKivaCreditToDonation Whether Kiva Credit may pay the donation
- * @returns {object} Formatted amounts for the support summary rows and the total
+ * @param {object|Function|import('vue').Ref} promoFund The promo fund behind a sponsored credit, if any
+ * @returns {object} Formatted amounts for the support summary rows and the total, whether the basket has
+ *   loans, and the promotion row (or null)
  */
-export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
+export default function useNewUsersCheckout(totals, applyKivaCreditToDonation, promoFund) {
 	const values = computed(() => toValue(totals) ?? {});
 
 	const loanAmount = computed(() => formatUsdIfPresent(values.value.loanReservationTotal));
@@ -28,6 +30,28 @@ export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
 		return formatUsdIfPositive(applied);
 	});
 
+	const hasLoans = computed(() => parseMoney(values.value.loanReservationTotal) > 0);
+
+	// A Kiva Card has its own row; a sponsored credit takes precedence over a lending credit, as in control
+	const promotion = computed(() => {
+		const upcAmount = formatUsdIfPositive(values.value.universalCodeAppliedTotal);
+		if (upcAmount) {
+			const partner = toValue(promoFund)?.displayName;
+			return {
+				creditType: 'universal_code',
+				amount: upcAmount,
+				label: partner ? `${partner} promotion*` : 'promotion*',
+			};
+		}
+		const bonusAmount = formatUsdIfPositive(values.value.bonusAppliedTotal);
+		if (bonusAmount) {
+			return {
+				creditType: 'bonus_credit', amount: bonusAmount, label: 'Kiva promotion',
+			};
+		}
+		return null;
+	});
+
 	const formattedTotal = computed(() => formatUsdIfPresent(values.value.creditAmountNeeded));
 
 	return {
@@ -38,5 +62,7 @@ export default function useNewUsersCheckout(totals, applyKivaCreditToDonation) {
 		kivaCreditApplied,
 		kivaCreditToReapply,
 		formattedTotal,
+		hasLoans,
+		promotion,
 	};
 }

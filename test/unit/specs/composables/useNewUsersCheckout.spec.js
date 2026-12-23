@@ -119,4 +119,71 @@ describe('useNewUsersCheckout', () => {
 			expect(kivaCreditApplied.value).toBe('$30.00');
 		});
 	});
+
+	describe('promotion', () => {
+		const promoFund = { displayName: 'Hamilton Family foundation' };
+
+		it('shows a lending credit as a Kiva promotion', () => {
+			const { promotion } = useNewUsersCheckout(() => basket({ bonusAppliedTotal: '15.00' }));
+
+			expect(promotion.value).toEqual({
+				creditType: 'bonus_credit', amount: '$15.00', label: 'Kiva promotion',
+			});
+		});
+
+		it('names a sponsored credit after its partner, marked for the footnote', () => {
+			const { promotion } = useNewUsersCheckout(
+				() => basket({ universalCodeAppliedTotal: '20.00' }),
+				undefined,
+				() => promoFund,
+			);
+
+			expect(promotion.value).toEqual({
+				creditType: 'universal_code',
+				amount: '$20.00',
+				label: 'Hamilton Family foundation promotion*',
+			});
+		});
+
+		it('prefers a sponsored credit over a lending credit, as the order totals do', () => {
+			const { promotion } = useNewUsersCheckout(
+				() => basket({ universalCodeAppliedTotal: '20.00', bonusAppliedTotal: '15.00' }),
+				undefined,
+				() => promoFund,
+			);
+
+			expect(promotion.value.creditType).toBe('universal_code');
+		});
+
+		it('labels a sponsored credit without a partner name as a promotion', () => {
+			const { promotion } = useNewUsersCheckout(() => basket({ universalCodeAppliedTotal: '20.00' }));
+
+			expect(promotion.value.label).toBe('promotion*');
+		});
+
+		it('shows no promotion when none is applied', () => {
+			const { promotion } = useNewUsersCheckout(() => basket({
+				universalCodeAppliedTotal: '0.00', bonusAppliedTotal: '0.00',
+			}));
+
+			expect(promotion.value).toBeNull();
+			expect(useNewUsersCheckout(() => basket()).promotion.value).toBeNull();
+		});
+
+		it('leaves a Kiva Card to its own row', () => {
+			const { promotion } = useNewUsersCheckout(() => basket({ redemptionCodeAppliedTotal: '25.00' }));
+
+			expect(promotion.value).toBeNull();
+		});
+	});
+
+	describe('hasLoans', () => {
+		it.each([
+			['25.00', true],
+			['0.00', false],
+			[undefined, false],
+		])('is %s loans -> %s', (loanReservationTotal, expected) => {
+			expect(useNewUsersCheckout(() => basket({ loanReservationTotal })).hasLoans.value).toBe(expected);
+		});
+	});
 });

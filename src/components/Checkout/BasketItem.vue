@@ -73,14 +73,17 @@
 						:expiry-time="loan.expiryTime"
 					/>
 					<team-attribution
-						class="tw-mb-1 tw-mt-0.5"
+						class="tw-mt-0.5"
+						:class="isNewUsersCheckoutVariant ? 'tw-flow-root' : 'tw-mb-1'"
 						v-if="combinedTeams.length"
 						:teams="combinedTeams"
 						:loan-id="loan.id"
 						:team-id="loanTeamAttributionId"
 					/>
 					<loan-promo-credits
+						:class="{ 'tw-hidden lg:tw-flex': isNewUsersCheckoutVariant }"
 						:applied-promo-credits="appliedPromoCredits"
+						:new-users-checkout="isNewUsersCheckoutVariant"
 					/>
 				</div>
 			</div>
@@ -141,6 +144,12 @@
 					@updating-totals="$emit('updating-totals', $event)"
 				/>
 			</div>
+			<loan-promo-credits
+				v-if="isNewUsersCheckoutVariant"
+				class="tw-flex lg:tw-hidden"
+				:applied-promo-credits="appliedPromoCredits"
+				new-users-checkout
+			/>
 		</div>
 	</div>
 </template>
