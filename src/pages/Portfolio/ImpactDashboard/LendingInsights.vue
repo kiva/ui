@@ -362,6 +362,8 @@
 import { gql } from 'graphql-tag';
 import numeral from 'numeral';
 import getCacheKey from '#src/util/getCacheKey';
+import { getNextPercentileStep, MAX_PERCENTILE } from '#src/util/lendingPercentile';
+import percentilePerYearQuery from '#src/graphql/query/percentilePerYear.graphql';
 import {
 	mdiArrowRight, mdiClockOutline, mdiExportVariant, mdiTextBoxEditOutline,
 } from '@mdi/js';
@@ -393,9 +395,7 @@ const LENDING_INSIGHTS_LIFETIME_QUERY = gql`query lendingInsights {
 	}
 }`;
 
-const MAX_PERCENTILE = 99;
 const SUPER_LENDER_THRESHOLD = 10000;
-const DEFAULT_NEXT_THRESHOLD = '$25';
 const SHARE_CAMPAIGN = 'social_share_portfolio_lending_stats';
 
 const pluralize = (count, singular, plural) => `${numeral(count).format('0,0')} ${count === 1 ? singular : plural}`;
@@ -573,16 +573,7 @@ export default {
 						};
 					}
 					return this.apollo.query({
-						query: gql`query percentileData($amount: Int!) {
-							lend {
-								percentilePerYear(amount: $amount) {
-									nextPercentileThreshold
-									percentile
-									percentileNext25
-									threshold
-								}
-							}
-						}`,
+						query: percentilePerYearQuery,
 						variables: { amount: ytdAmount }
 					}).then(({ data: percentileStatsData }) => {
 						return { lendingStatsData: data, percentileStatsData };
@@ -597,23 +588,13 @@ export default {
 						if (current <= 0) {
 							return '';
 						}
-						const next25 = toNumber(percentileData.percentileNext25);
-						let nextPercentile = current < MAX_PERCENTILE ? current + 1 : MAX_PERCENTILE;
-						let nextThreshold = DEFAULT_NEXT_THRESHOLD;
-
-						if (current === next25 && percentileData.threshold && percentileData.nextPercentileThreshold) {
-							nextThreshold = numeral(
-								toNumber(percentileData.nextPercentileThreshold) - toNumber(percentileData.threshold)
-							)
-								.format('$0,0[.]00');
-						} else if (nextPercentile < next25) {
-							nextPercentile = next25;
+						const ytdAmount = toNumber(lendingStatsData?.my?.lendingStats?.loanStatsByYear?.amount);
+						const step = getNextPercentileStep(ytdAmount, percentileData);
+						if (!step || step.nextPercentile === MAX_PERCENTILE) {
+							return '';
 						}
-
-						const percentage = 100 - nextPercentile;
-						return nextPercentile === MAX_PERCENTILE
-							? ''
-							: `${nextThreshold} more to reach top ${percentage}%`;
+						const amountToNext = numeral(step.amountToNext).format('$0,0');
+						return `${amountToNext} more to reach top ${100 - step.nextPercentile}%`;
 					};
 
 					this.nextPercentileMsg = updatedPercentile();
