@@ -19,7 +19,10 @@
 				class="basket-wrap tw-relative tw-mb-1"
 				:class="{'pre-login': !preCheckoutStep}"
 			>
-				<div class="checkout-header hide-for-print tw-pb-3">
+				<div
+					class="checkout-header hide-for-print"
+					:class="isNewUsersCheckoutVariant ? 'md:tw-w-3/4 md:tw-mx-auto lg:tw-w-auto lg:tw-mx-0' : 'tw-pb-3'"
+				>
 					<h1 class="tw-mb-3">
 						Your basket
 					</h1>
