@@ -54,6 +54,7 @@ import myTeamsQuery from '#src/graphql/query/myTeams.graphql';
 import createTeamRecruitment from '#src/graphql/mutation/createTeamRecruitment.graphql';
 import KvLoadingOverlay from '#src/components/Kv/KvLoadingOverlay';
 import { KvButton } from '@kiva/kv-components';
+import { getSafePath } from '#src/util/urlUtils';
 
 export default {
 	name: 'JoinTeamForm',
@@ -91,7 +92,8 @@ export default {
 		return {
 			teamName: '',
 			isMember: false,
-			doneUrl: this.$route.query.doneUrl,
+			// doneUrl comes from the query string and is used as a link href, so only keep a path on this site
+			doneUrl: getSafePath(this.$route.query.doneUrl),
 			teamRecruitmentId: numeral(this.$route.query.id).value(),
 			inviterId: numeral(this.$route.query.inviter_id).value(),
 			inviterDisplayName: this.$route.query.inviter_display_name,
@@ -108,7 +110,7 @@ export default {
 		// when declining to Join the Team extract the final destination
 		// this prevents us from a proxy error or landing back on join-team with no action to take
 		extractedDoneUrl() {
-			return this.doneUrl.replace('join-team?doneUrl=', '');
+			return getSafePath(this.doneUrl.replace('/join-team?doneUrl=', ''));
 		},
 	},
 	methods: {
@@ -182,8 +184,8 @@ export default {
 				'JoinTeamModal',
 				'modal-join-team-skipped'
 			);
-			// eslint-disable-next-line max-len
-			window.location.href = `/declineInvitationToJoinTeam?team_id=${this.teamId}&doneUrl=${this.extractedDoneUrl}`;
+			const doneUrl = encodeURIComponent(this.extractedDoneUrl);
+			window.location.href = `/declineInvitationToJoinTeam?team_id=${this.teamId}&doneUrl=${doneUrl}`;
 		},
 	},
 	created() {

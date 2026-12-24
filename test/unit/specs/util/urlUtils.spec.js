@@ -1,4 +1,10 @@
-import { getFullUrl, isCCPage, isExcludedUrl } from '#src/util/urlUtils';
+/* eslint-disable no-script-url -- these tests pass script urls in to check they are refused */
+import {
+	getFullUrl,
+	getSafePath,
+	isCCPage,
+	isExcludedUrl
+} from '#src/util/urlUtils';
 
 describe('urlUtils.js', () => {
 	describe('getFullUrl', () => {
@@ -125,6 +131,55 @@ describe('urlUtils.js', () => {
 
 		it('should prioritize allow list over deny list', () => {
 			expect(isExcludedUrl(['/lend/123'], ['/lend/*'], '/lend/123')).toBe(false);
+		});
+	});
+
+	describe('getSafePath', () => {
+		it('keeps a path on this site', () => {
+			expect(getSafePath('/portfolio')).toBe('/portfolio');
+			expect(getSafePath('/lend/123?minimal=false#repayment')).toBe('/lend/123?minimal=false#repayment');
+		});
+
+		it('resolves a relative value from the site root', () => {
+			expect(getSafePath('lend-by-category/women')).toBe('/lend-by-category/women');
+			expect(getSafePath('join-team?doneUrl=checkout')).toBe('/join-team?doneUrl=checkout');
+		});
+
+		it('keeps only the path of an absolute web url', () => {
+			expect(getSafePath('https://www.kiva.org/checkout?a=1')).toBe('/checkout?a=1');
+			expect(getSafePath('https://evil.example/phish')).toBe('/phish');
+		});
+
+		it('never returns a path that points at another host', () => {
+			expect(getSafePath('//evil.example/phish')).toBe('/phish');
+			expect(getSafePath('/\\evil.example')).toBe('/');
+			expect(getSafePath('https://www.kiva.org//evil.example')).toBe('/evil.example');
+			expect(getSafePath('/.//evil.example')).toBe('/evil.example');
+		});
+
+		it('returns the fallback for script and data urls', () => {
+			expect(getSafePath('javascript:alert(1)')).toBe('/');
+			expect(getSafePath('JaVaScRiPt:alert(1)')).toBe('/');
+			expect(getSafePath(' javascript:alert(1)')).toBe('/');
+			expect(getSafePath('data:text/html,<script>alert(1)</script>')).toBe('/');
+			expect(getSafePath('vbscript:msgbox(1)')).toBe('/');
+		});
+
+		it('returns the fallback for script urls split by characters browsers ignore', () => {
+			expect(getSafePath('java\tscript:alert(1)')).toBe('/');
+			expect(getSafePath('java\nscript:alert(1)')).toBe('/');
+			expect(getSafePath('java\r\nscript:alert(1)')).toBe('/');
+			expect(getSafePath('\u0001javascript:alert(1)')).toBe('/');
+		});
+
+		it('returns the fallback when there is no usable value', () => {
+			expect(getSafePath(undefined)).toBe('/');
+			expect(getSafePath(null)).toBe('/');
+			expect(getSafePath('')).toBe('/');
+			expect(getSafePath('   ')).toBe('/');
+			expect(getSafePath(['/a', '/b'])).toBe('/');
+			expect(getSafePath('http://')).toBe('/');
+			expect(getSafePath(undefined, '/portfolio')).toBe('/portfolio');
 		});
 	});
 });

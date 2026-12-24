@@ -71,3 +71,38 @@ export function isCCPage(
 	// Fetch route path
 	return route.path?.substring(0, 4) === '/cc/';
 }
+
+// Only used to resolve relative values; it never appears in the returned path
+const SAFE_PATH_BASE = 'https://www.kiva.org';
+const WEB_PROTOCOLS = ['http:', 'https:'];
+
+/**
+ * Turn a url taken from user input (e.g. a doneUrl query param) into a path on this site,
+ * so it is safe to use as a link href or redirect target.
+ *
+ * Relative values resolve from the site root. Absolute web urls keep only their path, query
+ * and hash, whatever host they name. Anything else returns the fallback, including
+ * javascript: and data: urls, however they are disguised (the URL parser drops the tabs
+ * and newlines that browsers ignore).
+ *
+ * @param {*} url - The untrusted url
+ * @param {string} fallback - Returned when the url is missing or unusable
+ * @returns {string} A path that starts with a single /
+ */
+export function getSafePath(url, fallback = '/') {
+	if (typeof url !== 'string' || !url.trim()) {
+		return fallback;
+	}
+	let parsed;
+	try {
+		parsed = new URL(url, SAFE_PATH_BASE);
+	} catch (e) {
+		return fallback;
+	}
+	if (!WEB_PROTOCOLS.includes(parsed.protocol)) {
+		return fallback;
+	}
+	// A path that starts with // would be read as another host
+	const path = parsed.pathname.replace(/^\/+/, '/');
+	return `${path}${parsed.search}${parsed.hash}`;
+}
