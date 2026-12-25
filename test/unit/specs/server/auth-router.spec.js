@@ -40,6 +40,43 @@ async function authorizeParams(query, headers = {}, routerConfig = config) {
 	}
 }
 
+// Sends each /ui-login query in one session, fails the login callback, and returns where the visitor ends up
+async function failedLoginLocation(loginQueries, sessionData = {}) {
+	const app = express();
+	app.use(session({ secret: 'test', resave: false, saveUninitialized: true }));
+	app.use((req, res, next) => {
+		if (req.path === '/process-ssr-auth') {
+			Object.assign(req.session, sessionData);
+		}
+		next();
+	});
+	app.use(authRouter(config));
+
+	const server = await new Promise(resolve => {
+		const listening = app.listen(0, () => resolve(listening));
+	});
+	try {
+		const origin = `http://localhost:${server.address().port}`;
+		let cookie = '';
+		await loginQueries.reduce(async (previous, query) => {
+			await previous;
+			const login = await fetch(`${origin}/ui-login?${new URLSearchParams(query)}`, {
+				headers: { cookie },
+				redirect: 'manual',
+			});
+			cookie = login.headers.getSetCookie()[0]?.split(';')[0] ?? cookie;
+		}, Promise.resolve());
+
+		const finished = await fetch(`${origin}/process-ssr-auth?code=code&state=bad`, {
+			headers: { cookie },
+			redirect: 'manual',
+		});
+		return finished.headers.get('location');
+	} finally {
+		server.close();
+	}
+}
+
 describe('auth-router /ui-login', () => {
 	beforeEach(() => {
 		vi.stubEnv('UI_AUTH0_CLIENT_SECRET', 'secret');
@@ -190,5 +227,43 @@ describe('auth-router /process-ssr-auth', () => {
 		} finally {
 			server.close();
 		}
+	});
+
+	it('returns to a Kiva path after a failed login', async () => {
+		expect(await failedLoginLocation([{ doneUrl: '/withdraw' }])).toBe('/withdraw');
+	});
+
+	it('returns to another Kiva host after a failed login', async () => {
+		const doneUrl = 'https://partners.kiva.org/pa2';
+
+		expect(await failedLoginLocation([{ doneUrl }])).toBe(doneUrl);
+	});
+
+	it.each([
+		['https://other-site.test/x', '/x'],
+		['//other-site.test', '/'],
+		// eslint-disable-next-line no-script-url
+		['javascript:void(0)', '/'],
+	])('stays on Kiva for %s', async (doneUrl, expected) => {
+		expect(await failedLoginLocation([{ doneUrl }])).toBe(expected);
+	});
+
+	it('drops an earlier doneUrl when the new one is rejected', async () => {
+		expect(await failedLoginLocation([
+			{ doneUrl: '/withdraw' },
+			// eslint-disable-next-line no-script-url
+			{ doneUrl: 'javascript:void(0)' },
+		])).toBe('/');
+	});
+
+	it('keeps the saved doneUrl when none is sent', async () => {
+		expect(await failedLoginLocation([
+			{ doneUrl: '/withdraw' },
+			{ force: 'true' },
+		])).toBe('/withdraw');
+	});
+
+	it('checks a doneUrl already in the session', async () => {
+		expect(await failedLoginLocation([], { doneUrl: '//other-site.test/x' })).toBe('/x');
 	});
 });

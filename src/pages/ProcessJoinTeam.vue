@@ -37,6 +37,7 @@
 import { gql } from 'graphql-tag';
 import createTeamRecruitment from '#src/graphql/mutation/createTeamRecruitment.graphql';
 import logReadQueryError from '#src/util/logReadQueryError';
+import { getSafeDoneUrl } from '#src/util/safeDoneUrl';
 import WwwPage from '#src/components/WwwFrame/WwwPage';
 import joinTeam from '#src/graphql/mutation/joinTeam.graphql';
 import { KvPageContainer, KvGrid, KvLoadingSpinner } from '@kiva/kv-components';
@@ -143,7 +144,10 @@ export default {
 	methods: {
 		memberRedirect() {
 			if (typeof window !== 'undefined') {
-				window.location = this.doneUrl ? this.doneUrl : `/team/${this.teamPublicId}`;
+				window.location = getSafeDoneUrl(this.doneUrl, {
+					host: this.$appConfig.host,
+					fallback: `/team/${this.teamPublicId}`,
+				});
 			}
 		},
 		async handleJoinTeam() {

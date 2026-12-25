@@ -10,6 +10,8 @@ const FIXTURES = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../
 
 const config = {
 	root: FIXTURES,
+	// The default cache is shared with the dev server, which breaks if this server clears it
+	cacheDir: path.resolve(FIXTURES, '../../../../node_modules/.vite-prefetch-discovery'),
 	configFile: false,
 	logLevel: 'error',
 	plugins: [vue(), prefetchDiscoveryPlugin()],
