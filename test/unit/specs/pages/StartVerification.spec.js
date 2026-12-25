@@ -39,8 +39,8 @@ describe('StartVerification', () => {
 		['/withdraw', '/withdraw'],
 		['https://www.kiva.org/settings/data?a=1', '/settings/data?a=1'],
 		['https://www.kiva.org//other-site.test', '/other-site.test'],
-		['//other-site.test', '/'],
-		['/\\other-site.test', '/'],
+		['//other-site.test/x', '/x'],
+		['/\\other-site.test/x', '/x'],
 		['https://admin.kiva.org/', '/'],
 		[undefined, '/'],
 	])('sends a verified visitor with doneUrl %s to %s', async (doneUrl, path) => {
@@ -49,7 +49,7 @@ describe('StartVerification', () => {
 
 	it.each([
 		['/withdraw', '/withdraw'],
-		['//other-site.test', '/'],
+		['//other-site.test/x', '/x'],
 	])('sends doneUrl %s to the verification email as %s', async (doneUrl, expected) => {
 		expect(await sentDoneUrl({ doneUrl })).toBe(expected);
 	});

@@ -22,18 +22,26 @@ it.each([
 });
 
 it.each([
-	'//other-site.test',
-	'/\\other-site.test',
-	'/\t/other-site.test',
-	'https://other-site.test/x',
-	'https://other-site.test\\@www.kiva.org/',
-	'https://other-site.test\\.kiva.org/',
+	['https://www.staging.kiva.org/lend/filter?a=1#top', '/lend/filter?a=1#top'],
+	['https://kiva.org/withdraw', '/withdraw'],
+	['https://admin.staging.kiva.org/admin/home', '/admin/home'],
+	['http://admin.kiva.org/', '/'],
+	['https://admin.kiva.org:8443/', '/'],
+	['https://other-site.test/x', '/x'],
+	['https://other-site.test//other-site.test/x', '/other-site.test/x'],
+	['https://www.kiva.org.other-site.test/x', '/x'],
+	['//other-site.test', '/'],
+	['//other-site.test/x', '/x'],
+	['/\\other-site.test/x', '/x'],
+	['/\t/other-site.test/x', '/x'],
+	['https://other-site.test\\@www.kiva.org/', '/@www.kiva.org/'],
+	['https://other-site.test\\.kiva.org/', '/.kiva.org/'],
+])('moves %j to the current host', (url, expected) => {
+	expect(safe(url)).toBe(expected);
+});
+
+it.each([
 	'https://user:pass@www.kiva.org/',
-	'https://www.kiva.org.other-site.test/',
-	'http://admin.kiva.org/',
-	'https://admin.kiva.org:8443/',
-	'https://admin.staging.kiva.org/',
-	'https://help.kiva.org/',
 	// eslint-disable-next-line no-script-url
 	'javascript:void(0)',
 	'java\tscript:void(0)',
@@ -65,5 +73,5 @@ it('allows only the www host by default', () => {
 it.each(['monolith.kiva.local', 'localhost'])('allows only itself when the host is %s', local => {
 	expect(safe(`https://${local}/lend`, { host: local })).toBe('/lend');
 	expect(safe('/lend', { host: local })).toBe('/lend');
-	expect(safe(`https://admin.${local}/`, { host: local })).toBe('/fallback');
+	expect(safe(`https://admin.${local}/lend`, { host: local })).toBe('/lend');
 });

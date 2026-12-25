@@ -23,7 +23,7 @@ const linkCases = [
 	['/lend?a=1&b=2', '/lend?a=1&b=2'],
 	['https://www.kiva.org/authenticate/redirect', '/authenticate/redirect'],
 	['java\tscript:void(0)', '/'],
-	['//other-site.test', '/'],
+	['//other-site.test/x', '/x'],
 	[undefined, '/'],
 ];
 
@@ -56,7 +56,7 @@ describe('JoinTeamForm', () => {
 		it.each([
 			...linkCases,
 			['join-team?doneUrl=lend', '/lend'],
-			['/join-team?doneUrl=/other-site.test', '/'],
+			['/join-team?doneUrl=/other-site.test/x', '/x'],
 		])('sends the full url of a safe page for doneUrl %j', async (doneUrl, expected) => {
 			const { getByTestId } = renderForm(doneUrl);
 			await fireEvent.click(getByTestId('no-thanks-button'));

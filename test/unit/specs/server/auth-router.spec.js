@@ -240,16 +240,19 @@ describe('auth-router /process-ssr-auth', () => {
 	});
 
 	it.each([
-		'https://other-site.test/x',
-		'//other-site.test',
-	])('goes home instead of to %s', async doneUrl => {
-		expect(await failedLoginLocation([{ doneUrl }])).toBe('/');
+		['https://other-site.test/x', '/x'],
+		['//other-site.test', '/'],
+		// eslint-disable-next-line no-script-url
+		['javascript:void(0)', '/'],
+	])('stays on Kiva for %s', async (doneUrl, expected) => {
+		expect(await failedLoginLocation([{ doneUrl }])).toBe(expected);
 	});
 
 	it('drops an earlier doneUrl when the new one is rejected', async () => {
 		expect(await failedLoginLocation([
 			{ doneUrl: '/withdraw' },
-			{ doneUrl: '//other-site.test' },
+			// eslint-disable-next-line no-script-url
+			{ doneUrl: 'javascript:void(0)' },
 		])).toBe('/');
 	});
 
@@ -261,6 +264,6 @@ describe('auth-router /process-ssr-auth', () => {
 	});
 
 	it('checks a doneUrl already in the session', async () => {
-		expect(await failedLoginLocation([], { doneUrl: '//other-site.test' })).toBe('/');
+		expect(await failedLoginLocation([], { doneUrl: '//other-site.test/x' })).toBe('/x');
 	});
 });

@@ -41,7 +41,7 @@ describe('ProcessJoinTeam', () => {
 	it.each([
 		['/lend', '/lend'],
 		['https://www.kiva.org/lend', '/lend'],
-		['//other-site.test', '/team/test-team'],
+		['//other-site.test/x', '/x'],
 		// eslint-disable-next-line no-script-url
 		['javascript:void(0)', '/team/test-team'],
 		[undefined, '/team/test-team'],

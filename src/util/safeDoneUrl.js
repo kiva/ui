@@ -1,14 +1,14 @@
 const WWW_PREFIX = 'www.';
 
 /**
- * Returns a doneUrl that is safe to redirect to, or the fallback if it leads outside of Kiva
+ * Returns a doneUrl that stays on the current environment's Kiva hosts. A url on any other host keeps only its path.
  *
  * @param {string} doneUrl The requested url, which may come from a user
  * @param {Object} options
  * @param {string} options.host The www host for the current environment
  * @param {boolean} options.allowAdminHosts Whether to also allow the environment's admin and partners hosts
- * @param {string|null} options.fallback The value to return when the doneUrl is missing or not allowed
- * @returns {string|null} A path for the www host, a full url for the admin and partners hosts, or the fallback
+ * @param {string|null} options.fallback The value to return when the doneUrl is missing or not a web url
+ * @returns {string|null} A path on the www host, a full url for the admin and partners hosts, or the fallback
  */
 export function getSafeDoneUrl(doneUrl, { host, allowAdminHosts = false, fallback = '/' }) {
 	if (!doneUrl || typeof doneUrl !== 'string') {
@@ -22,13 +22,8 @@ export function getSafeDoneUrl(doneUrl, { host, allowAdminHosts = false, fallbac
 		return fallback;
 	}
 
-	if (url.username || url.password) {
+	if (url.username || url.password || !['http:', 'https:'].includes(url.protocol)) {
 		return fallback;
-	}
-
-	if (url.host === host && ['http:', 'https:'].includes(url.protocol)) {
-		// Browsers treat a path starting with // as another host
-		return `${url.pathname.replace(/^\/+/, '/')}${url.search}${url.hash}`;
 	}
 
 	if (allowAdminHosts && url.protocol === 'https:' && host.startsWith(WWW_PREFIX)) {
@@ -38,5 +33,6 @@ export function getSafeDoneUrl(doneUrl, { host, allowAdminHosts = false, fallbac
 		}
 	}
 
-	return fallback;
+	// Browsers treat a path starting with // as another host
+	return `${url.pathname.replace(/^\/+/, '/')}${url.search}${url.hash}`;
 }
