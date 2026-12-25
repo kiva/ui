@@ -339,7 +339,23 @@ describe('renderESIHead', () => {
 			kvAuth0: mockKvAuth0,
 		});
 
-		expect(renderDocumentCookies).toHaveBeenCalledWith(mockCookieStore);
+		expect(renderDocumentCookies).toHaveBeenCalledWith(mockCookieStore, undefined);
+	});
+
+	it('puts the nonce of the page on every script', async () => {
+		renderAppInstallPrompt.mockReturnValueOnce('<script>prompt</script>');
+
+		const { html } = await renderESIHead({
+			cookieStore: mockCookieStore,
+			context: { ...mockContext, nonce: 'abc' },
+			fetch: mockFetch,
+			kvAuth0: mockKvAuth0,
+		});
+
+		expect(renderDocumentCookies).toHaveBeenCalledWith(mockCookieStore, 'abc');
+		expect(html).toContain('<script nonce="abc">externals</script>');
+		expect(html).toContain('<script nonce="abc">prompt</script>');
+		expect(html).toContain('<script nonce="abc">globals</script>');
 	});
 
 	it('should render opt-in externals', async () => {

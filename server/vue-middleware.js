@@ -6,6 +6,7 @@ import { parseCookie } from 'cookie';
 import { HOME_PAGE_EXPERIMENT_HEADER } from '../src/util/experiment/fastlyExperimentUtils.js';
 import vueWorkerPool from './vue-worker-pool.js';
 import vueRender from './vue-render.js';
+import { getPageNonce, getReportOnlyHeaders } from './util/contentSecurityPolicy.js';
 import protectedRoutes from './util/protectedRoutes.js';
 import { wrap } from './util/mockTrace.js';
 
@@ -97,6 +98,9 @@ export default function createMiddleware({ config, vite }) {
 			topUrl,
 		} : null;
 
+		// An ESI fragment's scripts run in the page that includes it, so they need that page's nonce
+		const nonce = getPageNonce(esi ? topUrl : req.url);
+
 		// Check if CDN indicates that the user is logged in
 		const cdnNotedLoggedIn = config.server.simulateCDN
 			// If simulating CDN, check login sync cookie
@@ -108,6 +112,7 @@ export default function createMiddleware({ config, vite }) {
 		const context = {
 			url: req.url,
 			esi,
+			nonce,
 			config: config.app,
 			kivaUserAgent: config.server.userAgent,
 			cookies,
@@ -153,6 +158,11 @@ export default function createMiddleware({ config, vite }) {
 						// a session cookie will be created if a session was created or regenerated in this request.
 						delete req.session;
 					}
+				}
+
+				// The CDN caches these headers with the html, so the nonce in both keeps matching
+				if (!esi) {
+					res.set(getReportOnlyHeaders(config.app, nonce));
 				}
 
 				// send the final rendered html
