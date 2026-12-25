@@ -2,6 +2,7 @@ import { parseCookie } from 'cookie';
 import express from 'express';
 import passport from 'passport';
 import Auth0Strategy from 'passport-auth0';
+import { getSafeDoneUrl } from '../src/util/safeDoneUrl.js';
 import { usingFakeAuth } from './util/fakeAuthentication.js';
 import { isExpired } from './util/jwt.js';
 import { error, info, warn } from './util/log.js';
@@ -17,6 +18,12 @@ import {
 
 export default function authRouter(config = {}) {
 	const router = express.Router();
+
+	const checkDoneUrl = doneUrl => getSafeDoneUrl(doneUrl, {
+		host: config.host,
+		allowAdminHosts: true,
+		fallback: null,
+	});
 
 	// Helper function to start slient authentication process
 	function attemptSilentAuth(req, res, next) {
@@ -106,7 +113,7 @@ export default function authRouter(config = {}) {
 		}
 		// Store url to redirect to after successful login
 		if (req.query.doneUrl) {
-			req.session.doneUrl = req.query.doneUrl;
+			req.session.doneUrl = checkDoneUrl(req.query.doneUrl);
 		}
 		// Specify ssoRedirect url
 		if (req.query.ssoRedirect) {
@@ -221,13 +228,13 @@ export default function authRouter(config = {}) {
 				return res.redirect(`/error?error=${req.query.error}&error_description=${req.query.error_description}&client_id=${config.auth0.serverClientID}`);
 			}
 
-			let { doneUrl } = req.session;
+			let doneUrl = checkDoneUrl(req.session.doneUrl);
 			delete req.session.doneUrl;
 
 			if (!user) {
 				if (req.user) {
 					warn(`LoginSyncUI: login was attempted despite already having user, user id:${req.user.id}, session id:${req.sessionID}, state:${req.query.state}, last state:${req.session.lastUsedState}`); // eslint-disable-line max-len
-					doneUrl = req.session.lastUsedDoneUrl;
+					doneUrl = checkDoneUrl(req.session.lastUsedDoneUrl);
 				} else {
 					clearNotedLoginState(res);
 				}
