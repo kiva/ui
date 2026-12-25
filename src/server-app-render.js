@@ -84,6 +84,7 @@ export default async function renderPage({
 		// preFetchAll dispatches the queries with Apollo and returns a Promise,
 		// which is resolved when the action is complete and apollo cache has been updated.
 		await preFetchAll(router.currentRoute.value.matched, apolloClient, {
+			appConfig: config,
 			cookieStore,
 			kvAuth0,
 			route: router.currentRoute.value,
