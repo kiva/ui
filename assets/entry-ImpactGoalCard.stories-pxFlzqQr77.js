@@ -1,0 +1,44 @@
+import{u as F}from"./entry-KvPageContainer-CB5nPMxbQA.js";import{G as Z}from"./entry-useGoalData-ByqErv9Qwc.js";import{d as g,b as J}from"./entry-useBadgeData-TI4odw_xzX.js";import{G as V}from"./entry-useGoalNow-DgWEv3g4fb.js";import{_ as $}from"./entry-ImpactGoalCard-CTU-_map4N.js";import{a as j}from"./entry-apollo-story-mixin-BknzRbA6ws.js";import{c as z}from"./entry-cookie-store-story-mixin-Bv_t57ys9l.js";import"./entry-vue.esm-bundler-DCnEiam4xW.js";import"./entry-_plugin-vue_export-helper-9uN0dvLoeT.js";import"./entry-logFormatter-C3zJjaAqCL.js";import"./entry-myKivaUtils-Dz0V3T7G1o.js";import"./entry-userPreferenceUtils-CND_2oBzoj.js";import"./entry-logReadQueryError-BL2yt7MPC5.js";import"./entry-flssUtils-CJXm0tcfYf.js";import"./entry-loanCardFields-B0P-5lp--W.js";import"./entry-filterConfig-DlkrYLxoOg.js";import"./entry-numberUtils-BPrMFnunTW.js";import"./entry-numeral-xVHG5DEP0A.js";import"./entry-_commonjsHelpers-Cpj98o6Yn6.js";import"./entry-filterUtils-D-4UasJaYo.js";import"./entry-orderBy-DoJGiSbsDH.js";import"./entry-get-CadldcjCrg.js";import"./entry-isSymbol-5pnFTpIKM9.js";import"./entry-_baseIteratee-CDxluaBz8l.js";import"./entry-keys-L20xH3fuYR.js";import"./entry-index-C7qYbrGKZY.js";import"./entry-index-D4S0JsTkt8.js";import"./entry-index-COmIkRYU2t.js";import"./entry-index-BRVyLNfZZN.js";import"./entry-achievementUtils-BcNszypw35.js";import"./entry-imageUtils-D6MmKkERiK.js";import"./entry-contentfulUtils-jx9FhM09SQ.js";import"./entry-index-Dew-HucFLB.js";import"./entry-tokens-Cdn1heMTVo.js";import"./entry-vue-router-ykhWSPeYo1.js";import"./entry-GoalSettingModal-BtpWmcjo33.js";import"./iframe-Co_kQd33.js";import"./entry-KvButton-fT1As6oPmi.js";import"./entry-KvLoadingSpinner-CR1yYP-zcG.js";import"./entry-KvLightbox-Cgh1W1hfc5.js";import"./entry-mdi-CcnOEUJzYu.js";import"./entry-printing-3cJlLTj0FH.js";import"./entry-KvMaterialIcon-BJZqH2yK35.js";import"./entry-KvLoadingPlaceholder-CKa9THuikD.js";import"./entry-useBreakpoints-RyGAf2qNQy.js";import"./entry-throttle-DL1zg7kAk0.js";import"./entry-toNumber-MeiYJWOH0A.js";import"./entry-goalCopy-BjRiqf5E_r.js";import"./entry-experimentUtils-D2GPpobLuj.js";import"./entry-settingsUtils-DmiCd-vQln.js";import"./entry-get-URTN0AnQsa.js";import"./entry-aiLoanPillsUtils-BFE0affa1i.js";import"./entry-GoalSelector-BU87-U1IiI.js";import"./entry-goal-signup-illustration-BW4Q4id2Su.js";import"./entry-KvProgressCircle-DONGRA71MH.js";import"./entry-goalInReview-B4jtV5hv1f.js";import"./entry-dateUtils-BK1I07QHBf.js";import"./entry-index-CN90oFOzzG.js";import"./entry-index-CbPSoDvqj7.js";import"./entry-index-Dqd_Clfzvk.js";import"./entry-stringParserUtils-ltRuUwZbQA.js";import"./entry-index-BjwKhfFwPW.js";import"./entry-index-tAHLmhMYuW.js";import"./entry-_plugin-vue_export-helper-DlAUqK2UKH.js";import"./entry-RecommendLoanForGoalHeader-BXji2ytbBq.js";import"./entry-index-CWclSTHHJk.js";import"./entry-KvLendCta-DrBDoHawwa.js";import"./entry-imageUtils-Bap1kCOa3o.js";import"./entry-index-B2fPe4RJm7.js";import"./entry-throttle-4FNEI5INvC.js";import"./entry-loanUtils-qciDU5Aj3L.js";import"./entry-KvSelect-nkX0xW7TQg.js";import"./entry-attrs-C2OODjD6EW.js";import"./entry-KvLoanUse-CImnBjbmUQ.js";import"./entry-KvBorrowerImage-DV2w6rC4Nd.js";import"./entry-KvLoanTeamPick-Dk2muaqjWh.js";import"./entry-KvProgressBar-BUgXcD6k8R.js";import"./entry-index-BmqS9vrVZ6.js";import"./entry-index-RkAYAUfJHC.js";import"./entry-index-DrXNim1j4v.js";import"./entry-index-D39skEuOvm.js";import"./entry-index-D_23gIjsxn.js";import"./entry-index-BwE6orlohw.js";import"./entry-index-DDCoMUF_Su.js";import"./entry-index-B7Y4crKsa-.js";import"./entry-KvTooltip-BNYotbMrxa.js";import"./entry-kivaColors-BJyFMChe18.js";import"./entry-useMultiMatching-BXVt4VYxYy.js";import"./entry-useApolloQuery-BivvuIE-PX.js";import"./entry-lazyApolloOperation-COqpNXNIst.js";import"./entry-observerUtils-Cg16I4RRYc.js";import"./entry-NextYearGoalCard-B77Y3qECdr.js";import"./entry-confetti.module-B5JVzsfHJX.js";import"./entry-annual-goal-flag-DAYn5GINyK.js";import"./entry-ImpactSectionCard-hk45C6l4qG.js";import"./entry-KvCardFrame-CDOeD4RvFk.js";import"./entry-KvThemeProvider-iYX9ZIy882.js";import"./entry-KvLoadingText-C9KQWMr13x.js";import"./entry-KvPill-BcPmRef9f9.js";import"./entry-useGoalInReview-Bg6yMoLrYa.js";import"./entry-useFreshProgressTransactions-B4v2932EA-.js";const X="2026-06-01",H="2027-02-01",rr=2026,or={version:"a"},y=(r,t=Z.IN_PROGRESS)=>({category:r,target:11,dateStarted:`${rr}-01-01T12:00:00.000Z`,status:t}),e=({goal:r=null,progress:t=0,hideGoalCard:d=!1,recapEnabled:G=!1}={})=>({useGoalDataQuery:{my:{id:1,userPreferences:{id:1,preferences:JSON.stringify({goals:r?[r]:[],hideGoalCard:d})},loans:{totalCount:30,values:[]}}},UserAchievementProgress:{userAchievementProgress:{id:"achievements",lendingAchievements:[],tieredLendingAchievements:[{id:(r==null?void 0:r.category)??g,description:"",totalProgressToAchievement:t,progressForYear:t,loanPurchases:[],tiers:[]}]}},loanStatsByYear:{my:{id:1,lendingStats:{id:1,loanStatsByYear:{amount:"0.00",count:t}}}},uiConfigSetting:{general:{uiConfigSetting:{key:"ui.goal_in_review_enable",value:String(G)}}},freshProgressTransactions:{my:{id:1,transactions:{values:[]}}}}),$o={title:"Portfolio/ImpactStats/ImpactGoalCard",parameters:{viewport:{defaultViewport:"largeBreakpoint"}}},o=({queryResults:r=e(),loading:t=!1,goalDate:d=X}={})=>(()=>({components:{ImpactGoalCard:$,KvPageContainer:F},mixins:[j({queryResults:r,fragmentResult:or,loading:t}),z({cookies:{[V]:d}})],template:`<kv-page-container>
+            <div class="tw-grid tw-grid-cols-12 tw-gap-3 lg:tw-gap-x-4">
+                <div class="tw-col-span-12 lg:tw-col-span-4 tw-min-w-0">
+                    <impact-goal-card />
+                </div>
+            </div>
+        </kv-page-container>`})).bind({}),K=y(g,Z.COMPLETED),s=o(),a=o({queryResults:e({progress:2}),goalDate:H}),i=o({goalDate:H}),p=o({queryResults:e({goal:y(J)})}),m=o({queryResults:e({goal:y(g),progress:2})}),n=o({queryResults:e({goal:K,progress:11})}),c=o({queryResults:e({goal:K,progress:11,hideGoalCard:!0,recapEnabled:!0})}),l=o({loading:!0}),u=o({queryResults:{...e(),useGoalDataQuery:{my:null}}});var _,A,E;s.parameters={...s.parameters,docs:{...(_=s.parameters)==null?void 0:_.docs,source:{originalSource:"story()",...(E=(A=s.parameters)==null?void 0:A.docs)==null?void 0:E.source}}};var R,S,I;a.parameters={...a.parameters,docs:{...(R=a.parameters)==null?void 0:R.docs,source:{originalSource:`story({
+  queryResults: impactGoalQueryResults({
+    progress: 2
+  }),
+  goalDate: IMPACT_GOAL_NEW_YEAR_DATE
+})`,...(I=(S=a.parameters)==null?void 0:S.docs)==null?void 0:I.source}}};var f,C,N;i.parameters={...i.parameters,docs:{...(f=i.parameters)==null?void 0:f.docs,source:{originalSource:`story({
+  goalDate: IMPACT_GOAL_NEW_YEAR_DATE
+})`,...(N=(C=i.parameters)==null?void 0:C.docs)==null?void 0:N.source}}};var T,v,D;p.parameters={...p.parameters,docs:{...(T=p.parameters)==null?void 0:T.docs,source:{originalSource:`story({
+  queryResults: impactGoalQueryResults({
+    goal: impactGoal(ID_CLIMATE_ACTION)
+  })
+})`,...(D=(v=p.parameters)==null?void 0:v.docs)==null?void 0:D.source}}};var P,O,w;m.parameters={...m.parameters,docs:{...(P=m.parameters)==null?void 0:P.docs,source:{originalSource:`story({
+  queryResults: impactGoalQueryResults({
+    goal: impactGoal(ID_WOMENS_EQUALITY),
+    progress: 2
+  })
+})`,...(w=(O=m.parameters)==null?void 0:O.docs)==null?void 0:w.source}}};var L,q,Q;n.parameters={...n.parameters,docs:{...(L=n.parameters)==null?void 0:L.docs,source:{originalSource:`story({
+  queryResults: impactGoalQueryResults({
+    goal: completedGoal,
+    progress: 11
+  })
+})`,...(Q=(q=n.parameters)==null?void 0:q.docs)==null?void 0:Q.source}}};var Y,M,h;c.parameters={...c.parameters,docs:{...(Y=c.parameters)==null?void 0:Y.docs,source:{originalSource:`story({
+  queryResults: impactGoalQueryResults({
+    goal: completedGoal,
+    progress: 11,
+    hideGoalCard: true,
+    recapEnabled: true
+  })
+})`,...(h=(M=c.parameters)==null?void 0:M.docs)==null?void 0:h.source}}};var x,k,b;l.parameters={...l.parameters,docs:{...(x=l.parameters)==null?void 0:x.docs,source:{originalSource:`story({
+  loading: true
+})`,...(b=(k=l.parameters)==null?void 0:k.docs)==null?void 0:b.source}}};var W,U,B;u.parameters={...u.parameters,docs:{...(W=u.parameters)==null?void 0:W.docs,source:{originalSource:`story({
+  queryResults: {
+    ...impactGoalQueryResults(),
+    useGoalDataQuery: {
+      my: null
+    }
+  }
+})`,...(B=(U=u.parameters)==null?void 0:U.docs)==null?void 0:B.source}}};const jo=["NoGoal","NoGoalNewYear","NoGoalNewYearNoHistory","ZeroProgress","InProgress","Completed","Recap","Loading","Error"];export{n as Completed,u as Error,m as InProgress,l as Loading,s as NoGoal,a as NoGoalNewYear,i as NoGoalNewYearNoHistory,c as Recap,p as ZeroProgress,jo as __namedExportsOrder,$o as default};
