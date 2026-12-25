@@ -52,6 +52,7 @@ import TeamInfoFromId from '#src/graphql/query/teamInfoFromId.graphql';
 import joinTeam from '#src/graphql/mutation/joinTeam.graphql';
 import myTeamsQuery from '#src/graphql/query/myTeams.graphql';
 import createTeamRecruitment from '#src/graphql/mutation/createTeamRecruitment.graphql';
+import { getSafeDoneUrl } from '#src/util/safeDoneUrl';
 import KvLoadingOverlay from '#src/components/Kv/KvLoadingOverlay';
 import { KvButton } from '@kiva/kv-components';
 
@@ -91,7 +92,6 @@ export default {
 		return {
 			teamName: '',
 			isMember: false,
-			doneUrl: this.$route.query.doneUrl,
 			teamRecruitmentId: numeral(this.$route.query.id).value(),
 			inviterId: numeral(this.$route.query.inviter_id).value(),
 			inviterDisplayName: this.$route.query.inviter_display_name,
@@ -105,10 +105,17 @@ export default {
 		};
 	},
 	computed: {
+		doneUrl() {
+			return getSafeDoneUrl(this.$route.query.doneUrl, { host: this.$appConfig.host });
+		},
 		// when declining to Join the Team extract the final destination
 		// this prevents us from a proxy error or landing back on join-team with no action to take
 		extractedDoneUrl() {
-			return this.doneUrl.replace('join-team?doneUrl=', '');
+			const { doneUrl } = this.$route.query;
+			const destination = typeof doneUrl === 'string' ? doneUrl.replace('join-team?doneUrl=', '') : '';
+			const { host } = this.$appConfig;
+			// The decline endpoint doubles the leading slash of a path, so it needs a full url
+			return `https://${host}${getSafeDoneUrl(destination, { host })}`;
 		},
 	},
 	methods: {
@@ -183,7 +190,7 @@ export default {
 				'modal-join-team-skipped'
 			);
 			// eslint-disable-next-line max-len
-			window.location.href = `/declineInvitationToJoinTeam?team_id=${this.teamId}&doneUrl=${this.extractedDoneUrl}`;
+			window.location.href = `/declineInvitationToJoinTeam?team_id=${this.teamId}&doneUrl=${encodeURIComponent(this.extractedDoneUrl)}`;
 		},
 	},
 	created() {
