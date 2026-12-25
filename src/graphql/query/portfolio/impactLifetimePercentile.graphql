@@ -1,0 +1,9 @@
+query impactLifetimePercentile {
+	my {
+		id
+		lendingStats {
+			id
+			amountLentPercentile
+		}
+	}
+}

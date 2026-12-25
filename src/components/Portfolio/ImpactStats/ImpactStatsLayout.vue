@@ -32,7 +32,7 @@
 					Achievements
 				</h2>
 				<impact-goal-card />
-				<impact-section-card title="Lending percentile" data-testid="impact-percentile" />
+				<impact-percentile-card />
 				<impact-badges-card />
 				<template v-if="!hideRememberThem">
 					<h2 id="remember-them" tabindex="-1" class="tw-text-h3 tw-scroll-mt-6 md:tw-scroll-mt-2">
@@ -55,7 +55,7 @@ import ImpactBreakdownCard from '#src/components/Portfolio/ImpactStats/ImpactBre
 import ImpactFirstLoanCard from '#src/components/Portfolio/ImpactStats/ImpactFirstLoanCard';
 import ImpactGoalCard from '#src/components/Portfolio/ImpactStats/ImpactGoalCard';
 import ImpactJumpMenu from '#src/components/Portfolio/ImpactStats/ImpactJumpMenu';
-import ImpactSectionCard from '#src/components/Portfolio/ImpactStats/ImpactSectionCard';
+import ImpactPercentileCard from '#src/components/Portfolio/ImpactStats/ImpactPercentileCard';
 import ImpactStatsRow from '#src/components/Portfolio/ImpactStats/ImpactStatsRow';
 import useImpactStats from '#src/composables/useImpactStats';
 

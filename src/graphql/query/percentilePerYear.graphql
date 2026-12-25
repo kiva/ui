@@ -1,0 +1,10 @@
+query percentilePerYear($amount: Int!) {
+	lend {
+		percentilePerYear(amount: $amount) {
+			percentile
+			percentileNext25
+			threshold
+			nextPercentileThreshold
+		}
+	}
+}

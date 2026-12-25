@@ -1,6 +1,6 @@
 /* eslint-disable import/no-extraneous-dependencies, vue/one-component-per-file */
 import { mount, flushPromises } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, onMounted } from 'vue';
 import LendingInsights from '#src/pages/Portfolio/ImpactDashboard/LendingInsights';
 
 const AsyncPortfolioSectionStub = defineComponent({
@@ -174,5 +174,81 @@ describe('LendingInsights share', () => {
 		await flushPromises();
 
 		expect(wrapper.find('[data-testid="lending-stats-share-button"]').exists()).toBe(false);
+	});
+});
+
+describe('LendingInsights next percentile', () => {
+	const VisibleSectionStub = defineComponent({
+		name: 'AsyncPortfolioSection',
+		emits: ['visible'],
+		setup(_, { slots, emit }) {
+			onMounted(() => emit('visible'));
+			return () => h('section', slots.default?.());
+		},
+	});
+
+	const mountYearInsights = ({ percentile = 94 } = {}) => {
+		const lifetime = lifetimeData({ deposited: 10000 });
+		const responses = {
+			lendingInsights: lifetime,
+			lendingInsightsCurrentYear: {
+				my: {
+					id: 1,
+					lendingStats: {
+						id: 1,
+						loanStatsByYear: { amount: '1010.00', count: 3 },
+						countriesLentToByYear: 2,
+					},
+				},
+			},
+			percentilePerYear: {
+				lend: {
+					percentilePerYear: {
+						percentile, percentileNext25: 94, threshold: 900, nextPercentileThreshold: 1050,
+					},
+				},
+			},
+		};
+
+		return mount(LendingInsights, {
+			global: {
+				provide: {
+					apollo: {
+						readQuery: () => lifetime,
+						query: vi.fn(({ query }) => Promise.resolve({
+							data: responses[query.definitions[0].name.value],
+						})),
+					},
+					cookieStore: {},
+				},
+				mocks: {
+					$kvTrackEvent: mockTrackEvent,
+					$filters: { numeral: value => String(value) },
+				},
+				directives: { kvTrackEvent: {} },
+				stubs: {
+					AsyncPortfolioSection: VisibleSectionStub,
+					KvSocialShareButton: KvSocialShareButtonStub,
+					RouterLink: true,
+				},
+			},
+		});
+	};
+
+	it('says how much more reaches the next percentile from the amount lent', async () => {
+		const wrapper = mountYearInsights();
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('$40 more to reach top 5%');
+		expect(wrapper.text()).not.toContain('$150');
+	});
+
+	it('rounds a fractional percentile down to match the next step', async () => {
+		const wrapper = mountYearInsights({ percentile: 94.6 });
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('94th');
+		expect(wrapper.text()).not.toContain('95th');
+		expect(wrapper.text()).toContain('$40 more to reach top 5%');
 	});
 });
