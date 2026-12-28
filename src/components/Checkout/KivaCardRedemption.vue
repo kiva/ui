@@ -407,6 +407,9 @@ export default {
 // The input takes no classes; this leaves room for the applied check
 .summary-code-input :deep(input) {
 	padding-right: theme('spacing.5');
+
+	// Ensures the whole Kiva Card code shows on desktop by keeping space for the check mark only once it is applied
+	@apply lg:tw-px-1;
 }
 
 // Tighter insets fit a full code beside the check
