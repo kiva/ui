@@ -901,12 +901,6 @@ export default {
 			return creditsArrayCopy;
 		},
 		prioritizedTargetCampaignCredit() {
-			if (this.pageSettingData?.promoFundId) {
-				const targetPromos = this.basketCredits.filter(credit => {
-					return credit.promoFund?.id === this.pageSettingData?.promoFundId;
-				});
-				return targetPromos.length ? targetPromos[0] : null;
-			}
 			if (this.prioritizedBasketCredits.length) {
 				return this.prioritizedBasketCredits[0];
 			}
@@ -1118,9 +1112,7 @@ export default {
 				// Primary PromoCampaign Query
 				// > Previously > Future usage will not require the promoFundId relying only on the basket id
 				// > Currently > Providing the Promo Id can help differentiate between existing credits on the baskset
-				// Override promoFundId if provided in contentful setting
-				const targetPromoId = this.pageSettingData?.promoFundId
-					?? (this.prioritizedTargetCampaignCredit?.promoFund?.id ?? null);
+				const targetPromoId = this.prioritizedTargetCampaignCredit?.promoFund?.id ?? null;
 				return getPromoFromBasket(targetPromoId, this.apollo);
 			}).then(response => {
 				// eslint-disable-next-line max-len
