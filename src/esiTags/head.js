@@ -5,6 +5,7 @@ import renderCssVariables from '#src/rendering/cssVariables';
 import renderDocumentCookies from '#src/rendering/documentCookies';
 import { renderOptInExternals } from '#src/rendering/externals';
 import renderGlobals from '#src/rendering/globals';
+import { addScriptNonce } from '#src/rendering/scriptNonce';
 import { omitUnchangedState } from '#src/util/apolloCacheUtils';
 import { renderAppInstallPrompt, shouldShowAppInstallPrompt } from '#src/util/appInstallPrompt';
 import { assignAllActiveExperiments } from '#src/util/experiment/experimentUtils';
@@ -62,6 +63,7 @@ export default async function renderESIHead({
 		config,
 		kivaUserAgent,
 		forceHeader,
+		nonce,
 	} = context;
 	const { topUrl } = context.esi;
 	const topUrlObj = new URL(topUrl, `${config.transport}://${config.host}`);
@@ -103,13 +105,13 @@ export default async function renderESIHead({
 
 	// Render the response
 	let html = '';
-	html += renderDocumentCookies(cookieStore);
-	html += renderOptInExternals(config, cookieStore);
-	html += renderAppInstallPrompt(showPrompt);
-	html += renderGlobals({
+	html += renderDocumentCookies(cookieStore, nonce);
+	html += addScriptNonce(renderOptInExternals(config, cookieStore), nonce);
+	html += addScriptNonce(renderAppInstallPrompt(showPrompt), nonce);
+	html += addScriptNonce(renderGlobals({
 		// Local state defaults would overwrite the page's own local state when the client merges both states
 		__APOLLO_STATE_ESI__: omitUnchangedState(apollo.cache.extract(), defaultState),
-	});
+	}), nonce);
 	html += renderCssVariables({
 		...userAvatarData(userDataGlobals),
 		...basketCountData(userDataGlobals, cookieStore),

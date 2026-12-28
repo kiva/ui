@@ -25,6 +25,7 @@ describe('vue-middleware.js', () => {
 			session: {},
 		};
 		res = {
+			set: vi.fn(),
 			setHeader: vi.fn(),
 			append: vi.fn(),
 			send: vi.fn(),
@@ -104,6 +105,36 @@ describe('vue-middleware.js', () => {
 			}));
 		}
 	);
+
+	describe('Content-Security-Policy-Report-Only', () => {
+		const getContext = () => vueRenderSpy.mock.lastCall[0].context;
+
+		beforeEach(() => {
+			vueRenderSpy.mockReturnValue({ html: '<html>Test</html>' });
+		});
+
+		it('sends the nonce the page is rendered with', async () => {
+			await middleware(req, res, next);
+
+			expect(res.set).toHaveBeenCalledWith(expect.objectContaining({
+				'Content-Security-Policy-Report-Only': expect.stringContaining(`'nonce-${getContext().nonce}'`),
+			}));
+		});
+
+		it('renders an ESI fragment with the nonce of its page, without a header', async () => {
+			req.url = '/lend/filter?a=1&b=2';
+			await middleware(req, res, next);
+			const pageNonce = getContext().nonce;
+			res.set.mockClear();
+
+			req.url = '/esi-ui/head';
+			req.get = name => (name === 'Fastly-Top-Url' ? '/lend/filter?b=2&a=1' : undefined);
+			await middleware(req, res, next);
+
+			expect(getContext()).toMatchObject({ nonce: pageNonce, esi: { tagName: 'head' } });
+			expect(res.set).not.toHaveBeenCalled();
+		});
+	});
 
 	// TODO: Add more tests (as our code coverage is low at the moment)
 });
