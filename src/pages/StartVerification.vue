@@ -46,15 +46,8 @@ import { gql } from 'graphql-tag';
 import * as Sentry from '@sentry/vue';
 import WwwPage from '#src/components/WwwFrame/WwwPage';
 import KvDefaultWrapper from '#src/components/Kv/KvDefaultWrapper';
+import { getSafeDoneUrl } from '#src/util/safeDoneUrl';
 import { KvButton, KvPageContainer } from '@kiva/kv-components';
-
-function getFullPath(url = '/') {
-	if (url.startsWith('/')) {
-		return url;
-	}
-	const { pathname, search, hash } = new URL(url);
-	return `${pathname}${search}${hash}`;
-}
 
 const getVerificationState = gql`
 	query emailVerificationState {
@@ -99,13 +92,13 @@ export default {
 		};
 	},
 	apollo: {
-		preFetch(config, client, { route, kvAuth0 }) {
+		preFetch(config, client, { appConfig, route, kvAuth0 }) {
 			return client.query({ query: getVerificationState, fetchPolicy: 'network-only' })
 				.then(result => {
 					// Redirect to doneUrl if email has already been verified recently
 					if (kvAuth0.isMfaAuthenticated() || result?.data?.my?.emailVerifiedRecently) {
 						return Promise.reject({
-							path: getFullPath(route?.query?.doneUrl || '/')
+							path: getSafeDoneUrl(route?.query?.doneUrl, { host: appConfig.host })
 						});
 					}
 					return result;
@@ -119,9 +112,8 @@ export default {
 	created() {
 		const { doneUrl, process = '' } = this.$route.query;
 
-		// Get the full path of the doneUrl if it is set
 		if (doneUrl) {
-			this.doneUrl = getFullPath(doneUrl);
+			this.doneUrl = getSafeDoneUrl(doneUrl, { host: this.$appConfig.host });
 		}
 
 		// Get process from query params, stripping out everything except letters, numbers, whitespace, and quotes

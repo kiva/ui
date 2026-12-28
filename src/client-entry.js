@@ -213,6 +213,7 @@ function setupClientRouting({
 			await authenticationGuard({ route: to, apolloClient, kvAuth0 });
 			// Pre-fetch graphql queries from activated components
 			await preFetchAll(activated, apolloClient, {
+				appConfig: config,
 				cookieStore,
 				device,
 				kvAuth0,
