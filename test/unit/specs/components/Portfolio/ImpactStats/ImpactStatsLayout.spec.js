@@ -13,7 +13,6 @@ const LEFT = [
 	'impact-partner',
 ];
 const RIGHT = ['impact-goal', 'impact-percentile', 'impact-badges', 'impact-first-loan'];
-const SECTION_TITLES = ['Lending percentile'];
 
 const mockState = {};
 
@@ -64,6 +63,10 @@ const renderLayout = ({ showGivingFund = false, livesTouched = 12 } = {}) => {
 					name: 'ImpactGoalCard',
 					template: '<div data-testid="impact-goal"></div>',
 				},
+				ImpactPercentileCard: {
+					name: 'ImpactPercentileCard',
+					template: '<div data-testid="impact-percentile"></div>',
+				},
 				ImpactFirstLoanCard: {
 					name: 'ImpactFirstLoanCard',
 					emits: ['empty'],
@@ -101,18 +104,6 @@ describe('ImpactStatsLayout', () => {
 		const { container } = renderLayout();
 
 		expect(container.firstElementChild.firstElementChild.dataset.testid).toBe('impact-jump-menu');
-	});
-
-	it('titles each section card with an h3', () => {
-		const { getByRole } = renderLayout();
-
-		SECTION_TITLES.forEach(name => getByRole('heading', { level: 3, name }));
-	});
-
-	it('names each section card by its title', () => {
-		const { getByRole } = renderLayout();
-
-		SECTION_TITLES.forEach(name => getByRole('region', { name }));
 	});
 
 	it('shows the geographic reach card in place of its placeholder', () => {
@@ -162,6 +153,13 @@ describe('ImpactStatsLayout', () => {
 
 		getByTestId('impact-goal');
 		expect(queryByRole('heading', { level: 3, name: 'Goal' })).toBeNull();
+	});
+
+	it('shows the percentile card in place of its placeholder', () => {
+		const { getByTestId, queryByRole } = renderLayout();
+
+		getByTestId('impact-percentile');
+		expect(queryByRole('heading', { level: 3, name: 'Lending percentile' })).toBeNull();
 	});
 
 	it('renders a card per section', () => {
