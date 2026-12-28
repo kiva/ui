@@ -52,7 +52,7 @@
 							{{ mailing.city }}, {{ mailing.state }} {{ mailing.zip }}
 						</div>
 					</template>
-					<template v-else-if="card.recipientName || card.recipientEmail">
+					<template v-else-if="card.recipientName || card.recipientEmail || card.recipientLender">
 						<div class="tw-text-secondary">
 							{{ recipientLabel }}
 						</div>
@@ -235,8 +235,9 @@ export default {
 			return this.card.recipientName;
 		},
 		showRemind() {
-			// Remind only for delivered, non-expired cards with a recipient email.
-			return Boolean(this.card.recipientEmail) && !this.isExpired && Boolean(this.card.actualDeliveryDate);
+			// Remind only for delivered, non-expired cards sent to an email or a lender.
+			const hasRecipient = Boolean(this.card.recipientEmail) || this.deliveryType === LENDER;
+			return hasRecipient && !this.isExpired && Boolean(this.card.actualDeliveryDate);
 		},
 		remindUrl() {
 			return `/gifts/kiva-cards/remind?id=${this.card.id}`;
