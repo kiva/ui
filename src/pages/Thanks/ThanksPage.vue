@@ -70,7 +70,11 @@ import useBadgeData, { ID_WOMENS_EQUALITY } from '#src/composables/useBadgeData'
 import { getCurrentGoalYear, getLastGoalYear } from '#src/util/goalDate';
 import useGoalNow from '#src/composables/useGoalNow';
 import userYearlyProgressQuery from '#src/graphql/query/userYearlyProgress.graphql';
-import { clearPromoCreditBannerCookie, getPromoCreditBannerCookie } from '#src/util/promoCreditCookie';
+import {
+	clearPromoCreditBannerCookie,
+	getPromoCreditBannerCookie,
+	clearCustomUpcBannerCookie,
+} from '#src/util/promoCreditCookie';
 import { readBoolSetting, readDateSetting } from '#src/util/settingsUtils';
 import borrowerProfileExpMixin from '#src/plugins/borrower-profile-exp-mixin';
 import experimentAssignmentQuery from '#src/graphql/query/experimentAssignment.graphql';
@@ -494,6 +498,11 @@ export default {
 		if (typeof window !== 'undefined'
 				&& this.receipt?.total?.bonusAvailableTotal > 0 && getPromoCreditBannerCookie(this.cookieStore)) {
 			clearPromoCreditBannerCookie(this.cookieStore);
+		}
+
+		// A universal code spent here no longer needs the way back to its landing page
+		if (typeof window !== 'undefined' && this.receipt?.total?.universalCodeAppliedTotal > 0) {
+			clearCustomUpcBannerCookie(this.cookieStore);
 		}
 	},
 };

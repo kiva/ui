@@ -1,4 +1,5 @@
 <template>
+	<!-- CLONE -->
 	<div
 		v-if="isUserDataLoading"
 		class="tw-bg-brand tw-text-white tw-text-center tw-py-1 md:tw-py-1.5 tw-px-2"
@@ -8,20 +9,31 @@
 		&nbsp;
 	</div>
 	<div
+		v-else-if="showCustomUpcBanner"
+		class="tw-bg-brand tw-text-white tw-text-center tw-py-1 md:tw-py-1.5 tw-px-2"
+		data-testid="custom-upc-banner"
+	>
+		<a
+			:href="customUpcBanner.link"
+			:class="upcLinkClasses"
+			data-testid="landing-page-promo-banner"
+			v-kv-track-event="['TopNav','click-Promo','UPC Campaign Banner']"
+		>
+			{{ customUpcBannerCopy }}
+		</a>
+	</div>
+	<div
 		v-else-if="showUpcCampaignBanner"
 		class="tw-bg-brand tw-text-white tw-text-center tw-py-1 md:tw-py-1.5 tw-px-2"
 		data-testid="upc-campaign-banner"
 	>
 		<a
 			:href="upcCampaignLink"
-			class="
-					tw-text-white
-					hover:tw-text-white
-					active:tw-text-white visited:tw-text-white focus:tw-text-white"
+			:class="upcLinkClasses"
 			data-testid="impact-dashboard-promo-banner"
 			v-kv-track-event="['TopNav','click-Promo','UPC Campaign Banner']"
 		>
-			You have Kiva credit from {{ partnerName }} to lend
+			{{ upcCampaignCopy }}
 		</a>
 	</div>
 	<div
@@ -127,8 +139,15 @@ import { showConfetti } from '#src/util/animation/confettiUtils';
 import {
 	setPromoCreditBannerCookie,
 	getKivaLendingCreditCookie,
-	getPromoCreditBannerCookie
+	getPromoCreditBannerCookie,
+	getCustomUpcBannerCookie,
+	parseCustomUpcBanner,
 } from '#src/util/promoCreditCookie';
+
+// The link styling both UPC bars share: white in every state, on the brand green
+const UPC_LINK_CLASSES = [
+	'tw-text-white', 'hover:tw-text-white', 'active:tw-text-white', 'visited:tw-text-white', 'focus:tw-text-white',
+];
 
 const userPromoCredits = gql`
 	query userPromoCredits($basketId: String) {
@@ -167,6 +186,7 @@ const promoCampaignInfo = gql`
 				promoFund {
 					id
 					displayName
+					isActive
 				}
 				managedAccount {
 					campaignInfo {
@@ -202,6 +222,7 @@ export default {
 			isScrolled: false,
 			kivaLendingCreditFromCookie: 0,
 			myId: null,
+			customUpcBannerRaw: null,
 		};
 	},
 	components: {
@@ -241,6 +262,8 @@ export default {
 		// Check for kiva_lending_credit cookie on component creation, only if cookieStore is available
 		if (this.cookieStore) {
 			this.kivaLendingCreditFromCookie = getKivaLendingCreditCookie(this.cookieStore);
+			// Read here, through the injected store, so server and client render the same bar
+			this.customUpcBannerRaw = getCustomUpcBannerCookie(this.cookieStore);
 		}
 	},
 	computed: {
@@ -257,6 +280,9 @@ export default {
 		},
 		bonusBalanceFormatted() {
 			return numeral(this.effectiveBonusBalance).format('$0[.]00');
+		},
+		upcLinkClasses() {
+			return UPC_LINK_CLASSES;
 		},
 		impactDashboardLink() {
 			// return the impact dashboard link
@@ -297,6 +323,27 @@ export default {
 			}
 			// return the upc campaign link
 			return `/impact-dashboard/${partnerPage}/upc/${upcCode}`;
+		},
+		// A response without the field (an older schema) reads as active, so nothing is hidden by mistake
+		isPromoFundActive() {
+			return this.promoCampaignData?.promoFund?.isActive !== false;
+		},
+		// Where the campaign's landing page asked to send its lenders back, when it opted in and the code matches
+		customUpcBanner() {
+			const upcCode = this.promoCampaignData?.managedAccount?.campaignInfo?.upc ?? null;
+			return parseCustomUpcBanner(this.customUpcBannerRaw, upcCode);
+		},
+		// The custom bar steps aside for a campaign that has ended or run out; the dashboard bar below takes over
+		showCustomUpcBanner() {
+			return !!this.customUpcBanner && this.isPromoFundActive;
+		},
+		// The sentence the campaign bar renders, and the custom bar's fallback when the group set no copy
+		upcCampaignCopy() {
+			return `You have Kiva credit from ${this.partnerName} to lend`;
+		},
+		customUpcBannerCopy() {
+			if (this.customUpcBanner?.copy) return this.customUpcBanner.copy;
+			return this.partnerName ? this.upcCampaignCopy : 'You have Kiva credit to lend';
 		},
 		showUpcCampaignBanner() {
 			return this.isUpcCampaign && !!this.partnerName && !!this.upcCampaignLink;
