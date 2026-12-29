@@ -19,11 +19,14 @@
 				class="basket-wrap tw-relative tw-mb-1"
 				:class="{'pre-login': !preCheckoutStep}"
 			>
-				<div class="checkout-header hide-for-print tw-pb-3">
+				<div
+					class="checkout-header hide-for-print"
+					:class="isNewUsersCheckoutVariant ? 'md:tw-w-3/4 md:tw-mx-auto lg:tw-w-auto lg:tw-mx-0' : 'tw-pb-3'"
+				>
 					<h1 class="tw-mb-3">
 						Your basket
 					</h1>
-					<hr class="tw-border-tertiary tw-my-3">
+					<hr v-if="!isNewUsersCheckoutVariant" class="tw-border-tertiary tw-my-3">
 
 					<div
 						v-if="showPromoCreditPill"
@@ -87,7 +90,93 @@
 								/>
 							</div>
 						</div>
+						<template v-if="isNewUsersCheckoutVariant" #summary>
+							<new-users-support-summary
+								:totals="totals"
+								:credits="redemption_credits"
+								:show-kiva-card-form="showKivaCardForm"
+								:apply-kiva-credit-to-donation="applyKivaCreditToDonation"
+								:kiva-credit-label="isKivaCreditText"
+								:promo-fund="derivedPromoFund"
+								:giving-fund-donation="hasGivingFundDonation"
+								@refreshtotals="refreshTotals"
+								@updating-totals="setUpdatingTotals"
+							/>
+							<checkout-drop-in-payment-wrapper
+								v-if="showNewUsersDropIn"
+								ref="newUsersDropIn"
+								in-summary
+								:updating-totals="paymentBlocked"
+								:amount="creditNeeded"
+								:loans-in-basket="loanIdsInBasket.length"
+								:is-guest-checkout="checkingOutAsGuest"
+								@refreshtotals="refreshTotals"
+								@updating-totals="setUpdatingTotals"
+								@complete-transaction="completeTransaction"
+								:use-async-checkout="asyncCheckoutActive"
+								@opt-in="($event) => userOptedIn = $event"
+								@ready-to-pay="dropInPaymentReady = $event"
+							/>
+						</template>
+						<template v-if="isNewUsersCheckoutVariant && showNewUsersFooter" #footer>
+							<div
+								v-if="totalsRefreshFailed"
+								data-testid="totals-refresh-failed"
+								class="tw-text-danger tw-text-small"
+							>
+								We couldn't update your order total.
+								<kv-text-link
+									data-testid="totals-refresh-retry"
+									v-kv-track-event="['basket', 'click', 'totals-refresh-retry']"
+									@click.prevent="refreshTotals()"
+								>
+									Try again
+								</kv-text-link>
+							</div>
+							<new-users-checkout-choice
+								v-if="!isLoggedIn"
+								:show-guest="eligibleForGuestCheckout"
+								@guest-checkout="guestCheckout"
+							/>
+							<div
+								v-else-if="showNewUsersPayment"
+								class="tw-flex tw-flex-col tw-gap-0.5 lg:tw-gap-1"
+							>
+								<form v-if="showKivaCreditButton" action="/checkout" method="GET">
+									<input type="hidden" name="js_loaded" value="false">
+									<!-- Its built-in bottom margin would push the PayPal note away from the button -->
+									<kiva-credit-payment
+										:updating-totals="paymentBlocked"
+										:basket-total="totals.itemTotal"
+										@refreshtotals="refreshTotals"
+										@updating-totals="setUpdatingTotals"
+										@complete-transaction="completeTransaction"
+										class="tw-w-full !tw-mb-0"
+										data-testid="kiva-credit-payment-button"
+										:use-async-checkout="asyncCheckoutActive"
+									>
+										Confirm order
+									</kiva-credit-payment>
+								</form>
+								<kv-button
+									v-else
+									class="tw-w-full"
+									data-testid="new-users-confirm-order"
+									:state="!dropInPaymentReady || paymentBlocked ? 'disabled' : ''"
+									@click="$refs.newUsersDropIn?.submit()"
+								>
+									Confirm order
+								</kv-button>
+								<p class="tw-text-center tw-text-small tw-text-tertiary">
+									Thanks to PayPal, Kiva receives free payment processing for all loans.
+								</p>
+							</div>
+						</template>
 					</component>
+					<basket-verification
+						v-if="isNewUsersCheckoutVariant"
+						:is-kiva-credit-replacement-exp-enabled="isKivaCreditReplacementExpEnabled"
+					/>
 					<template v-if="!isNewUsersCheckoutVariant">
 						<div v-if="showKivaCardForm">
 							<hr class="tw-border-tertiary tw-my-3">
@@ -145,6 +234,7 @@
 										<input type="hidden" name="js_loaded" value="false">
 										<kiva-credit-payment
 											:updating-totals="paymentBlocked"
+											:basket-total="totals.itemTotal"
 											@refreshtotals="refreshTotals"
 											@updating-totals="setUpdatingTotals"
 											@complete-transaction="completeTransaction"
@@ -157,7 +247,7 @@
 
 									<checkout-drop-in-payment-wrapper
 										:updating-totals="paymentBlocked"
-										v-if="!showKivaCreditButton && !pendingTipPreferenceReset"
+										v-if="showDropInPayment"
 										:amount="creditNeeded"
 										:loans-in-basket="loanIdsInBasket.length"
 										:is-guest-checkout="checkingOutAsGuest"
@@ -186,7 +276,7 @@
 											'click-guest-checkout-cta',
 											'Checkout as guest'
 										]"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 										@click="guestCheckout"
 									>
 										Continue as guest
@@ -199,7 +289,7 @@
 										data-testid="login-to-continue-button"
 										v-kv-track-event="['basket', 'click-register-cta', 'Continue']"
 										:href="'/ui-login?autoPage=true&force=true&doneUrl=/checkout'"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 									>
 										Continue
 									</kv-button>
@@ -212,7 +302,7 @@
 										data-testid="create-account-continue-button"
 										v-kv-track-event="['basket', 'click-register-cta', 'Create an account']"
 										:href="'/ui-login?loginHint=signUp&force=true&doneUrl=/checkout'"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 									>
 										Create an account
 									</kv-button>
@@ -228,7 +318,7 @@
 											'Continue as guest'
 										]"
 										@click="guestCheckout"
-										:state="continueButtonState"
+										:state="checkoutButtonState"
 									>
 										Continue as guest
 									</kv-button>
@@ -379,6 +469,8 @@ import EmptyBasketCarousel from '#src/components/Checkout/EmptyBasketCarousel';
 import VerifyRemovePromoCredit from '#src/components/Checkout/VerifyRemovePromoCredit';
 import UpsellModule from '#src/components/Checkout/UpsellModule';
 import NewUsersCheckoutLayout from '#src/components/Checkout/NewUsersCheckoutLayout';
+import NewUsersCheckoutChoice from '#src/components/Checkout/NewUsersCheckoutChoice';
+import NewUsersSupportSummary from '#src/components/Checkout/NewUsersSupportSummary';
 import updateLoanReservation from '#src/graphql/mutation/updateLoanReservation.graphql';
 import * as Sentry from '@sentry/vue';
 import _forEach from 'lodash/forEach';
@@ -480,6 +572,8 @@ export default {
 	components: {
 		WwwPage,
 		NewUsersCheckoutLayout,
+		NewUsersCheckoutChoice,
+		NewUsersSupportSummary,
 		KivaCreditPayment,
 		KvButton,
 		KvTextLink,
@@ -566,6 +660,7 @@ export default {
 			depositIncentiveAmountToLend: 0,
 			depositIncentiveExperimentEnabled: false,
 			userOptedIn: false,
+			dropInPaymentReady: false,
 			addedUpsellLoans: [],
 			possibleAchievementProgress: [],
 			lenderLoansIds: [],
@@ -793,14 +888,21 @@ export default {
 	},
 	watch: {
 		applyKivaCreditToDonation: 'resetTipPreferenceOutsideVariant',
+		// A rebuilt payment form reports again once it can take a payment
+		showNewUsersDropIn() {
+			this.dropInPaymentReady = false;
+		},
 		async emptyBasket(newValue) {
-			if (!newValue && !this.upsellLoan?.id) {
-				this.initializeBanditUpsellExperiment();
-				this.getUpsellModuleData();
+			if (!newValue) {
+				this.loadUpsell();
 			}
 			if (!newValue && this.stopHidingTip) {
 				this.ensureTipDonationExists();
 			}
+		},
+		// The variant flag can settle after the basket loads
+		isNewUsersCheckoutVariant() {
+			if (!this.emptyBasket) this.loadUpsell();
 		},
 		isUpsellShown(shown) {
 			if (shown) this.trackBanditUpsellExposure();
@@ -865,13 +967,21 @@ export default {
 		},
 		showIncentiveUpsell() {
 			// only show the incentive upsell if the user has not reached the goal MP-72
-			return this.depositIncentiveExperimentEnabled
+			return !this.isNewUsersCheckoutVariant
+				&& this.depositIncentiveExperimentEnabled
 				&& this.depositIncentiveAmountToLend > parseFloat(this.totals.loanReservationTotal);
+		},
+		// The checkout buttons wait for the upsell fetch, which the variant never runs
+		checkoutButtonState() {
+			return this.isNewUsersCheckoutVariant ? 'active' : this.continueButtonState;
 		},
 		isBanditUpsellExpEnabled() {
 			return this.banditUpsellVersion === 'b';
 		},
 		showUpsell() {
+			if (this.isNewUsersCheckoutVariant) {
+				return false;
+			}
 			// hide regular upsell if the incentive upsell is shown MP-72
 			if (this.showIncentiveUpsell) {
 				return false;
@@ -910,6 +1020,20 @@ export default {
 				return false;
 			}
 			return parseFloat(this.creditNeeded) === 0;
+		},
+		showDropInPayment() {
+			return !this.showKivaCreditButton && !this.pendingTipPreferenceReset;
+		},
+		// The variant's payment form sits in the support summary, with its order button in the footer
+		showNewUsersDropIn() {
+			return this.isLoggedIn && this.showDropInPayment;
+		},
+		showNewUsersPayment() {
+			return this.showKivaCreditButton || this.showNewUsersDropIn;
+		},
+		// Left out while nothing can show, so the layout does not draw an empty footer
+		showNewUsersFooter() {
+			return this.totalsRefreshFailed || !this.isLoggedIn || this.showNewUsersPayment;
 		},
 		showKivaCardForm() {
 			return this.checkingOutAsGuest === false && !this.instantLendingLoanAdded;
@@ -1006,6 +1130,9 @@ export default {
 				: this.totals?.bonusAvailableTotal;
 			return numeral(amount).format('$0,0');
 		},
+		hasGivingFundDonation() {
+			return this.donations.some(donation => !!donation.metadata?.campaignId);
+		},
 		tipToggleBasketState() {
 			// What the tip toggle needs, so it does not run its own copy of the checkout query
 			const tip = this.donations.find(donation => !donation.metadata?.campaignId);
@@ -1066,6 +1193,10 @@ export default {
 		},
 		guestCheckout() {
 			this.checkingOutAsGuest = true;
+			if (this.isNewUsersCheckoutVariant) {
+				// The guest form opens in the panel, which can be off screen on small devices
+				this.$nextTick(() => this.$refs.newUsersDropIn?.focusEmail());
+			}
 		},
 		disableGuestCheckout() {
 			this.checkingOutAsGuest = false;
@@ -1326,6 +1457,11 @@ export default {
 					origin: FLSS_ORIGIN_CHECKOUT_UPSELL,
 				},
 			);
+		},
+		loadUpsell() {
+			if (this.isNewUsersCheckoutVariant || this.upsellLoan?.id) return;
+			this.initializeBanditUpsellExperiment();
+			this.getUpsellModuleData();
 		},
 		getUpsellModuleData(loanId = 0) {
 			this.addedUpsellLoans.push(loanId);

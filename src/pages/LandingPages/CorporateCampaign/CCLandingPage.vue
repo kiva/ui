@@ -170,6 +170,7 @@
 					:promo-fund-id="String(promoFundId)"
 					:managed-account-id="String(managedAccountId)"
 					:promo-guest-checkout-enabled="promoGuestCheckoutEnabled"
+					:totals-refresh-failed="totalsRefreshFailed"
 					@credit-removed="handleCreditRemoved"
 					@transaction-complete="transactionComplete"
 					@refreshtotals="refreshTotals"
@@ -634,6 +635,7 @@ export default {
 			scrollToLoans: false,
 			basketUpdating: false,
 			basketBalancing: false,
+			totalsRefreshFailed: false,
 			lcaLoanPrice: 0
 		};
 	},
@@ -1219,6 +1221,7 @@ export default {
 			this.updateBasketState();
 		},
 		updateBasketState() {
+			this.totalsRefreshFailed = false;
 			// Ensure basket state is loading
 			if (this.$refs.inContextCheckoutRef) {
 				this.basketUpdating = true;
@@ -1244,6 +1247,11 @@ export default {
 				this.basketCredits = data.shop?.basket?.credits?.values ?? [];
 				this.hasFreeCredits = data.shop?.basket?.hasFreeCredits ?? false;
 				this.lendingRewardOffered = data.shop?.lendingRewardOffered ?? false;
+			}).catch(errorResponse => {
+				console.error(errorResponse);
+				// The figures on screen may be stale: drop the overlay, keep payment blocked and offer a retry
+				this.totalsRefreshFailed = true;
+				this.basketUpdating = false;
 			});
 		},
 		validatePromoBasketState(basketState) {
@@ -1327,6 +1335,8 @@ export default {
 					this.balanceLeftoverCredits();
 				}).catch(errorResponse => {
 					console.error(errorResponse);
+					this.totalsRefreshFailed = true;
+					this.basketUpdating = false;
 				}).finally(() => {
 					this.loadingPage = false;
 					if (this.$route.hash === '#show-basket') {

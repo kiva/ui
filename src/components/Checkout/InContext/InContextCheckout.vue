@@ -70,6 +70,20 @@
 			</kv-button>
 		</div>
 		<div class="in-context-payment-controls">
+			<div
+				v-if="totalsRefreshFailed"
+				data-testid="totals-refresh-failed"
+				class="tw-text-danger tw-text-small tw-mb-2"
+			>
+				We couldn't update your order total.
+				<kv-text-link
+					data-testid="totals-refresh-retry"
+					v-kv-track-event="['basket', 'click', 'totals-refresh-retry']"
+					@click.prevent="$emit('refreshtotals')"
+				>
+					Try again
+				</kv-text-link>
+			</div>
 			<kv-grid
 				v-if="!isLoggedIn
 					&& promoGuestCheckoutEnabled
@@ -101,7 +115,8 @@
 			</kv-grid>
 
 			<kiva-credit-payment
-				:updating-totals="updatingTotals"
+				:updating-totals="paymentBlocked"
+				:basket-total="totals.itemTotal"
 				v-if="showKivaCreditButton
 					&& !promoGuestCheckoutEnabled
 					&& isLoggedIn"
@@ -113,7 +128,8 @@
 				@checkout-failure="handleCheckoutFailure"
 			/>
 			<kiva-credit-guest-payment
-				:updating-totals="updatingTotals"
+				:updating-totals="paymentBlocked"
+				:basket-total="totals.itemTotal"
 				v-if="showKivaCreditButton
 					&& promoGuestCheckoutEnabled
 					&& continueAsGuest"
@@ -131,7 +147,7 @@
 			/>
 
 			<checkout-drop-in-payment-wrapper
-				:updating-totals="updatingTotals"
+				:updating-totals="paymentBlocked"
 				v-if="!showKivaCreditButton && (continueAsGuest || isLoggedIn)"
 				:amount="creditNeeded"
 				@refreshtotals="$emit('refreshtotals')"
@@ -165,7 +181,7 @@ import KvLoadingOverlay from '#src/components/Kv/KvLoadingOverlay';
 import BasketItemsList from '#src/components/Checkout/BasketItemsList';
 import OrderTotals from '#src/components/Checkout/OrderTotals';
 import KvIcon from '#src/components/Kv/KvIcon';
-import { KvButton, KvGrid } from '@kiva/kv-components';
+import { KvButton, KvGrid, KvTextLink } from '@kiva/kv-components';
 
 export default {
 	name: 'InContextCheckout',
@@ -179,7 +195,8 @@ export default {
 		KvLoadingOverlay,
 		OrderTotals,
 		KvIcon,
-		KvGrid
+		KvGrid,
+		KvTextLink,
 	},
 	mixins: [
 		checkoutUtils
@@ -258,6 +275,10 @@ export default {
 			type: Boolean,
 			default: false
 		},
+		totalsRefreshFailed: {
+			type: Boolean,
+			default: false
+		},
 	},
 	data() {
 		return {
@@ -267,6 +288,9 @@ export default {
 		};
 	},
 	computed: {
+		paymentBlocked() {
+			return this.updatingTotals || this.totalsRefreshFailed;
+		},
 		creditNeeded() {
 			return this.totals?.creditAmountNeeded ?? '0';
 		},

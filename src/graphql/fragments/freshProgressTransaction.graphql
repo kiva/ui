@@ -1,0 +1,22 @@
+fragment freshProgressTransaction on Transaction {
+	category
+	effectiveTime
+	createTime
+	loan {
+		id
+		gender
+		tags
+		... on LoanPartner {
+			themes
+		}
+		geocode {
+			country {
+				id
+				isoCode
+			}
+		}
+		sector {
+			id
+		}
+	}
+}

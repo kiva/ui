@@ -1,15 +1,12 @@
 import { isBefore } from 'date-fns';
 import numeral from 'numeral';
 import { formatInKivaServerTimezone, parseKivaDate } from '#src/util/dateUtils';
+import { formatUsd } from '#src/util/numberUtils';
 
 export const REPAID = 'repaid';
 export const DELINQUENT = 'delinquent';
 export const FUTURE = 'future';
 export const PARTIAL = 'partial';
-
-export function formatUsd(amount) {
-	return numeral(amount).format('$0,0.00');
-}
 
 export function formatLocalAmount(amount, currency) {
 	if (amount === null || amount === undefined) {

@@ -146,6 +146,12 @@ export default function authRouter(config = {}) {
 			loginHint = 'signUp';
 		}
 
+		// New Users Checkout Experiment MP-3655
+		if (req.query.fromCheckout) {
+			options.fromCheckout = true;
+			options['ext-fromCheckout'] = true;
+		}
+
 		// Send signup as screen_hint and any other Kiva hint base64url-encoded as ext-kiva_login_hint
 		if (loginHint === 'signUp') {
 			options.screen_hint = 'signup';

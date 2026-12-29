@@ -1,6 +1,11 @@
 <template>
-	<div class="tw-flex tw-justify-center md:tw-justify-end">
-		<div class="dropin-payment-holder" style="padding: 0; max-width: 20rem;">
+	<div class="tw-flex tw-justify-center" :class="{ 'md:tw-justify-end': !inSummary }">
+		<!-- In the summary, 'none' lifts the global holder width cap so the form fills the panel -->
+		<div
+			class="dropin-payment-holder"
+			style="padding: 0;"
+			:style="{ maxWidth: inSummary ? 'none' : '20rem' }"
+		>
 			<braintree-drop-in-interface
 				v-if="isClientReady"
 				ref="braintreeDropInInterface"
@@ -10,6 +15,7 @@
 				:preselect-vaulted-payment-method="!isGuestCheckout"
 				:auth="isGuestCheckout ? 'token-key' : 'client-token'"
 				@transactions-enabled="enableCheckoutButton = $event"
+				@ready="onDropInReady"
 			/>
 			<div v-if="isGuestCheckout" id="guest-checkout">
 				<label
@@ -42,11 +48,7 @@
 					data-testid="basket-guest-email-input"
 					id="email"
 					class="data-hj-suppress tw-mb-2 tw-w-full"
-					@focus="$kvTrackEvent(
-						'basket',
-						'click-email-receipt-field',
-						'Where should we email your receipt?'
-					)"
+					@focus="trackEmailFocus"
 				/>
 				<p v-if="promoGuestCheckoutEnabled && v$.email?.$error">
 					Valid campaign email required
@@ -111,22 +113,24 @@
 					</kv-checkbox>
 				</template>
 			</div>
-			<div id="dropin-button">
-				<kv-button
-					value="submit"
-					id="dropin-submit"
-					data-testid="basket-dropin-submit"
-					class="tw-mb-2"
-					:state="!enableCheckoutButton || updatingTotals ? 'disabled' : ''"
-					@click="submit"
-				>
-					Complete order
-				</kv-button>
-			</div>
-			<p class="dropin-wrapper-attribution-text">
-				Thanks to PayPal, Kiva receives free payment processing for all
-				loans.
-			</p>
+			<template v-if="!inSummary">
+				<div id="dropin-button">
+					<kv-button
+						value="submit"
+						id="dropin-submit"
+						data-testid="basket-dropin-submit"
+						class="tw-mb-2"
+						:state="!enableCheckoutButton || updatingTotals ? 'disabled' : ''"
+						@click="submit"
+					>
+						Complete order
+					</kv-button>
+				</div>
+				<p class="dropin-wrapper-attribution-text">
+					Thanks to PayPal, Kiva receives free payment processing for all
+					loans.
+				</p>
+			</template>
 		</div>
 	</div>
 </template>
@@ -172,13 +176,18 @@ export default {
 	},
 	inject: ['apollo', 'cookieStore'],
 	mixins: [checkoutUtils, braintreeDropInError],
-	emits: ['complete-transaction', 'updating-totals', 'refreshtotals', 'opt-in'],
+	emits: ['complete-transaction', 'updating-totals', 'refreshtotals', 'opt-in', 'ready-to-pay'],
 	props: {
 		amount: {
 			type: String,
 			default: '',
 		},
 		isGuestCheckout: {
+			type: Boolean,
+			default: false,
+		},
+		// The page shows the order button and PayPal note itself and calls submit()
+		inSummary: {
 			type: Boolean,
 			default: false,
 		},
@@ -207,6 +216,8 @@ export default {
 			emailUpdates: false,
 			enableCheckoutButton: false,
 			isClientReady: false,
+			focusingEmail: false,
+			centerEmailOnReady: false,
 			paymentTypes: ['paypal', 'card', 'applePay', 'googlePay'],
 			enableCommsExperiment: false,
 			selectedComms: false,
@@ -232,12 +243,48 @@ export default {
 		this.isClientReady = typeof window !== 'undefined';
 	},
 	methods: {
+		// Brings the guest straight to the email field; a focus we cause is not a visitor click
+		focusEmail() {
+			this.focusEmailField();
+			this.centerEmailOnReady = true;
+		},
+		focusEmailField() {
+			this.focusingEmail = true;
+			this.$refs.email?.focus();
+			this.focusingEmail = false;
+			this.centerEmail();
+		},
+		showFirstGuestError() {
+			if (this.v$.email?.$error) {
+				this.focusEmailField();
+				return;
+			}
+			const terms = this.$el.querySelector('[data-testid="basket-guest-terms-agreement"]');
+			terms?.scrollIntoView?.({ block: 'center' });
+			terms?.focus();
+		},
+		centerEmail() {
+			this.$el.querySelector('#email')?.scrollIntoView?.({ block: 'center' });
+		},
+		// The payment options load after the field gets focus and push it down
+		onDropInReady() {
+			if (!this.centerEmailOnReady) return;
+			this.centerEmailOnReady = false;
+			this.centerEmail();
+		},
+		trackEmailFocus() {
+			if (this.focusingEmail) return;
+			this.$kvTrackEvent('basket', 'click-email-receipt-field', 'Where should we email your receipt?');
+		},
 		submit() {
 			this.$kvTrackEvent('basket', 'click', 'braintree-checkout-button');
 			if (this.isGuestCheckout) {
 				this.v$.$touch();
 				if (!this.v$.$invalid) {
 					this.validateGuestBasketAndCheckout();
+				} else if (this.inSummary) {
+					// The page's order button can sit far from the fields, so take the guest to the first error
+					this.$nextTick(this.showFirstGuestError);
 				}
 			} else {
 				this.validateBasketAndCheckout();
@@ -511,7 +558,21 @@ export default {
 			this.$emit('refreshtotals');
 		},
 	},
+	watch: {
+		readyToPay(ready) {
+			this.$emit('ready-to-pay', ready);
+		},
+	},
 	computed: {
+		// A guest's order button turns on once the fields are filled; a click then checks the email format
+		readyToPay() {
+			return this.enableCheckoutButton && (!this.isGuestCheckout || this.guestFieldsFilled);
+		},
+		guestFieldsFilled() {
+			return !this.v$.email?.required?.$invalid
+				&& !this.v$.termsAgreement?.$invalid
+				&& !this.v$.selectedComms?.$invalid;
+		},
 		emailUpdatesCopy() {
 			return this.enableCommsExperiment
 				? 'Send me updates from people I\'ve funded, my impact, and other ways I can help.'

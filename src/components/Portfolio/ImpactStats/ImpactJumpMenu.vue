@@ -18,7 +18,7 @@
 				md:tw-gap-3 md:tw-h-auto md:tw-overflow-visible"
 		>
 			<li
-				v-for="section in JUMP_SECTIONS"
+				v-for="section in sections"
 				:key="section.id"
 				class="tw-flex tw-shrink-0"
 				@click="jump(section.id)"
@@ -37,20 +37,34 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import {
+	computed, onBeforeUnmount, onMounted, useTemplateRef
+} from 'vue';
 import { useRoute } from 'vue-router';
 import { KvTextLink } from '@kiva/kv-components';
 
 defineOptions({ name: 'ImpactJumpMenu' });
 
+const props = defineProps({
+	hideRememberThem: {
+		type: Boolean,
+		default: false,
+	},
+});
+
+const REMEMBER_THEM_ID = 'remember-them';
 const JUMP_SECTIONS = [
 	{ id: 'account-overview', label: 'Account overview' },
 	{ id: 'impact-diversity', label: 'Your impact diversity' },
 	{ id: 'achievements', label: 'Achievements' },
-	{ id: 'remember-them', label: 'Remember them?' },
+	{ id: REMEMBER_THEM_ID, label: 'Remember them?' },
 ];
 const HOLD_QUIET_MS = 3000;
 const RELEASE_EVENTS = ['touchstart', 'wheel', 'keydown', 'pointerdown', 'popstate'];
+
+const sections = computed(() => {
+	return JUMP_SECTIONS.filter(({ id }) => id !== REMEMBER_THEM_ID || !props.hideRememberThem);
+});
 
 const route = useRoute();
 const nav = useTemplateRef('nav');

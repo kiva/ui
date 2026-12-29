@@ -1,5 +1,6 @@
 import _get from 'lodash/get';
 import * as Sentry from '@sentry/vue';
+import shopBasketUpdate from '#src/graphql/query/checkout/shopBasketUpdate.graphql';
 import shopValidateGuestBasket from '#src/graphql/mutation/shopValidateGuestPreCheckout.graphql';
 import validateLenderEmailForPromo from '#src/graphql/mutation/checkout/validateLenderEmailForPromo.graphql';
 import shopCheckout from '#src/graphql/mutation/shopCheckout.graphql';
@@ -7,7 +8,11 @@ import shopCheckoutAsync from '#src/graphql/mutation/shopCheckoutAsync.graphql';
 import showVerificationLightbox from '#src/graphql/mutation/checkout/showVerificationLightbox.graphql';
 import logFormatter from '#src/util/logFormatter';
 import checkInjections from '#src/util/injectionCheck';
-import { validatePreCheckoutBasket } from '#src/util/checkout/checkoutValidationUtils';
+import {
+	BASKET_TOTAL_UNCONFIRMED_MESSAGE,
+	confirmBasketTotal,
+	validatePreCheckoutBasket,
+} from '#src/util/checkout/checkoutValidationUtils';
 import { CHECKOUT_IN_PROGRESS_MESSAGE, isCheckoutInProgress } from '#src/util/basketUtils';
 
 const injections = ['apollo', 'cookieStore'];
@@ -31,6 +36,31 @@ export default {
 				Sentry.captureException(errorResponse);
 				throw errorResponse;
 			});
+		},
+
+		/**
+		 * Compare the basket total on screen with the server's right before a credit checkout
+		 * - Credit can cover a changed basket, so the amount due alone would not show the change
+		 *
+		 * @param {String|Number} renderedTotal
+		 * @returns {Promise<Boolean>} false after telling the lender why
+		 */
+		confirmBasketTotal(renderedTotal) {
+			checkInjections(this, injections);
+
+			return confirmBasketTotal({ apollo: this.apollo, query: shopBasketUpdate, renderedTotal })
+				.catch(errorResponse => {
+					logFormatter(errorResponse, 'error');
+					Sentry.captureException(errorResponse);
+					return BASKET_TOTAL_UNCONFIRMED_MESSAGE;
+				})
+				.then(totalStatus => {
+					if (totalStatus === true) {
+						return true;
+					}
+					this.$showTipMsg(totalStatus, 'error');
+					return false;
+				});
 		},
 
 		/**

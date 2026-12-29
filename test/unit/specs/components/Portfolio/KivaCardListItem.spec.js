@@ -147,6 +147,18 @@ describe('KivaCardListItem', () => {
 		expect(remind.getAttribute('href')).toBe('/gifts/kiva-cards/remind?id=111');
 	});
 
+	it('shows a Remind link and the lender for a delivered lender gift without a recipient email', () => {
+		const { getByText } = renderItem({
+			status: 'active',
+			deliveryType: 'lender',
+			notifyRecipient: true,
+			recipientLender: 'lenderpublicid',
+			actualDeliveryDate: 1460000000,
+		});
+		expect(getByText('lenderpublicid')).toBeTruthy();
+		expect(getByText('Remind').getAttribute('href')).toBe('/gifts/kiva-cards/remind?id=111');
+	});
+
 	it('shows "name at <email>" for a delivered email gift', () => {
 		const { getByText } = renderItem({
 			status: 'active',

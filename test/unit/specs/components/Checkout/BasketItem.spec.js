@@ -4,6 +4,7 @@ import { render, within } from '@testing-library/vue';
 import { flushPromises } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
 import routes from '#src/router/routes';
+import { NEW_USERS_CHECKOUT_EXP_INJECT_KEY } from '#src/util/newUsersCheckoutExp';
 import loanReservation from '../../../fixtures/MatchedPromoLoanReservation.json';
 import basketLoanTeams from '../../../fixtures/BasketLoanTeams.json';
 import { emptyComponent, globalOptions } from '../../../specUtils';
@@ -373,5 +374,106 @@ describe('BasketItem loan', () => {
 			});
 			expect(queryByTestId('cart-pill')).toBeNull();
 		});
+	});
+});
+
+describe('BasketItem in the new users checkout', () => {
+	const renderItem = ({ isVariant, loan = loanReservation, teams = [] } = {}) => render(BasketItem, {
+		global: {
+			...globalOptions,
+			stubs: { LoanReservation: { ...emptyComponent } },
+			plugins: [router],
+			provide: {
+				...globalOptions.provide,
+				[NEW_USERS_CHECKOUT_EXP_INJECT_KEY]: isVariant,
+			},
+		},
+		props: {
+			loan,
+			teams,
+			isFirstLoan: true,
+			loadingGoalData: false,
+		},
+	});
+
+	it('shows the achievement pill and both remove icons in control', () => {
+		const { getByText, getAllByTestId } = renderItem({ isVariant: false });
+
+		getByText('Supporting this loan reaches an achievement!');
+		expect(getAllByTestId('removeBasketItem')).toHaveLength(2);
+	});
+
+	it('hides the achievement pill', () => {
+		const { queryByText } = renderItem({ isVariant: true });
+
+		expect(queryByText('Supporting this loan reaches an achievement!')).toBeNull();
+	});
+
+	it('replaces both remove icons with one Remove link', () => {
+		const { getAllByTestId } = renderItem({ isVariant: true });
+
+		const removes = getAllByTestId('removeBasketItem');
+		expect(removes).toHaveLength(1);
+		expect(removes[0].textContent.trim()).toBe('Remove');
+	});
+
+	it('shows the loan image at every size', () => {
+		const { getByTestId } = renderItem({ isVariant: true });
+
+		expect(getByTestId('basket-loan-image').closest('.tw-hidden')).toBeNull();
+	});
+
+	const sponsoredLoan = {
+		...loanReservation,
+		creditsUsed: [{
+			...loanReservation.creditsUsed[0],
+			amount: '20.00',
+			applied: '20.00',
+			promoFund: { id: 1, displayName: 'Hamilton Family foundation' },
+		}],
+	};
+
+	it('tags a sponsored credit as a pill with the sponsor on one line', () => {
+		const { getAllByTestId } = renderItem({ isVariant: true, loan: sponsoredLoan });
+
+		getAllByTestId('basket-loan-promo-credit').forEach(tag => {
+			within(tag).getByText('$20.00 credit applied');
+			expect(within(tag).getByText('Hamilton Family foundation').parentElement.textContent)
+				.toMatch(/^\s*Sponsored by:\s*Hamilton Family foundation\s*$/);
+		});
+	});
+
+	it('shows the tag beside the name on large screens and under the amount on smaller ones', () => {
+		const { getAllByTestId, getByTestId } = renderItem({ isVariant: true, loan: sponsoredLoan });
+		const [beside, under] = getAllByTestId('basket-loan-promo-credits');
+
+		expect(getByTestId('basket-loan-info').contains(beside)).toBe(true);
+		expect(beside.className).toContain('tw-hidden lg:tw-flex');
+		const nodes = [...document.querySelectorAll(
+			'[data-testid="basket-loan-price-selector"], [data-testid="basket-loan-promo-credits"]',
+		)];
+		expect(nodes.indexOf(under)).toBeGreaterThan(nodes.indexOf(getByTestId('basket-loan-price-selector')));
+		expect(under.className).toContain('lg:tw-hidden');
+	});
+
+	it('holds the floated team selector in its own box so the tag keeps its gap below it', () => {
+		const { getByTestId } = renderItem({ isVariant: true, loan: sponsoredLoan, teams: basketLoanTeams });
+
+		const teamWrapper = getByTestId('basket-loan-info').querySelector('.team-select-wrapper');
+		expect(teamWrapper.className).toContain('tw-flow-root');
+		expect(teamWrapper.className).not.toContain('tw-mb-1');
+	});
+
+	it('adds no tag space for a loan without credits', () => {
+		const loan = { ...loanReservation, creditsUsed: [] };
+		const { queryByTestId } = renderItem({ isVariant: true, loan });
+
+		expect(queryByTestId('basket-loan-promo-credits')).toBeNull();
+	});
+
+	it('keeps the control tag', () => {
+		const { getByTestId } = renderItem({ isVariant: false, loan: sponsoredLoan });
+
+		within(getByTestId('basket-loan-promo-credit')).getByText('20.00 credit applied');
 	});
 });

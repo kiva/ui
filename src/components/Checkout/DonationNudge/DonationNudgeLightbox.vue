@@ -71,8 +71,9 @@ import DonationNudgeBoxes from '#src/components/Checkout/DonationNudge/DonationN
 import KvCharityNavigator from '#src/components/Kv/KvCharityNavigator';
 import { mdiInformation } from '@mdi/js';
 import HowKivaUsesDonation from '#src/components/Checkout/HowKivaUsesDonation';
-import { gql } from 'graphql-tag';
+import seasonalTipRateQuery from '#src/graphql/query/checkout/seasonalTipRate.graphql';
 import { readBoolSetting } from '#src/util/settingsUtils';
+import { getPresetPercentages } from '#src/util/donationPresets';
 import { KvLightbox, KvMaterialIcon } from '@kiva/kv-components';
 
 export default {
@@ -86,15 +87,7 @@ export default {
 	},
 	inject: ['apollo', 'cookieStore'],
 	apollo: {
-		query: gql`query seasonalTipRateIncrease {
-				general {
-					seasonalTipRateEnabled: featureSetting(key: "seasonal_tip_rate.enabled") {
-						key
-						value
-					}
-				}
-			}
-		`,
+		query: seasonalTipRateQuery,
 		preFetch: true,
 		result({ data }) {
 			this.seasonalTipRateEnabled = readBoolSetting(data, 'general.seasonalTipRateEnabled.value');
@@ -139,14 +132,15 @@ export default {
 	},
 	computed: {
 		percentageRows() {
+			const [lower, higher] = getPresetPercentages(this.seasonalTipRateEnabled);
 			return [
 				{
-					percentage: this.seasonalTipRateEnabled ? 18 : 15,
+					percentage: lower,
 					appeal: `Cover the cost to facilitate ${this.loanCount > 1 ? 'these loans' : 'this loan'}`,
 					appealIsHorizontallyPadded: false,
 				},
 				{
-					percentage: this.seasonalTipRateEnabled ? 24 : 20,
+					percentage: higher,
 					appeal: 'Reach more people around the world!',
 					appealIsHorizontallyPadded: false,
 				},

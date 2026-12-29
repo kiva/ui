@@ -57,7 +57,6 @@ export const WithCustomHeader = (_args, { argTypes }) => ({
 	props: Object.keys(argTypes),
 	components: { ThankYouCard },
 	mixins: [apolloStoryMixin()],
-	setup() { return { args }; },
 	template: `
 		<div style="width: 336px; height: 362px;">
 			<ThankYouCard>
@@ -78,7 +77,6 @@ export const WithLongContent = (_args, { argTypes }) => ({
 	props: Object.keys(argTypes),
 	components: { ThankYouCard },
 	mixins: [apolloStoryMixin()],
-	setup() { return { args }; },
 	template: `
             <div style="width: 336px; height: 362px;">
                 <ThankYouCard>

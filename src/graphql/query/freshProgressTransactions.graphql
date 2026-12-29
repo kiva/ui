@@ -1,0 +1,12 @@
+#import '../fragments/freshProgressTransaction.graphql'
+
+query freshProgressTransactions {
+	my {
+		id
+		transactions(filter: { category: loan }) {
+			values {
+				...freshProgressTransaction
+			}
+		}
+	}
+}

@@ -9,7 +9,6 @@ import {
 	buildPartnerPeriodRows,
 	currencyLossNote,
 	formatLocalAmount,
-	formatUsd,
 	isDualStatementLoan,
 	repaymentIntro,
 } from '#src/util/repaymentSchedule';
@@ -34,16 +33,6 @@ function makePeriod(overrides = {}) {
 }
 
 describe('repaymentSchedule', () => {
-	describe('formatUsd', () => {
-		it.each([
-			['265.83', '$265.83'],
-			['1565.75', '$1,565.75'],
-			[0, '$0.00'],
-		])('formats %s as %s', (amount, expected) => {
-			expect(formatUsd(amount)).toBe(expected);
-		});
-	});
-
 	describe('formatLocalAmount', () => {
 		it('prefixes the amount with the loan currency', () => {
 			expect(formatLocalAmount('12345.6', 'KES')).toBe('KES 12,345.60');

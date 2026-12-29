@@ -1,0 +1,8 @@
+query SeasonalTipRate {
+	general {
+		seasonalTipRateEnabled: featureSetting(key: "seasonal_tip_rate.enabled") {
+			key
+			value
+		}
+	}
+}

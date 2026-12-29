@@ -1,3 +1,71 @@
+## [3.107.0-rc.1](https://github.com/kiva/ui/compare/v3.106.1...v3.107.0-rc.1) (2026-12-28)
+
+### 🎉 New Features
+
+* [CIT-5649] add a side-by-side layout option to the goal tile ([20b2300](https://github.com/kiva/ui/commit/20b2300ae166ac6d310eb1b1eab35ff13757d9d2))
+* [CIT-5649] add an optional pill to the goal sign-up tile ([3151299](https://github.com/kiva/ui/commit/31512998d3414c74fe1bc8dcd2801a4c0f1da32a))
+* [CIT-5649] add impact goal card stories ([639abe5](https://github.com/kiva/ui/commit/639abe52473319e087cbf8200c35367bb65313d7))
+* [CIT-5649] load the lender's goal for the impact page ([032b0a5](https://github.com/kiva/ui/commit/032b0a5781ca457f6ef93614573b08d41f59fc34))
+* [CIT-5649] show MyKiva's goal tile on the impact page ([a2b7118](https://github.com/kiva/ui/commit/a2b71188aa7c33f3d81db6e045d439095ab9eed4))
+* [CIT-5654] add impact badge lists and counts ([f9981b7](https://github.com/kiva/ui/commit/f9981b7bc9c5bdcb4258e5f447bf57cc73f93ffd))
+* [CIT-5654] add impact badges card stories ([eda24f4](https://github.com/kiva/ui/commit/eda24f4c4820cc1b31c56b3e9e91652d93d3d9ac))
+* [CIT-5654] add the how-to-earn lifetime badges lightbox ([fe964a3](https://github.com/kiva/ui/commit/fe964a3594beceadeadd6857dda378aa8c86cdbc))
+* [CIT-5654] describe badge images by their topic ([ef79537](https://github.com/kiva/ui/commit/ef7953739202037d8b7e61235775035fb5225c3c))
+* [CIT-5654] load the lender's badges with fresh progress ([aee8071](https://github.com/kiva/ui/commit/aee8071ed62de4e10ea56520839ba5d38867cdc8))
+* [CIT-5654] share fresh-progress transactions between MyKiva and the impact page ([ddc84d7](https://github.com/kiva/ui/commit/ddc84d7fe8a4e06853502f1c07bb8f28bfcef553))
+* [CIT-5654] show the lender's badges on the impact page ([f0038dd](https://github.com/kiva/ui/commit/f0038dd0b56c57eb4abe3b2f999d1ab3386cbc5c))
+* [CIT-5655] add lazy impact first-loan query and composable ([6c8654c](https://github.com/kiva/ui/commit/6c8654c18e4c9259f6f860bae5e25d3d86bc5c42))
+* [CIT-5655] select a lender's first eligible loan for the impact card ([3b6cb21](https://github.com/kiva/ui/commit/3b6cb21791c34cf3a5f77b85c2744f4fef0e04d5))
+* [CIT-5655] show the lender's first loan on the impact page ([aa20cb4](https://github.com/kiva/ui/commit/aa20cb42b5b0a6187f4bbaeaa2aa87758c85b4a2))
+* [MP-3674] add the support summary panel to the new users checkout ([#7485](https://github.com/kiva/ui/issues/7485)) ([42174b7](https://github.com/kiva/ui/commit/42174b7b96e25470f59a3e36e4c97ebf213e55ca))
+* [MP-3675] replace the tip edit with preset donation buttons in the new users checkout ([#7489](https://github.com/kiva/ui/issues/7489)) ([05dfdaa](https://github.com/kiva/ui/commit/05dfdaa157a8487a127c3c898c4541d2e4c5b4f4))
+* [MP-3676] remove the upsells and achievement pill and tidy basket rows in the new users checkout ([#7491](https://github.com/kiva/ui/issues/7491)) ([a55faa1](https://github.com/kiva/ui/commit/a55faa148020ed0e6bc274b7e6df9999a2f866bc))
+* [MP-3677] add the new users checkout buttons, guest checkout in the summary and direct payment ([#7493](https://github.com/kiva/ui/issues/7493)) ([1ca2fe3](https://github.com/kiva/ui/commit/1ca2fe32e31a0f20d65e824c32b86f46b204a227))
+* [MP-3678] support promotion, giving fund and donation-only baskets in the new users checkout ([#7495](https://github.com/kiva/ui/issues/7495)) ([165199c](https://github.com/kiva/ui/commit/165199c7f957f68b3e79fe672e1ae82bafd23353))
+* [MP-3679] tell registration when a new users checkout visitor came from checkout ([#7500](https://github.com/kiva/ui/issues/7500)) ([6fd7368](https://github.com/kiva/ui/commit/6fd736819c66ccb77af93a632d1bf65548dd5fb6))
+* [MP-3681] track preset donation clicks in the new users checkout ([#7498](https://github.com/kiva/ui/issues/7498)) ([5d3edee](https://github.com/kiva/ui/commit/5d3edeecb18e86e2dda831de5ce814e2e25b7f18))
+
+### 🐛 Bugfixes
+
+* [CIT-5649] open MyKiva's achievements from the completed goal tile on other pages ([714310f](https://github.com/kiva/ui/commit/714310f1b203ba2045d7a1f94e2a36fbb6f39f17))
+* [CIT-5654] badges card review fixes ([f054ef4](https://github.com/kiva/ui/commit/f054ef47631f5841f5b52e79b8749b07dd2df951))
+* [CIT-5654] show the badges pill skeleton while loading ([a2a81bf](https://github.com/kiva/ui/commit/a2a81bffd8e0adbff262c25244b7c2f1b949f32a))
+* [CIT-5654] use the muted surface for badge tiles ([703a851](https://github.com/kiva/ui/commit/703a851346240ec340d3d23293e404a72daa61d0))
+* [CIT-5655] grow the first loan photo with the card so faces aren't cropped ([81d7de2](https://github.com/kiva/ui/commit/81d7de2350b6cef5025d03daccb68ea46df1cf17))
+* [CIT-5655] keep the first loan photo inside its card in Safari ([d9b615e](https://github.com/kiva/ui/commit/d9b615e9c5b7c1d404ac4af30e028273020023fc))
+* [MP-3722] line up the "Your basket" heading with the basket on tablet in the new users checkout ([#7506](https://github.com/kiva/ui/issues/7506)) ([8d4d95d](https://github.com/kiva/ui/commit/8d4d95dd05ff2cb7674931232a0de8eee6e6944f))
+* [MP-3723] show the full Kiva Card code in the new users checkout summary on desktop ([#7507](https://github.com/kiva/ui/issues/7507)) ([59bee32](https://github.com/kiva/ui/commit/59bee32ef7ba84ec76acd9296d24240c8fc82be1))
+* **KivaCardListItem:** [CIT-6030] show Remind for lender delivery cards without a recipient email ([#7509](https://github.com/kiva/ui/issues/7509)) ([c5e4de7](https://github.com/kiva/ui/commit/c5e4de719a41af5c8f792de0ab1364594c609fd0))
+* mp-3488 confirm the basket total before a kiva credit checkout ([#7480](https://github.com/kiva/ui/issues/7480)) ([5f0cb9b](https://github.com/kiva/ui/commit/5f0cb9b0329a17bac1c54c65f3700b2ab4effb42))
+* mp-3699 Checkout: pay button enabled or disabled at the wrong moment while totals update ([#7494](https://github.com/kiva/ui/issues/7494)) ([33ba7e2](https://github.com/kiva/ui/commit/33ba7e2e4d91f740cec59257aad8260bdcb0ef16))
+
+### 🪚 Refactors
+
+* [CIT-5649] move the goal tile's layout styles onto tw- classes ([754be4f](https://github.com/kiva/ui/commit/754be4f264c2b46c3aa719913fbffc1644c6acc9))
+* [CIT-5649] share the goal modal's page setup ([f6cf996](https://github.com/kiva/ui/commit/f6cf996661c0a99382877c9389ee1fbe5fe9b5fd))
+* [CIT-5654] read the goal card's fresh progress from the shared query ([10fb2ee](https://github.com/kiva/ui/commit/10fb2eef6c2791c32236b4a3119aa390bb09f81a))
+* [CIT-5654] style the badges card with tw classes ([9d10b59](https://github.com/kiva/ui/commit/9d10b59c04ad906fdfcd0777290917062ddbfe97))
+
+### 🧹 Chores
+
+* **apollo-story-mixin:** deliver watch query results in a microtask ([db3c157](https://github.com/kiva/ui/commit/db3c1575eeada152c0fd905176b2b444753e9128))
+* **BorrowerProfile:** add avatar urls to the mock lenders ([e463bef](https://github.com/kiva/ui/commit/e463beffe8fb1301e9690af2e09eb77fc4485650))
+* **deps-dev:** bump baseline-browser-mapping from 2.9.19 to 2.11.39 ([#7430](https://github.com/kiva/ui/issues/7430)) ([fd6faa2](https://github.com/kiva/ui/commit/fd6faa2b0b496f011abc688033fe991f3d692d43))
+* **deps-dev:** bump brace-expansion from 2.1.1 to 2.1.8 ([#7427](https://github.com/kiva/ui/issues/7427)) ([4445789](https://github.com/kiva/ui/commit/4445789107f3d25c89fdd9c7ae788bcee296a50f))
+* **deps-dev:** bump es-toolkit from 1.38.0 to 1.54.0 ([#7496](https://github.com/kiva/ui/issues/7496)) ([f89aed4](https://github.com/kiva/ui/commit/f89aed4b941f60444d49382fbe5e9c841ffbd34b))
+* **deps-dev:** bump postcss from 8.5.18 to 8.5.23 ([#7136](https://github.com/kiva/ui/issues/7136)) ([0b392da](https://github.com/kiva/ui/commit/0b392da527cdc92c28d87d2b1a3aa28f678152f6))
+* **deps:** bump axios from 1.18.1 to 1.23.0 ([#7502](https://github.com/kiva/ui/issues/7502)) ([6395c39](https://github.com/kiva/ui/commit/6395c390946074ac3d02757f101178cef4da2e08))
+* **deps:** bump body-parser from 1.20.6 to 1.20.9 ([#7363](https://github.com/kiva/ui/issues/7363)) ([d6dccef](https://github.com/kiva/ui/commit/d6dccefaa0df33395290fbad52be6841e3f040ce))
+* **deps:** bump compression from 1.8.1 to 1.8.2 ([#7319](https://github.com/kiva/ui/issues/7319)) ([3528295](https://github.com/kiva/ui/commit/35282953d610e14b7002b1ba0dfb695a82480091))
+* **deps:** bump nanoid from 3.3.16 to 3.3.20 ([#7429](https://github.com/kiva/ui/issues/7429)) ([d81eb75](https://github.com/kiva/ui/commit/d81eb75c2410c4212576c3320add6526352e5024))
+* **deps:** bump piscina from 4.9.3 to 4.9.4 ([#7308](https://github.com/kiva/ui/issues/7308)) ([135921d](https://github.com/kiva/ui/commit/135921d5dca0113979e4865a433a56a7c833d45d))
+* **deps:** bump protobufjs from 7.6.3 to 7.6.6 ([#7428](https://github.com/kiva/ui/issues/7428)) ([a921097](https://github.com/kiva/ui/commit/a92109791db50218bc48b8569f5ea4ab1e2ce77e))
+* **deps:** bump proxy-addr from 2.0.7 to 2.0.8 ([#7318](https://github.com/kiva/ui/issues/7318)) ([44d2d51](https://github.com/kiva/ui/commit/44d2d51869b8f8005ca6c0679d6f5128f781631d))
+* **deps:** point flag-icon-css install at tarball instead of git branch ([3b1ad0d](https://github.com/kiva/ui/commit/3b1ad0de2147f979284305e6f5f957a75ba5091c))
+* **GoalEntrypoint:** provide apollo to the goal selector stories ([8c71b9e](https://github.com/kiva/ui/commit/8c71b9e2a37c7cce20b53c8157135a7fc98168e7))
+* **ThanksPageSingleVersion:** match the set goal button copy in story ([ada25d5](https://github.com/kiva/ui/commit/ada25d59324d1ec9de8ffe745e4e69854a374190))
+* **ThankYouCard:** remove undefined args from custom slot stories ([ccbb8a5](https://github.com/kiva/ui/commit/ccbb8a549e3dcbaffe033700dfd0619574c499e8))
+
 ## [3.106.1](https://github.com/kiva/ui/compare/v3.106.0...v3.106.1) (2026-12-21)
 
 ### 🐛 Bugfixes

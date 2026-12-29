@@ -1,0 +1,45 @@
+query impactFirstLoan {
+	my {
+		id
+		transactions(
+			limit: 20
+			filter: {
+				# Narrower than category: loan, whose repayment rows would crowd later purchases out of the limit
+				type: ["loan_purchase", "direct_loan_purchase"]
+				sortBy: oldest
+			}
+		) {
+			values {
+				createTime
+				loan {
+					id
+					name
+					status
+					refundedDate
+					anonymizationLevel
+					use
+					whySpecial
+					image {
+						id
+						hash
+					}
+					geocode {
+						city
+						country {
+							id
+							name
+						}
+					}
+					sector {
+						id
+						name
+					}
+					activity {
+						id
+						name
+					}
+				}
+			}
+		}
+	}
+}

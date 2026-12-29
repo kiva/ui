@@ -176,6 +176,23 @@ describe('GoalProgressRing', () => {
 			expect(emitted()['edit-button-click']).toBeTruthy();
 		});
 	});
+
+	describe('layout', () => {
+		const isResponsive = container => container.firstElementChild.classList
+			.contains('goal-progress-ring--responsive');
+
+		it('stays stacked by default', () => {
+			expect(isResponsive(renderRing({ variant: 'card' }).container)).toBe(false);
+		});
+
+		it('arranges the card side by side when responsive', () => {
+			expect(isResponsive(renderRing({ variant: 'card', layout: 'responsive' }).container)).toBe(true);
+		});
+
+		it('leaves the modal alone', () => {
+			expect(isResponsive(renderRing({ variant: 'modal', layout: 'responsive' }).container)).toBe(false);
+		});
+	});
 });
 
 describe('GoalProgressRing days left countdown', () => {

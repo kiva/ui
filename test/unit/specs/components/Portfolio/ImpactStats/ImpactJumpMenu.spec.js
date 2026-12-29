@@ -10,7 +10,7 @@ const SECTIONS = [
 	['remember-them', 'Remember them?'],
 ];
 
-const renderMenu = async ({ hash = '' } = {}) => {
+const renderMenu = async ({ hash = '', hideRememberThem = false } = {}) => {
 	const router = createRouter({
 		history: createMemoryHistory(),
 		routes: [{ path: PATH, component: { template: '<div></div>' } }],
@@ -21,9 +21,10 @@ const renderMenu = async ({ hash = '' } = {}) => {
 	const tracked = [];
 	const result = render({
 		components: { ImpactJumpMenu },
+		setup: () => ({ hideRememberThem }),
 		template: `
 			<div data-testid="layout">
-				<impact-jump-menu />
+				<impact-jump-menu :hide-remember-them="hideRememberThem" />
 				${SECTIONS.map(([id, label]) => `<h2 id="${id}" tabindex="-1">${label}</h2>`).join('')}
 			</div>
 		`,
@@ -53,6 +54,14 @@ describe('ImpactJumpMenu', () => {
 
 		expect(links.map(link => link.textContent.trim())).toEqual(SECTIONS.map(([, label]) => label));
 		expect(links.map(link => link.getAttribute('href'))).toEqual(SECTIONS.map(([id]) => `${PATH}#${id}`));
+	});
+
+	it('leaves out "Remember them?" when that section is hidden', async () => {
+		const { getByRole } = await renderMenu({ hideRememberThem: true });
+		const links = within(getByRole('navigation')).getAllByRole('link');
+
+		expect(links.map(link => link.textContent.trim()))
+			.toEqual(['Account overview', 'Your impact diversity', 'Achievements']);
 	});
 
 	it('lists the links', async () => {

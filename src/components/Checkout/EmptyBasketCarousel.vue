@@ -89,6 +89,7 @@ export default {
 	},
 	methods: {
 		async loadLoans() {
+			this.loading = true;
 			this.$emit('updating-totals', true);
 			const { loans } = await runLoansQuery(
 				this.apollo,
@@ -97,6 +98,7 @@ export default {
 			);
 			// Show loans and clear loading first; AI pills load after so they don't block the carousel.
 			this.randomLoans = loans ?? [];
+			this.loading = false;
 			this.$emit('updating-totals', false);
 
 			this.randomLoans = await withAiPills(this.apollo, this.randomLoans);
@@ -119,6 +121,10 @@ export default {
 	},
 	beforeUnmount() {
 		window.removeEventListener('resize', this.handleResize);
+		// Once unmounted, the emit that ends the load is dropped and the page would stay blocked
+		if (this.loading) {
+			this.$emit('updating-totals', false);
+		}
 	}
 };
 </script>

@@ -100,3 +100,116 @@ describe('KivaCardRedemption Apply button', () => {
 		expect(kvTrackEvent).toHaveBeenCalledWith('basket', 'click', 'apply-kiva-card');
 	});
 });
+
+describe('KivaCardRedemption in the support summary', () => {
+	const renderRedemption = ({ props = {}, mutationResult = {} } = {}) => {
+		const kvTrackEvent = vi.fn();
+		const mutate = vi.fn().mockResolvedValue(mutationResult);
+		const utils = render(KivaCardRedemption, {
+			props: { totals: { redemptionCodeAppliedTotal: '0.00' }, ...props },
+			global: {
+				...globalOptions,
+				provide: { ...globalOptions.provide, apollo: { mutate } },
+				mocks: { ...globalOptions.mocks, $kvTrackEvent: kvTrackEvent, $showTipMsg: vi.fn() },
+			},
+		});
+		return { ...utils, kvTrackEvent, mutate };
+	};
+
+	const card = (id, amount = '25.00') => ({ id, amount, applied: amount });
+
+	const applyCode = async (getByTestId, code) => {
+		await fireEvent.update(getByTestId('basket-code-entry-input'), code);
+		await fireEvent.click(getByTestId('apply-card'));
+		await flushPromises();
+	};
+
+	it('marks the code applied after it is accepted', async () => {
+		const { getByTestId } = renderRedemption({ props: { inSummary: true } });
+
+		await applyCode(getByTestId, 'ABCD-1234');
+
+		expect(getByTestId('apply-card').textContent).toContain('Applied');
+		expect(getByTestId('apply-card').disabled).toBe(true);
+		expect(getByTestId('basket-code-entry-applied-check')).toBeTruthy();
+	});
+
+	it('lets the user apply again after editing the code', async () => {
+		const { getByTestId, queryByTestId } = renderRedemption({ props: { inSummary: true } });
+
+		await applyCode(getByTestId, 'ABCD-1234');
+		await fireEvent.update(getByTestId('basket-code-entry-input'), 'WXYZ-9876');
+
+		expect(getByTestId('apply-card').textContent).toContain('Apply');
+		expect(getByTestId('apply-card').textContent).not.toContain('Applied');
+		expect(getByTestId('apply-card').disabled).toBe(false);
+		expect(queryByTestId('basket-code-entry-applied-check')).toBeNull();
+	});
+
+	it('does not submit an applied code again on Enter', async () => {
+		const { getByTestId, mutate } = renderRedemption({ props: { inSummary: true } });
+
+		await applyCode(getByTestId, 'ABCD-1234');
+		await fireEvent.keyUp(getByTestId('basket-code-entry-input'), { key: 'Enter' });
+		await flushPromises();
+
+		expect(mutate).toHaveBeenCalledTimes(1);
+	});
+
+	it('stays applicable when the code is rejected', async () => {
+		const { getByTestId } = renderRedemption({
+			props: { inSummary: true },
+			mutationResult: { errors: [{ message: 'Invalid code' }] },
+		});
+
+		await applyCode(getByTestId, 'BAD');
+
+		expect(getByTestId('apply-card').textContent).not.toContain('Applied');
+	});
+
+	it('shows each applied card value with a Remove link', async () => {
+		const { getByTestId, kvTrackEvent, mutate } = renderRedemption({
+			props: { inSummary: true, totals: { redemptionCodeAppliedTotal: '25.00' }, credits: [card(7)] },
+		});
+
+		expect(getByTestId('basket-code-entry-applied-credit-0').textContent).toContain('Kiva card value: $25.00');
+		const remove = getByTestId('basket-code-entry-remove-applied-credit-0');
+		expect(remove.textContent.trim()).toBe('Remove');
+
+		await fireEvent.click(remove);
+		await flushPromises();
+
+		expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+			variables: { creditType: 'redemption_code', creditId: 7 },
+		}));
+		expect(kvTrackEvent).toHaveBeenCalledWith('basket', 'Kiva Card', 'Remove Kiva Card Success');
+	});
+
+	it('stays applied when another card leaves the basket', async () => {
+		const { getByTestId, rerender } = renderRedemption({ props: { inSummary: true, credits: [card(7)] } });
+
+		await applyCode(getByTestId, 'WXYZ-9876');
+		await rerender({ credits: [card(7), card(8, '10.00')] });
+		await rerender({ credits: [card(8, '10.00')] });
+
+		expect(getByTestId('apply-card').textContent).toContain('Applied');
+	});
+
+	it('stops showing applied once the applied card leaves the basket', async () => {
+		const { getByTestId, rerender } = renderRedemption({ props: { inSummary: true, credits: [card(7)] } });
+
+		await applyCode(getByTestId, 'WXYZ-9876');
+		await rerender({ credits: [card(7), card(8, '10.00')] });
+		await rerender({ credits: [card(7)] });
+
+		expect(getByTestId('apply-card').textContent).not.toContain('Applied');
+	});
+
+	it('keeps the current look outside the summary', () => {
+		const { getByTestId, queryByTestId } = renderRedemption({ props: { credits: [card(7)] } });
+
+		expect(getByTestId('basket-code-entry-toggle-icon')).toBeTruthy();
+		expect(getByTestId('basket-code-entry-applied-credit-0').textContent).toContain('Kiva Card value:');
+		expect(queryByTestId('basket-code-entry-applied-check')).toBeNull();
+	});
+});

@@ -24,8 +24,8 @@ export default ({
 				mutate() {
 					return loading ? new Promise(() => { }) : Promise.resolve(mutationResult);
 				},
-				readQuery() {
-					return queryData;
+				readQuery({ query } = {}) {
+					return operationName(query) in queryResults ? queryResults[operationName(query)] : queryData;
 				},
 				watchQuery({ query } = {}) {
 					return {
@@ -36,10 +36,20 @@ export default ({
 						// subscribe positionally, so the mock must accept both forms.
 						subscribe: (...args) => {
 							const next = typeof args[0] === 'function' ? args[0] : args[0]?.next;
+							let subscribed = true;
 							if (typeof next === 'function' && !isQueryLoading(query)) {
-								next(resultFor(query));
+								// Deliver the result in a microtask, unless unsubscribed first
+								Promise.resolve().then(() => {
+									if (subscribed) {
+										next(resultFor(query));
+									}
+								});
 							}
-							return { unsubscribe: () => {} };
+							return {
+								unsubscribe: () => {
+									subscribed = false;
+								},
+							};
 						},
 						setVariables() {},
 					};

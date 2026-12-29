@@ -94,6 +94,7 @@
 
 <script>
 import numeral from 'numeral';
+import { getPresetAmount } from '#src/util/donationPresets';
 import { KvTextInput, KvButton } from '@kiva/kv-components';
 import { trackExperimentVersion } from '#src/util/experiment/experimentUtils';
 
@@ -198,7 +199,7 @@ export default {
 			});
 		},
 		getDonationByPercent(percent) {
-			return numeral(this.loanReservationTotal * (percent / 100)).format('0.00');
+			return getPresetAmount(this.loanReservationTotal, percent);
 		},
 		setCustomDonationAndClose() {
 			this.setDonationAndClose(numeral(this.customDonationAmount).value(), 'Custom amount');

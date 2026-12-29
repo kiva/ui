@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import ExpressCheckoutModal from '#src/components/Thanks/ExpressCheckout/ExpressCheckoutModal';
 
 const {
+	mockCaptureException,
 	mockCreateBasket,
 	mockExecuteOneTimeCheckout,
 	mockFormatPreCheckoutValidationErrors,
@@ -16,6 +17,7 @@ const {
 	mockValidatePreCheckoutBasket,
 	mockWatchBasketTotals,
 } = vi.hoisted(() => ({
+	mockCaptureException: vi.fn(),
 	mockCreateBasket: vi.fn(),
 	mockExecuteOneTimeCheckout: vi.fn(),
 	mockFormatPreCheckoutValidationErrors: vi.fn(),
@@ -81,9 +83,14 @@ vi.mock('#src/composables/useTipMessage', () => ({
 	default: () => ({ $showTipMsg: mockShowTipMsg }),
 }));
 
-vi.mock('#src/util/checkout/checkoutValidationUtils', () => ({
+vi.mock('#src/util/checkout/checkoutValidationUtils', async importOriginal => ({
+	...await importOriginal(),
 	formatPreCheckoutValidationErrors: mockFormatPreCheckoutValidationErrors,
 	validatePreCheckoutBasket: mockValidatePreCheckoutBasket,
+}));
+
+vi.mock('@sentry/vue', () => ({
+	captureException: mockCaptureException,
 }));
 
 vi.mock('#src/util/logFormatter', () => ({
@@ -95,25 +102,19 @@ describe('ExpressCheckoutModal', () => {
 	let apollo;
 	let totalsSubscription;
 
+	const basketTotals = itemTotal => ({
+		data: { shop: { basket: { totals: { itemTotal, creditAmountNeeded: '0.00' } } } },
+	});
+
 	const mountClosed = () => {
 		totalsSubscription = { unsubscribe: vi.fn() };
 		apollo = {
-			query: vi.fn().mockResolvedValue({ data: {} }),
+			query: vi.fn().mockResolvedValue(basketTotals('25.00')),
 		};
 		mockGetClientToken.mockResolvedValue('client-token');
 		mockWatchBasketTotals.mockReturnValue({
 			subscribe: vi.fn(({ next }) => {
-				next({
-					data: {
-						shop: {
-							basket: {
-								totals: {
-									creditAmountNeeded: '0.00',
-								},
-							},
-						},
-					},
-				});
+				next(basketTotals('25.00'));
 				return totalsSubscription;
 			}),
 		});
@@ -220,6 +221,63 @@ describe('ExpressCheckoutModal', () => {
 		expect(mockExecuteOneTimeCheckout).toHaveBeenCalled();
 		expect(mockTrackFBTransaction).not.toHaveBeenCalled();
 		expect(mockGetCheckoutTrackingData).not.toHaveBeenCalled();
+	});
+
+	describe('when the basket changed after the modal opened', () => {
+		it('stops with the order total changed message and keeps the modal open', async () => {
+			await mountComponent();
+			mockValidatePreCheckoutBasket.mockResolvedValue(true);
+			// Credit still covers the basket, so only the item total gives the change away
+			apollo.query.mockResolvedValue(basketTotals('50.00'));
+
+			await wrapper.find('form').trigger('submit');
+			await flushPromises();
+
+			expect(mockExecuteOneTimeCheckout).not.toHaveBeenCalled();
+			expect(mockShowTipMsg).toHaveBeenCalledWith(
+				'Your order total changed. Please review it and try again.',
+				'error',
+			);
+			expect(wrapper.find('form').exists()).toBe(true);
+			expect(wrapper.emitted('close')).toBeUndefined();
+		});
+
+		it('does not pay when the total cannot be confirmed', async () => {
+			await mountComponent();
+			mockValidatePreCheckoutBasket.mockResolvedValue(true);
+			apollo.query.mockResolvedValue({ data: {} });
+
+			await wrapper.find('form').trigger('submit');
+			await flushPromises();
+
+			expect(mockExecuteOneTimeCheckout).not.toHaveBeenCalled();
+			expect(mockShowTipMsg).toHaveBeenCalledWith(
+				'We couldn\'t confirm your order total. Please try again.',
+				'error',
+			);
+			expect(wrapper.find('form').exists()).toBe(true);
+		});
+
+		it('does not pay and keeps the modal open when the total check fails to load', async () => {
+			await mountComponent();
+			mockValidatePreCheckoutBasket.mockResolvedValue(true);
+			const error = new Error('Failed to fetch');
+			apollo.query.mockRejectedValue(error);
+
+			await wrapper.find('form').trigger('submit');
+			await flushPromises();
+
+			expect(mockExecuteOneTimeCheckout).not.toHaveBeenCalled();
+			expect(mockShowTipMsg).toHaveBeenCalledWith(
+				'We couldn\'t confirm your order total. Please try again.',
+				'error',
+			);
+			expect(mockLogFormatter).toHaveBeenCalledWith(expect.any(String), 'error', { error });
+			expect(mockCaptureException).toHaveBeenCalledWith(error);
+			expect(wrapper.find('form').exists()).toBe(true);
+			expect(wrapper.emitted('close')).toBeUndefined();
+			expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined();
+		});
 	});
 
 	describe('while the totals are updating', () => {

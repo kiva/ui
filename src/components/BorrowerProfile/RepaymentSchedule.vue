@@ -93,10 +93,10 @@ import {
 	buildDirectInstallmentRows,
 	buildPartnerPeriodRows,
 	formatIntroDate,
-	formatUsd,
 	isDualStatementLoan,
 	repaymentIntro,
 } from '#src/util/repaymentSchedule';
+import { formatUsd } from '#src/util/numberUtils';
 
 const repaymentScheduleQuery = gql`query repaymentScheduleQuery($loanId: Int!) {
 	lend {

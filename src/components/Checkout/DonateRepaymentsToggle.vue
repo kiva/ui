@@ -6,9 +6,10 @@
 		>
 			<button
 				v-if="!myDonateRepayments"
-				class="tw-flex-1 tw-pt-0.5 md:tw-pt-0 tw-text-base
-					tw-font-medium tw-text-left md:tw-text-right tw-mr-2
-					tw-cursor-pointer"
+				class="tw-flex-1 tw-pt-0.5 md:tw-pt-0 tw-mr-2 tw-cursor-pointer"
+				:class="compact
+					? 'tw-text-small tw-text-right'
+					: 'tw-text-base tw-font-medium tw-text-left md:tw-text-right'"
 				@click="toggleCheckbox"
 				data-testid="basket-donation-repayments-button"
 				aria-hidden="true"
@@ -43,10 +44,12 @@
 		</div>
 		<div
 			v-if="showToggle"
-			class="tw-flex tw-mt-2"
+			class="tw-flex"
+			:class="compact ? 'tw-mt-0.5' : 'tw-mt-2'"
 		>
 			<button
-				class="tw-text-link tw-text-left md:tw-text-right tw-w-full"
+				class="tw-text-link tw-w-full"
+				:class="compact ? 'tw-text-small tw-underline tw-text-right' : 'tw-text-left md:tw-text-right'"
 				@click="isLightboxVisible = true;"
 				data-testid="basket-donation-repayments-lightbox"
 				v-kv-track-event="['basket', 'Donation Info Lightbox', 'Open Lightbox']"
@@ -74,6 +77,13 @@ export default {
 	},
 	inject: ['apollo'],
 	emits: ['updating-totals', 'refreshtotals'],
+	props: {
+		// Smaller, right-aligned copy at every size, for a toggle under the preset tip buttons
+		compact: {
+			type: Boolean,
+			default: false,
+		},
+	},
 	data() {
 		return {
 			donateRepayments: false,

@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/vue';
 import checkoutUtilsMixin from '#src/plugins/checkout-utils-mixin';
 
 vi.mock('@sentry/vue', () => ({
@@ -10,6 +11,10 @@ vi.mock('#src/util/logFormatter', () => ({
 
 vi.mock('#src/util/injectionCheck', () => ({
 	default: vi.fn()
+}));
+
+vi.mock('#src/graphql/query/checkout/shopBasketUpdate.graphql', () => ({
+	default: 'shopBasketUpdateQuery'
 }));
 
 vi.mock('#src/graphql/mutation/shopValidatePreCheckout.graphql', () => ({
@@ -94,6 +99,59 @@ describe('checkout-utils-mixin.js', () => {
 			mockApollo.mutate.mockRejectedValue(error);
 
 			await expect(checkoutUtilsMixin.methods.validateBasket.call(context)).rejects.toThrow('Network error');
+		});
+	});
+
+	describe('confirmBasketTotal', () => {
+		const totalsResponse = totals => ({ data: { shop: { basket: { totals } } } });
+
+		beforeEach(() => {
+			mockApollo.query = vi.fn();
+		});
+
+		it('should resolve true when the server total matches the rendered one', async () => {
+			mockApollo.query.mockResolvedValue(totalsResponse({ itemTotal: '28.75' }));
+
+			const result = await checkoutUtilsMixin.methods.confirmBasketTotal.call(context, 28.75);
+
+			expect(mockApollo.query).toHaveBeenCalledWith({
+				query: 'shopBasketUpdateQuery',
+				fetchPolicy: 'network-only',
+			});
+			expect(result).toBe(true);
+			expect(context.$showTipMsg).not.toHaveBeenCalled();
+		});
+
+		it('should resolve false and say the total changed when the server total differs', async () => {
+			mockApollo.query.mockResolvedValue(totalsResponse({ itemTotal: '57.50' }));
+
+			const result = await checkoutUtilsMixin.methods.confirmBasketTotal.call(context, '28.75');
+
+			expect(result).toBe(false);
+			expect(context.$showTipMsg)
+				.toHaveBeenCalledWith(expect.stringContaining('order total changed'), 'error');
+		});
+
+		it('should resolve false when the response has no totals', async () => {
+			mockApollo.query.mockResolvedValue(totalsResponse(null));
+
+			const result = await checkoutUtilsMixin.methods.confirmBasketTotal.call(context, '28.75');
+
+			expect(result).toBe(false);
+			expect(context.$showTipMsg)
+				.toHaveBeenCalledWith(expect.stringContaining('couldn\'t confirm'), 'error');
+		});
+
+		it('should resolve false and report the error when the query fails', async () => {
+			const error = new Error('Network error');
+			mockApollo.query.mockRejectedValue(error);
+
+			const result = await checkoutUtilsMixin.methods.confirmBasketTotal.call(context, '28.75');
+
+			expect(result).toBe(false);
+			expect(Sentry.captureException).toHaveBeenCalledWith(error);
+			expect(context.$showTipMsg)
+				.toHaveBeenCalledWith(expect.stringContaining('couldn\'t confirm'), 'error');
 		});
 	});
 

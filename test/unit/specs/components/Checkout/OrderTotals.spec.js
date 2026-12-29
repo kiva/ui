@@ -1,3 +1,5 @@
+/* eslint-disable import/no-extraneous-dependencies -- @vue/test-utils devDependency */
+import { flushPromises } from '@vue/test-utils';
 import OrderTotals from '#src/components/Checkout/OrderTotals';
 
 // The Kiva Credit line shows what really comes off the balance, so it plus the amount due
@@ -67,5 +69,34 @@ describe('OrderTotals appliedKivaCredit', () => {
 		const context = { totals: {}, applyKivaCreditToDonation: false };
 
 		expect(appliedKivaCredit(context)).toBe(0);
+	});
+});
+
+describe('OrderTotals removeCredit', () => {
+	const createContext = mutate => ({
+		apollo: { mutate },
+		setUpdating: vi.fn(),
+		$emit: vi.fn(),
+		$kvTrackEvent: vi.fn(),
+	});
+
+	it('stays in the updating state for the totals refresh to end', async () => {
+		const context = createContext(vi.fn().mockResolvedValue({}));
+
+		OrderTotals.methods.removeCredit.call(context, 'kiva_credit');
+		await flushPromises();
+
+		expect(context.$emit).toHaveBeenCalledWith('refreshtotals');
+		expect(context.setUpdating).not.toHaveBeenCalledWith(false);
+	});
+
+	it('ends the updating state when the removal fails', async () => {
+		const context = createContext(vi.fn().mockRejectedValue(new Error('network')));
+
+		OrderTotals.methods.removeCredit.call(context, 'kiva_credit');
+		await flushPromises();
+
+		expect(context.$emit).not.toHaveBeenCalledWith('refreshtotals');
+		expect(context.setUpdating).toHaveBeenLastCalledWith(false);
 	});
 });

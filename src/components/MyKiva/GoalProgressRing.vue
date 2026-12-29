@@ -1,6 +1,12 @@
 <template>
-	<div class="tw-h-full tw-flex tw-flex-col tw-justify-between" :class="containerClass">
-		<div :class="titleContainerClass">
+	<div
+		class="tw-h-full tw-flex tw-flex-col tw-justify-between"
+		:class="[containerClass, {
+			'goal-progress-ring--responsive md:tw-grid md:tw-items-center md:tw-gap-x-4 lg:tw-flex lg:tw-items-stretch':
+				isResponsiveLayout,
+		}]"
+	>
+		<div :class="[titleContainerClass, { 'md:tw-col-span-full': isResponsiveLayout }]">
 			<h2 v-if="isModalVariant" class="tw-text-headline tw-font-medium" :class="titleClass">
 				{{ titleText }}
 			</h2>
@@ -45,7 +51,10 @@
 			></p>
 		</div>
 
-		<div class="tw-relative tw-z-docked tw-mx-auto tw-py-2.5">
+		<div
+			class="tw-relative tw-z-docked tw-mx-auto tw-py-2.5"
+			:class="{ 'md:tw-col-start-2 md:tw-row-start-2 md:tw-row-span-4': isResponsiveLayout }"
+		>
 			<KvProgressCircle
 				class="tw-z-2 tw-py-0.5"
 				:stroke-width="22"
@@ -78,6 +87,9 @@
 			v-if="!isModalVariant"
 			v-html="descriptionText"
 			class="tw-text-base tw-py-1"
+			:class="{
+				'md:tw-col-start-3 md:tw-row-start-3 md:tw-text-left lg:tw-text-center': isResponsiveLayout,
+			}"
 		>
 		</p>
 
@@ -85,6 +97,7 @@
 			class="tw-w-full goal-button
 				focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2
 				focus-visible:tw-outline-eco-green-3"
+			:class="{ 'md:tw-col-start-3 md:tw-row-start-4': isResponsiveLayout }"
 			:key="`goal-cta-${showRecapCta}`"
 			v-kv-track-event="showRecapCta ? null : ['portfolio', 'click', 'continue-towards-goal']"
 			@click="handleButtonClick"
@@ -213,6 +226,14 @@ const props = defineProps({
 		type: String,
 		default: null,
 	},
+	/**
+	 * Card variant: 'responsive' sets the ring beside its description and CTA from md up to lg
+	 */
+	layout: {
+		type: String,
+		default: 'stacked',
+		validator: value => ['stacked', 'responsive'].includes(value),
+	},
 });
 
 const emit = defineEmits(['button-click', 'edit-button-click', 'edit-goal-from-settings']);
@@ -249,6 +270,7 @@ const progressCircleDesc = computed(() => {
 // --- Variant-specific computed properties ---
 
 const isModalVariant = computed(() => props.variant === 'modal');
+const isResponsiveLayout = computed(() => props.layout === 'responsive' && !isModalVariant.value);
 
 // Days left in the goal year, resolved once in the browser. A single read after mount is
 // enough: the card renders this ring only while a goal exists (so mounting coincides with the
@@ -384,6 +406,13 @@ const showEditGoalButton = computed(() => {
 		@screen md {
 			width: 78%;
 		}
+	}
+}
+
+.goal-progress-ring--responsive {
+	@screen md {
+		grid-template-columns: 1fr auto minmax(0, 24rem) 1fr;
+		grid-template-rows: auto 1fr auto auto 1fr;
 	}
 }
 

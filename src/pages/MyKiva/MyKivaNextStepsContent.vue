@@ -362,8 +362,7 @@ import {
 	checkPostLendingCardCookie, removePostLendingCardCookie, MY_KIVA_CARD_HEIGHT
 } from '#src/util/myKivaUtils';
 import useBreakpoints from '#src/composables/useBreakpoints';
-import useTipMessage from '#src/composables/useTipMessage';
-import logFormatter from '#src/util/logFormatter';
+import useGoalSettingModal from '#src/composables/useGoalSettingModal';
 
 defineOptions({ name: 'MyKivaNextStepsContent' });
 
@@ -459,11 +458,9 @@ const props = defineProps({
 	},
 });
 
-const apollo = inject('apollo');
 const cookieStore = inject('cookieStore');
 const $kvTrackEvent = inject('$kvTrackEvent');
 const goalData = inject('goalData');
-const { $showTipMsg } = useTipMessage(apollo);
 const router = useRouter();
 const { isMobile } = useBreakpoints();
 const postLendingQueryExists = router.currentRoute.value.query.postLending === 'true';
@@ -478,8 +475,6 @@ const {
 	loading: goalProgressLoading,
 	loadGoalData,
 	loadPreferences,
-	storeGoalPreferences,
-	updateCurrentGoal,
 	userGoal,
 	userGoalAchieved,
 } = goalData;
@@ -492,10 +487,10 @@ const {
 } = useBadgeData();
 
 // Local modal/UI state
-const showGoalModal = ref(false);
+const {
+	showGoalModal, isUpdatingGoal, isGoalSet, openGoalModal, setGoal, closeGoalModal,
+} = useGoalSettingModal(goalData);
 const showImpactInsightsModal = ref(false);
-const isGoalSet = ref(false);
-const isUpdatingGoal = ref(false);
 const isSharingModalVisible = ref(false);
 const acceptedEmailMarketingUpdates = ref(false);
 const showPostLendingNextStepsCards = ref(shouldShowPostLendingNextStepsCards);
@@ -673,53 +668,6 @@ const handleSecondaryCtaClick = slide => handleSecondaryCtaClickUtil({
 	trackEvent: $kvTrackEvent,
 	navigate,
 });
-
-// Goal modal methods
-const openGoalModal = event => {
-	isUpdatingGoal.value = event?.updating || false;
-	showGoalModal.value = true;
-	if (isUpdatingGoal.value) {
-		$kvTrackEvent('portfolio', 'view', 'edit-goal-modal');
-	}
-};
-
-const setGoal = async preferences => {
-	if (isUpdatingGoal.value) {
-		await updateCurrentGoal(userGoal.value, preferences);
-		$kvTrackEvent('portfolio', 'click', 'confirm-edit-goal');
-	} else {
-		try {
-			await storeGoalPreferences(preferences, false);
-		} catch (error) {
-			logFormatter('MyKivaNextStepsContent: failed to set up goal', 'error', { error });
-			$showTipMsg('There was a problem setting up your goal', 'error');
-			return;
-		}
-	}
-	isGoalSet.value = true;
-};
-
-const closeGoalModal = async () => {
-	if (isUpdatingGoal.value && !isGoalSet.value) {
-		$kvTrackEvent('portfolio', 'click', 'cancel-goal-edit');
-	}
-
-	if (showGoalModal.value) {
-		showGoalModal.value = false;
-		$kvTrackEvent('portfolio', 'click', 'close-goals');
-	}
-
-	if (isGoalSet.value) {
-		if (!isUpdatingGoal.value) {
-			await loadGoalData();
-		}
-
-		// Avoid showing category choice step when closing the modal
-		setTimeout(() => {
-			isGoalSet.value = false;
-		}, 300);
-	}
-};
 
 const closeImpactInsightsModal = () => {
 	if (showImpactInsightsModal.value) {

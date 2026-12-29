@@ -11,8 +11,10 @@ vi.mock('canvas-confetti', () => ({
 	default: vi.fn(),
 }));
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock('vue-router', () => ({
-	useRouter: () => ({}),
+	useRouter: () => router,
 }));
 
 vi.mock('@kiva/kv-components', () => ({
@@ -58,7 +60,7 @@ describe('NextYearGoalCard', () => {
 				stubs: {
 					GoalProgressRing: {
 						name: 'GoalProgressRing',
-						props: ['showRecapCta', 'goalDateStarted'],
+						props: ['showRecapCta', 'goalDateStarted', 'layout'],
 						template: '<div data-testid="goal-progress-ring" />',
 					},
 				},
@@ -218,6 +220,72 @@ describe('NextYearGoalCard', () => {
 
 			expect(wrapper.findComponent({ name: 'GoalProgressRing' }).props('goalDateStarted'))
 				.toBe('2026-02-01T12:00:00.000Z');
+		});
+	});
+
+	describe('completed goal button', () => {
+		const clickContinue = wrapper => wrapper.findComponent({ name: 'GoalProgressRing' }).vm.$emit('button-click');
+
+		afterEach(() => {
+			document.body.innerHTML = '';
+			router.push.mockReset();
+		});
+
+		it('scrolls to the achievements section when the page has it', async () => {
+			const section = document.createElement('section');
+			section.id = 'mykiva-achievements';
+			section.scrollIntoView = vi.fn();
+			document.body.appendChild(section);
+			const { wrapper } = mountCard();
+
+			await clickContinue(wrapper);
+
+			expect(section.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+			expect(router.push).not.toHaveBeenCalled();
+		});
+
+		it('opens MyKiva\'s achievements from a page without them', async () => {
+			const { wrapper } = mountCard();
+
+			await clickContinue(wrapper);
+
+			expect(router.push).toHaveBeenCalledWith({ path: '/mykiva', query: { goTo: 'mykiva-achievements' } });
+		});
+	});
+
+	describe('pill', () => {
+		const noGoal = { userGoal: null, prevYearLoans: 0 };
+		const pill = wrapper => wrapper.find('[data-testid="goal-card-pill"]');
+
+		it('is absent by default', () => {
+			expect(pill(mountCard({ props: noGoal }).wrapper).exists()).toBe(false);
+		});
+
+		it('labels the sign-up tile when asked', () => {
+			const found = pill(mountCard({ props: { ...noGoal, showPill: true } }).wrapper);
+
+			expect(found.text()).toBe('My impact goal');
+			expect(found.find('svg').attributes('aria-hidden')).toBe('true');
+		});
+
+		it('stays off the progress ring', () => {
+			expect(pill(mountCard({ props: { showPill: true } }).wrapper).exists()).toBe(false);
+		});
+	});
+
+	describe('layout', () => {
+		it('stays stacked by default', () => {
+			const { wrapper } = mountCard();
+
+			expect(wrapper.classes()).not.toContain('next-year-goal-card--responsive');
+			expect(wrapper.findComponent({ name: 'GoalProgressRing' }).props('layout')).toBe('stacked');
+		});
+
+		it('goes side by side when responsive and tells the ring', () => {
+			const { wrapper } = mountCard({ props: { layout: 'responsive' } });
+
+			expect(wrapper.classes()).toContain('next-year-goal-card--responsive');
+			expect(wrapper.findComponent({ name: 'GoalProgressRing' }).props('layout')).toBe('responsive');
 		});
 	});
 });
